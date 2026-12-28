@@ -7,8 +7,8 @@ const scripts=[...fs.readFileSync("index.html","utf8").matchAll(/<script src="([
 for(const f of scripts)vm.runInContext(fs.readFileSync(f,"utf8"),context,{filename:f});
 let n=0;
 function check(name,fn){fn();console.log("PASS "+name);n++}
-check("Old bank retained and new cases/station available",()=>{assert.equal(run("MEQ.length"),34);assert.equal(run("OSCE.length"),27);assert.match(html.innerHTML,/One question at a time/);});
-for(const id of ["m23","m24","m25","m26","m27","m28","m29","m30","m31","m32","m33","m34"]){
+check("Old bank retained and new cases/station available",()=>{assert.equal(run("MEQ.length"),37);assert.equal(run("OSCE.length"),30);assert.match(html.innerHTML,/One question at a time/);});
+for(const id of ["m23","m24","m25","m26","m27","m28","m29","m30","m31","m32","m33","m34","m35","m36","m37"]){
  check(id+" eight-stage case and 100 marks",()=>{
    assert.equal(run(`MEQ_EXAM.${id}.length`),8);
    assert.equal(run(`MEQ_EXAM.${id}.flatMap(p=>p.questions).reduce((n,q)=>n+q.marks,0)`),100);
@@ -125,7 +125,7 @@ check("Procedures are distinct across cross-listed levels",()=>{
  assert.equal(run('HistoryModel.officialFilter({search:"lumbar puncture",category:"Procedure"}).length'),2);
 });
 check("Targeted practice links and gaps are not automatic completion",()=>{
- assert.equal(run('Object.keys(CouncilData.caseLinks).length'),61);
+ assert.equal(run('Object.keys(CouncilData.caseLinks).length'),67);
  assert.ok(run('Object.keys(CouncilData.caseLinks).every(c=>!!BYID[c])'));
  assert.ok(run('Object.values(CouncilData.caseLinks).flat().every(id=>CouncilData.byId[id].verified)'));
  assert.ok(run('HistoryModel.targetedCases("S-085",BANK).some(c=>c.id==="m23")'));
@@ -159,7 +159,7 @@ check("Expansion plans count each recall slot once by topic and format",()=>{
  assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.length'),177);
  assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.reduce((n,p)=>n+p.evidence.count+p.evidence.uncertain,0)'),426);
  assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.reduce((n,p)=>n+p.evidence.uncertain,0)'),7);
- assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.filter(p=>p.status!=="Targeted"&&p.evidence.count>0).length'),121);
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.filter(p=>p.status!=="Targeted"&&p.evidence.count>0).length'),117);
 });
 check("Format-aware matching leaves subtype and cross-format gaps intact",()=>{
  assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).topics.find(p=>p.topic==="Acute coronary syndrome / MI").status'),"Targeted");
@@ -172,7 +172,7 @@ check("Council plans represent each clinical row twice and procedures once",()=>
  assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).council.length'),511);
  assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.length'),597);
  assert.equal(run('ExpansionPlanner.prepare("All",{}).council.length'),1108);
- assert.equal(run('ExpansionPlanner.prepare("All",{}).council.filter(p=>p.status!=="Targeted").length'),979);
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).council.filter(p=>p.status!=="Targeted").length'),956);
  assert.ok(run('ExpansionPlanner.prepare("All",{}).council.every(p=>p.rows.every(id=>CouncilData.byId[id].verified))'));
  assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.filter(p=>p.rows[0]==="S-085")[0].status'),"Targeted");
 });
@@ -291,14 +291,14 @@ check("Phase 5 assets and references are present and retained offline",()=>{
  for(const id of ["m29","m30","m31","o22","o23","o24"])assert.ok(run('BYID.'+id+'.refs.every(k=>Array.isArray(REF[k])&&REF[k][1].startsWith("https://"))'));
 });
 
-check("Phase 6 links are format-specific, newborn written resuscitation is not an OSCE station",()=>{
+check("Phase 6 recall links retained; Phase 7 adds neonatal procedural-format practice",()=>{
  for(const [format,topic,id] of [["MEQ","PCOS","m32"],["MEQ","Burn / inhalation injury","m33"],["OSCE","Upper GI bleeding / peptic ulcer","o26"],["OSCE","HIV testing / counselling","o25"]]){
   const x=JSON.parse(run('JSON.stringify(ExpansionPlanner.prepare('+JSON.stringify(format)+',{}).topics.find(p=>p.topic==='+JSON.stringify(topic)+'))'));
   assert.equal(x.status,"Targeted");assert.ok(x.direct.includes(id));
  }
  assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).council.find(p=>p.key==="MEQ|S-125").status'),"Targeted");
- assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.find(p=>p.key==="OSCE|P-018").status'),"Missing");
- assert.equal(run('CouncilData.rows.filter(r=>r.verified&&CouncilData.targets[r.id]?.length).length'),107);
+ assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.find(p=>p.key==="OSCE|P-018").status'),"Targeted");
+ assert.equal(run('CouncilData.rows.filter(r=>r.verified&&CouncilData.targets[r.id]?.length).length'),123);
 });
 const encounter=(id,inputs)=>JSON.parse(run('JSON.stringify((()=>{const ctx={};return '+JSON.stringify(inputs)+'.map(([q,role])=>ClinicalEngine.resolve(BYID.'+id+',q,role,ctx))})())'));
 check("HIV station patient speaks scoped history; no invented testing history or unsupported exam details",()=>{
@@ -361,5 +361,108 @@ check("Phase 6 manikin ready screen and simulation keep the actual procedure lim
 check("Phase 6 assets and references retained offline",()=>{
  for(const f of ["batch2-meq.js","batch2-osce.js"]){assert.ok(scripts.includes(f));assert.ok(fs.readFileSync("sw.js","utf8").includes('"./'+f+'"'));}
  for(const id of ["m32","m33","m34","o25","o26","o27"])assert.ok(run('BYID.'+id+'.refs.every(k=>Array.isArray(REF[k])&&REF[k][1].startsWith("https://"))'));
+});
+
+check("Phase 7 targeted cases close the selected format and Council gaps",()=>{
+ for(const [format,topic,id] of [["MEQ","Pelvic fracture / hemorrhagic shock","m35"],["MEQ","Septic abortion","m36"],["OSCE","Type 2 diabetes / dyslipidemia","o28"],["OSCE","AUB / fibroid / heavy menstrual bleeding","o29"]]){
+  const x=JSON.parse(run('JSON.stringify(ExpansionPlanner.prepare('+JSON.stringify(format)+',{}).topics.find(p=>p.topic==='+JSON.stringify(topic)+'))'));
+  assert.equal(x.status,"Targeted");assert.ok(x.direct.includes(id));
+ }
+ assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).council.find(p=>p.key==="MEQ|S-123").status'),"Targeted");
+ assert.ok(run('HistoryModel.targetedCases("P-018",BANK).some(c=>c.id==="o30")'));
+ assert.equal(run('!!state.officialChecked["P-018"]'),false);
+});
+check("DM patient history is scoped and results retain consistent chronic kidney/lipid risk",()=>{
+ const r=encounter("o28",[["กินยาอะไรอยู่ครับ","patient"],["ลืมกินยาไหม","patient"],["น้ำตาลต่ำบ้างไหม","patient"],["สูบบุหรี่ไหม","patient"],["HbA1c","test"],["lipid profile","test"],["UACR","test"],["eGFR","test"],["คุณเลี้ยงสุนัขพันธุ์อะไร","patient"]]);
+ assert.deepEqual(r[0].facts,["meds"]);assert.match(r[0].text,/metformin 500/);
+ assert.deepEqual(r[1].facts,["adherence"]);assert.match(r[1].text,/สามวันต่อสัปดาห์/);
+ assert.deepEqual(r[2].facts,["hypoglycemia"]);assert.deepEqual(r[3].facts,["smoking"]);
+ assert.deepEqual(r[4].facts,["t0"]);assert.match(r[4].text,/8.4%/);
+ assert.deepEqual(r[5].facts,["t1"]);assert.match(r[5].text,/LDL-C 151/);
+ assert.deepEqual(r[6].facts,["t3"]);assert.match(r[6].text,/64 mg\/g.*52 mg\/g four months/);
+ assert.deepEqual(r[7].facts,["t2"]);assert.match(r[7].text,/eGFR 75/);
+ assert.ok(r[8].unavailable);assert.deepEqual(r[8].facts,[]);
+});
+check("AUB patient history and investigations distinguish plausible structural lesion from pending pathology",()=>{
+ const r=encounter("o29",[["ประจำเดือนครั้งสุดท้ายเมื่อไร","patient"],["เปลี่ยนผ้าอนามัยกี่แผ่น","patient"],["มีเลือดออกหลังมีเพศสัมพันธ์ไหม","patient"],["มีหน้ามืดไหม","patient"],["urine pregnancy test","test"],["CBC","test"],["ferritin","test"],["TVS","test"],["endometrial biopsy","test"]]);
+ assert.deepEqual(r[0].facts,["lmp"]);assert.deepEqual(r[1].facts,["quantity"]);assert.match(r[1].text,/หนึ่งถึงสองชั่วโมง/);
+ assert.deepEqual(r[2].facts,["intermenstrual"]);assert.match(r[2].text,/ไม่มีเลือดหลังมีเพศสัมพันธ์/);
+ assert.deepEqual(r[3].facts,["fatigue"]);assert.match(r[3].text,/ไม่หน้ามืด/);
+ assert.deepEqual(r[4].facts,["t0"]);assert.match(r[4].text,/negative/);
+ assert.match(r[5].text,/9.4 g\/dL/);assert.match(r[6].text,/9 ng\/mL/);
+ assert.deepEqual(r[7].facts,["t3"]);assert.match(r[7].text,/submucosal fibroid/);
+ assert.match(r[8].text,/not yet been performed/);
+});
+check("Newborn instructor stage gates block premature compression, skip attempts and future results",()=>{
+ const r=encounter("o30",[
+  ["simulate chest compressions and ventilation 60 seconds","exam"],
+  ["glucose","test"],["HR and chest rise","exam"],
+  ["simulate initial steps","exam"],["simulate ventilation 30 seconds","exam"],
+  ["HR and breathing","exam"],["simulate ventilation 30 seconds","exam"],
+  ["HR and chest rise","exam"],["simulate compressions and ventilation 60 seconds","exam"],
+  ["do not simulate corrected ventilation 30 seconds","exam"],["simulate corrected ventilation 30 seconds","exam"],
+  ["simulate compressions and ventilation 60 seconds","exam"],["HR and chest rise","exam"],
+  ["simulate compressions and ventilation 60 seconds","exam"],["HR and breathing","exam"],
+  ["simulate do not stop compressions and continue ventilation 30 seconds","exam"],
+  ["simulate stop compressions and continue ventilation 30 seconds","exam"],["HR and breathing","exam"],["glucose","test"],
+  ["simulate initial steps","exam"]
+ ]);
+ assert.deepEqual(r[0].facts,[]);assert.match(r[1].text,/no post-resuscitation.*available yet/i);
+ assert.doesNotMatch(r[2].text,/HR 80|HR 55|HR 52|HR 78|HR 132/);
+ assert.deepEqual(r[3].facts,["nrpStep1"]);assert.deepEqual(r[4].facts,[]);
+ assert.deepEqual(r[5].facts,["hr1","breathing1"]);assert.match(r[5].text,/HR 80/);
+ assert.deepEqual(r[6].facts,["nrpStep2"]);assert.deepEqual(r[7].facts,["hr2","chest2"]);assert.match(r[7].text,/No visible chest movement/);
+ assert.deepEqual(r[8].facts,[]);assert.deepEqual(r[9].facts,[]);
+ assert.deepEqual(r[10].facts,["nrpStep3"]);assert.deepEqual(r[11].facts,[]);
+ assert.deepEqual(r[12].facts,["hr3","chest3"]);assert.match(r[12].text,/HR 52/);assert.match(r[12].text,/Visible bilateral chest movement/);
+ assert.deepEqual(r[13].facts,["nrpStep4"]);assert.match(r[14].text,/HR 78/);
+ assert.deepEqual(r[15].facts,[]);assert.deepEqual(r[16].facts,["nrpStep5"]);
+ assert.deepEqual(r[17].facts,["hr5","breathing5"]);assert.match(r[17].text,/HR 132/);
+ assert.match(r[18].text,/62 mg\/dL/);assert.match(r[19].text,/complete/);
+ assert.doesNotMatch(encounter("o30",[["HR","exam"]])[0].text,/HR 132/);
+});
+check("Neonatal simulation accepts explicit Thai actions and staged assessment",()=>{
+ const r=encounter("o30",[
+  ["จำลอง initial steps","exam"],["อัตราการเต้นหัวใจและการหายใจ","exam"],
+  ["จำลองช่วยหายใจ 30 วินาที","exam"],["ชีพจร ทรวงอกขยับไหม","exam"],
+  ["จำลองแก้ไขการช่วยหายใจ 30 วินาที","exam"],["ชีพจร ทรวงอกขยับไหม","exam"],
+  ["จำลองกดหน้าอกและช่วยหายใจ 60 วินาที","exam"],["ชีพจร การหายใจ","exam"],
+  ["จำลองหยุดกดหน้าอกและช่วยหายใจต่อ 30 วินาที","exam"],["ชีพจร การหายใจ","exam"]]);
+ assert.deepEqual(r[2].facts,["nrpStep2"]);assert.deepEqual(r[4].facts,["nrpStep3"]);
+ assert.deepEqual(r[6].facts,["nrpStep4"]);assert.deepEqual(r[8].facts,["nrpStep5"]);
+ assert.match(r[9].text,/HR 132/);
+});
+check("Phase 7 strict scoring needs actual retrieved evidence and correct timing",()=>{
+ const mark=(id,records,key)=>run('(()=>{const r={id:'+JSON.stringify(id)+',kind:"OSCE",rubricVersion:2,checked:{},transcript:'+JSON.stringify(records)+'};StrictRubric.init(r);return !!r.checked["strict:"+'+JSON.stringify(key)+']})()');
+ const c=(text,mode="report",facts=[])=>({role:"candidate",text,mode,facts});
+ assert.equal(mark("o28",[c("CKD G2 A2 with albuminuria")],"albumin_ckd"),false);
+ assert.equal(mark("o28",[c("eGFR","test",["t2"]),c("UACR","test",["t3"]),c("CKD G2 A2 with albuminuria")],"albumin_ckd"),true);
+ assert.equal(mark("o28",[c("lipid","test",["t1"]),c("LDL target <70 with 50% reduction")],"ldlgoal"),true);
+ assert.equal(mark("o29",[c("submucosal fibroid")],"dx_fibroid"),false);
+ assert.equal(mark("o29",[c("TVS","test",["t3"]),c("likely submucosal fibroid")],"dx_fibroid"),true);
+ assert.equal(mark("o29",[c("TVS","test",["t3"]),c("not a submucosal fibroid")],"dx_fibroid"),false);
+ assert.equal(mark("o30",[c("start compressions for HR 52 after ventilation")],"compress_indicated"),false);
+ assert.equal(mark("o30",[c("HR and chest rise","exam",["hr2","chest2"]),c("start compressions for HR 55 after ventilation")],"compress_indicated"),false);
+ const assessed=[c("HR and chest rise","exam",["hr3","chest3"])];
+ assert.equal(mark("o30",[...assessed,c("start compressions for HR 52 after effective ventilation")],"compress_indicated"),true);
+ assert.equal(mark("o30",[...assessed,c("3:1")],"ratio"),true);
+ assert.equal(mark("o30",[...assessed,c("30:2")],"ratio"),false);
+ assert.equal(mark("o30",[...assessed,c("not 3:1")],"ratio"),false);
+ assert.equal(mark("o30",[...assessed,c("start compressions for HR 52 after ineffective ventilation")],"compress_indicated"),false);
+ assert.equal(mark("o30",[c("HR and breathing","exam",["hr4","breathing4"]),c("stop compressions and continue PPV")],"stop_compress"),true);
+ assert.equal(mark("o30",[c("HR and breathing","exam",["hr4","breathing4"]),c("epinephrine not indicated")],"epi_not_indicated"),true);
+ assert.equal(mark("o30",[c("HR and breathing","exam",["hr4","breathing4"]),c("give epinephrine 0.01–0.03 mg/kg IV now")],"epi_conditional"),false);
+ assert.equal(mark("o30",[c("HR and breathing","exam",["hr4","breathing4"]),c("If HR <60 after 60 seconds of coordinated compressions and ventilation, give epinephrine 0.01–0.03 mg/kg IV")],"epi_conditional"),true);
+ assert.equal(mark("o30",[{role:"examiner",text:"HR 52",facts:["hr3","chest3"]},c("start compressions for HR 52 after ventilation")],"compress_indicated"),false);
+});
+check("Newborn manikin simulation launches, persists stage context, and saves distinct review",()=>{
+ run('startSim("OSCE",1,"o30",true);launchUnit()');assert.match(html.innerHTML,/Manikin room/);
+ run('(()=>{const s=sim();for(const [text,role] of [["simulate initial steps","exam"],["HR and breathing","exam"],["simulate ventilation 30 seconds","exam"]]){const r=ClinicalEngine.resolve(BYID.o30,text,role,s.patientContext);s.transcript.push({role:"candidate",mode:r.mode,text,facts:r.facts||[]},{role:"examiner",text:r.text})}})();save()');
+ assert.equal(JSON.parse(stored["nl3-sprint-v1"]).simSession.patientContext.nrpStage,2);
+ run('settleUnit(true)');assert.match(html.innerHTML,/Exam-ready station approach/);assert.ok(run('simRecord(sim().completed[0]).checked["strict:initial_ppv"]'));
+});
+check("Phase 7 offline assets and reference links present",()=>{
+ for(const f of ["batch3-meq.js","batch3-osce.js"]){assert.ok(scripts.includes(f));assert.ok(fs.readFileSync("sw.js","utf8").includes('"./'+f+'"'));}
+ for(const id of ["m35","m36","m37","o28","o29","o30"])assert.ok(run('BYID.'+id+'.refs.every(k=>Array.isArray(REF[k])&&REF[k][1].startsWith("https://"))'));
 });
 console.log(n+" upgrade checks passed");

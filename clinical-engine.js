@@ -97,6 +97,13 @@ const ClinicalEngine=(()=>{
      if(ctx.disclosed&&/ทวน|เข้าใจไหม|teach.?back|tell me what you understand/.test(t))return make(ctx.hivCounselled?"ผมเข้าใจว่าต้องไปพบทีมรักษาและกินยาต่อเนื่องครับ อยากทราบว่าจะนัดเมื่อไหร่":"ผมเข้าใจว่าผลยืนยันการติดเชื้อครับ แต่ยังไม่แน่ใจว่าต้องทำอะไรต่อ","report");
      if(/เข้าใจ.*ความรู้สึก|ขอเวลา|take your time|sorry|must be difficult|empath/.test(t))return make("ขอบคุณครับคุณหมอ ผมขอเวลาคิดสักครู่นะครับ","report");
    }
+   if(c.id==="o28"||c.id==="o29"){
+     const teach=/ทวน|เข้าใจไหม|teach.?back|tell me what you understand/.test(t);
+     const explanation=c.id==="o28"?/น้ำตาล|ไขมัน|ยา|ไต|glucose|diabet|statin|kidney|treatment/:/เลือด|มดลูก|ก้อน|ชิ้นเนื้อ|fibroid|bleeding|hysteroscopy|biopsy/;
+     if(teach)return make("คุณหมอช่วยสรุปอีกครั้งได้ไหม"+pol+" ว่าต้องทำอะไรต่อและจะมาติดตามเมื่อไหร่","report");
+     if(explanation.test(t)&&!ctx.reportConcern&&!isQuestion(t)){ctx.reportConcern=true;return make(a.concern,"report");}
+     if(/เข้าใจ.*(?:ความรู้สึก|กังวล)|ขอเวลา|empath|take your time/.test(t))return make("ขอบคุณ"+pol+" ที่อธิบายให้ฟัง","report");
+   }
    if(c.id==="o14"){
      const disclose=/(?:ผล(?:ตรวจ|ชิ้นเนื้อ).*?(?:มะเร็ง|เนื้อร้าย)|(?:ยืนยัน|พบ)ว่า.*(?:มะเร็ง|เนื้อร้าย)|เป็นมะเร็ง(?:จริง|เต้านม)|you have (?:breast )?cancer|biopsy (?:shows|confirms).*(?:cancer|carcinoma)|invasive carcinoma)/i.test(t);
      if(disclose&&!ctx.disclosed&&!isQuestion(t)){ctx.disclosed=true;return make(a.history[4].t,"report",["disclosure"])}
@@ -217,10 +224,61 @@ const ClinicalEngine=(()=>{
    }
    return respond("Use the station modes to request findings or report your plan.");
  }
+ // Fixed delivery-room instructor scenario; separate from adult CPR/intubation.
+ // Every observed HR/chest finding is scoped to a stage and a candidate request.
+ function newbornScenario(t,role,ctx){
+   const respond=(msg,facts=[])=>make("Examiner: "+msg,role,facts,{examiner:true});
+   const stage=ctx.nrpStage||0;
+   if(role==="patient")return respond("This is a newborn manikin. Use Examine / simulate, Investigate and Report to examiner.");
+   if(role==="report")return respond("Your verbal assessment and plan are recorded. Request the observations or the simulated actions you choose.");
+   const initial=/initial steps|initial care|ขั้นตอนแรก|การดูแลเบื้องต้น|ให้ความอบอุ่น.*กระตุ้น|warm.*stimulat/.test(t);
+   const ventilation=/\bppv\b|ventilat|positive pressure|ช่วยหายใจ|บีบ.*(?:mask|หน้ากาก|ถุง)/.test(t);
+   const correction=/correct|optimis|optimiz|adjust|แก้ไข|ปรับ.*(?:หน้ากาก|การช่วยหายใจ)|ปรับ.*seal/.test(t);
+   const compress=/compress|กดหน้าอก|นวดหัวใจ/.test(t);
+   const stopCompress=/stop.*compress|discontinue.*compress|หยุด.*(?:กดหน้าอก|นวดหัวใจ)/.test(t);
+   const seconds30=/(?:30|สามสิบ|thirty)[ -]*(?:s\b|sec|วินาที)|ครึ่งนาที/.test(t);
+   const seconds60=/(?:60|หกสิบ|sixty)[ -]*(?:s\b|sec|วินาที)|(?:1|one|หนึ่ง)[ -]*(?:min|นาที)/.test(t);
+   const action=/simulate|จำลอง/.test(t);
+   if(role!=="report"&&/^(?:ไม่ขอ|ไม่ตรวจ|ไม่จำลอง|do not|don't|no need)|(?:not simulate|ไม่ต้องจำลอง|ไม่จำลอง|do not stop.*compress|don.t stop.*compress|ไม่หยุด.*กดหน้าอก)/.test(t))return respond("No action or finding was requested.");
+   if(role==="exam"&&action){
+     if(stage===5)return respond("The fixed sequence is complete. Request recovery observations and report ongoing care.");
+     const seen=ctx.nrpSeen||{};
+     const required=stage===0?[]:stage===1?["hr","breathing"]:stage===2||stage===3?["hr","chest"]:["hr","breathing"];
+     if(!required.every(key=>seen[key]))return respond("Request the current assessment findings before advancing the instructor's clock. In real resuscitation, do not delay necessary support.");
+     const valid=stage===0?initial&&!compress:stage===1?ventilation&&seconds30&&!compress:stage===2?ventilation&&correction&&seconds30&&!compress:stage===3?compress&&ventilation&&seconds60&&!stopCompress:ventilation&&seconds30&&(!compress||stopCompress);
+     if(!valid)return respond("That scripted transition is not available at this point. State your clinical decision and request the simulation action with its intended duration.");
+     ctx.nrpStage=stage+1;ctx.nrpSeen={};
+     const events=[
+       "The instructor completes the simulated initial steps. Request updated findings.",
+       "The instructor advances by 30 seconds of simulated mask ventilation. Request heart rate and chest movement.",
+       "The neonatal airway-skilled team has corrected ventilation, placed and verified an advanced airway for this scenario, then provided 30 seconds of lung-inflating ventilation. Request reassessment.",
+       "The instructor advances by 60 seconds of simulated coordinated neonatal compressions and ventilation. Reassess heart rate and respiratory effort.",
+       "The instructor advances by 30 seconds of continued ventilation after the compression interval. Assess recovery and report ongoing care."
+     ];
+     return respond(events[stage],["nrpStep"+(stage+1)]);
+   }
+   if(role==="exam"||role==="test"){
+     const facts=[],lines=[];
+     ctx.nrpSeen??={};
+     const add=(key,line)=>{ctx.nrpSeen[key]=true;facts.push(key+stage);lines.push(line);};
+     const all=/^(?:physical exam(?:ination)?|ตรวจร่างกาย|assessment|ตรวจประเมิน)$/.test(t);
+     if(all||/heart rate|\bhr\b|ชีพจร|คลำชีพจร|อัตราการเต้น.*หัวใจ|ฟังหัวใจ|ecg|คลื่นไฟฟ้าหัวใจ/.test(t))add("hr",["Heart rate has not been measured reliably yet; initial evaluation is underway.","HR 80/min by neonatal auscultation/ECG.","HR 55/min.","HR 52/min after 30 seconds of effective ventilation.","HR 78/min after 60 seconds of coordinated support.","HR 132/min with clear perfusing rhythm."][stage]);
+     if(all||/breathing|respiratory effort|gasp|ร้อง|หายใจ|apnea|apnoea/.test(t)&&!/ช่วยหายใจ|ventilat|chest rise|chest movement|ทรวงอก/.test(t))add("breathing",["Apneic, limp, not crying.","Persistent apnea despite initial steps.","No adequate spontaneous breathing.","No adequate spontaneous breathing.","Still apneic; assisted ventilation needed.","Regular spontaneous respirations with improving tone."][stage]);
+     if(all||/chest rise|chest movement|chest.*mov|ทรวงอก.*(?:ขยับ|ยก)|หน้าอก.*(?:ขยับ|ยก)|lung inflation|chest expansion/.test(t))add("chest",["No assisted ventilation yet, no spontaneous chest rise.","No assisted ventilation yet.","No visible chest movement with the initial mask ventilation.","Visible bilateral chest movement during the full 30 seconds of corrected ventilation.","Chest rises with coordinated ventilations.","Spontaneous bilateral chest movement."][stage]);
+     if(/tone|ตัวอ่อน|muscle tone/.test(t))add("tone",stage<5?"Poor tone.":"Tone improving.");
+     if(/preductal|pulse ox|spo2|ออกซิเจนปลายนิ้ว|saturation/.test(t))add("spo2",["Pulse oximeter is being applied; no reliable signal.","Right-hand probe in place, signal not yet reliable.","Signal unreliable; prioritize effective ventilation.","Signal still intermittent during bradycardia.","Right-hand preductal SpO₂ 74% with a reliable signal at about 3 minutes after birth; reassess/titrate oxygen as appropriate.","Right-hand preductal SpO₂ 82% at about 4 minutes, improving; continue monitoring and titration."][stage]);
+     if(/equipment|อุปกรณ์|radiant warmer|เครื่องให้ความอบอุ่น|mask|suction|blender/.test(t)&&!action){facts.push("nrpEquipment");lines.push("Radiant warmer, towels, neonatal ventilation device and masks, suction if indicated, air/oxygen blender, preductal oximeter, ECG and trained airway team are available.");}
+     if(/history|chart|ประวัติ|เวชระเบียน|fetal distress/.test(t)){facts.push("nrpHistory");lines.push("Term infant, approximately 3.2 kg; fetal bradycardia before emergency delivery. Clear fluid; no known congenital anomaly.");}
+     if(/glucose|น้ำตาล|temperature|อุณหภูมิ/.test(t)){if(stage<5)lines.push("No post-resuscitation glucose/temperature result is available yet.");else{facts.push("nrpRecovery");lines.push("After stabilization: temperature 36.6°C under warmer; bedside glucose 62 mg/dL; continue monitoring.");}}
+     return lines.length?respond(lines.join("\n"),facts):respond("No additional result is supplied. Request heart rate, breathing, chest movement or relevant monitoring.");
+   }
+   return respond("Use the station interaction modes.");
+ }
  function resolve(c,input,role="patient",ctx={}){
    const p=ClinicalProfiles.cases[c.id],a=actors[c.id],t=norm(input);
    if(!p)return {...ClinicalLanguage.resolve(c,t,role,ctx),facts:[],method:"legacy"};
    if(c.id==="o27")return cprScenario(t,role,ctx);
+   if(c.id==="o30")return newbornScenario(t,role,ctx);
    if(c.id==="o25"&&(role==="test"||(role==="patient"&&!histQuestion(t)&&testRequest(t))))return hivResult(t,"test",ctx);
    if(p.manikin){
      // A manikin cannot supply a patient history or reveal post-attempt data before the

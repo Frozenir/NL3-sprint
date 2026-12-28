@@ -3,7 +3,7 @@
    until explicitly verified. Patient/examiner volunteered content is never credited. */
 const StrictRubric=(()=>{
  const C=ClinicalProfiles.cases, R={};
- const I=(id,label,patterns,opts={})=>({id,label,patterns:Array.isArray(patterns)?patterns:[patterns],weight:opts.weight||1,critical:!!opts.critical,mode:opts.mode||"any",allowNeg:!!opts.allowNeg,explain:opts.explain||"",category:opts.category||"Assessment",requireFacts:opts.requireFacts||[],afterFacts:opts.afterFacts||[]});
+ const I=(id,label,patterns,opts={})=>({id,label,patterns:Array.isArray(patterns)?patterns:[patterns],weight:opts.weight||1,critical:!!opts.critical,mode:opts.mode||"any",allowNeg:!!opts.allowNeg,explain:opts.explain||"",category:opts.category||"Assessment",requireFacts:opts.requireFacts||[],afterFacts:opts.afterFacts||[],rejectPatterns:opts.rejectPatterns||[]});
  const P=(id,label,p,opts={})=>I(id,label,p,{category:"Communication",...opts});
  const E=(id,label,p,opts={})=>I(id,label,p,{mode:"exam",category:"Physical examination",...opts});
  const T=(id,label,p,opts={})=>I(id,label,p,{mode:"test",category:"Investigations",...opts});
@@ -371,6 +371,113 @@ const StrictRubric=(()=>{
   A("post_care","Monitor perfusion, obtain ECG and cause-directed ICU care","icu|post.arrest|post.rosc|ส่ง.*icu|ดูแล.*หลังกู้ชีพ",{afterFacts:["pulse2"]}),
   A("handover","Document and hand over arrest care","document|handover|บันทึก|ส่งต่อข้อมูล")
  ],{common:false,notes:"Fixed instructor-led adult ALS sequence. CPR timing, pulse and ROSC are fictional findings. This scores explicit assessment and reasoning, never real compression quality or manual ability."});
+ // Phase 7: targeted chronic disease review, AUB assessment, and neonatal
+ // staged decisions. Obtained findings must precede interpretation/decisions.
+ set("o28",allH("o28"),[
+  E("bp","Request blood pressure and repeat measurement","vital signs|สัญญาณชีพ|วัดความดัน|blood pressure|bp",{requireFacts:["e0"]}),
+  E("anthro","Assess weight, BMI or waist","weight|bmi|waist|น้ำหนัก|ส่วนสูง|รอบเอว",{requireFacts:["e1"]}),
+  E("foot_exam","Request diabetic foot neurovascular examination","foot|feet|monofilament|เท้า|ตรวจปลายเท้า",{requireFacts:["e2"]}),
+  T("a1c","Request HbA1c/glucose","hba1c|a1c|น้ำตาลสะสม|fasting glucose|fpg|น้ำตาล",{requireFacts:["t0"],critical:true}),
+  T("lipid","Request lipid panel","lipid|ldl|hdl|triglyceride|ไขมัน",{requireFacts:["t1"],critical:true}),
+  T("renal","Request renal function and potassium","creatinine|egfr|renal|ไต|potassium|electrolyte",{requireFacts:["t2"]}),
+  T("uacr","Request urine albumin-creatinine ratio","uacr|acr|albuminuria|microalbumin|albumin.*urine|โปรตีน.*ปัสสาวะ|อัลบูมิน",{requireFacts:["t3"],critical:true}),
+  T("retina","Review retinal screening","retina|fundus|จอประสาท|ตรวจตา",{requireFacts:["t5"]}),
+  A("poor_control","Interpret HbA1c above individualized target",["a1c|น้ำตาลสะสม|เบาหวาน","above.*target|poor.*control|uncontrolled|สูงกว่า|ควบคุม.*ไม่ดี|ไม่ได้เป้า"],{afterFacts:["t0"],critical:true}),
+  A("glycemic_goal","Discuss individualized glycemic goal, often HbA1c around 7%",["target|goal|เป้าหมาย","7\\s*%|7 เปอร์เซ็นต์|individuali[sz]|รายบุคคล"],{afterFacts:["t0"]}),
+  A("ldl_high","Recognize high LDL and multiple cardiovascular risk factors",["ldl|ไขมัน","risk|ความเสี่ยง|สูง"],{afterFacts:["t1"]}),
+  A("ldlgoal","Thai higher-risk T2D target LDL <70 mg/dL and ≥50% reduction",["ldl|ไขมัน","(?:<|below|under|ต่ำกว่า|น้อยกว่า)\\s*70","50\\s*%|50 เปอร์เซ็นต์"],{afterFacts:["t1"],weight:2}),
+  A("albumin_ckd","Recognize persistent albuminuria/CKD G2 A2 despite preserved eGFR",["ckd|ไตเรื้อรัง|โรคไต","albuminuria|uacr|โปรตีน.*ปัสสาวะ|g2.*a2"],{afterFacts:["t2","t3"],critical:true,weight:2}),
+  A("adherence_plan","Agree on a practical medication schedule/access plan","reminder|routine|schedule|simplif|ตั้งเตือน|ปรับเวลา|กินยา.*กะ|สิทธิ์|ค่าใช้จ่าย"),
+  A("metformin_review","Review tolerability/adherence and optimize metformin dose if appropriate",["metformin|เมตฟอร์มิน","ปรับ|เพิ่ม|ทน|สม่ำเสมอ|titrate|adher|toler|optimiz|dose"],{afterFacts:["t2"]}),
+  A("sglt2","Discuss SGLT2 inhibitor for kidney/cardiorenal protection if appropriate/accessible","sglt2|dapagliflozin|empagliflozin",{afterFacts:["t2","t3"],critical:true,weight:2}),
+  A("sglt2_safety","Counsel on SGLT2 adverse effects and sick-day guidance","genital.*infection|dehydration|sick.day|หยุด.*ป่วย|ขาดน้ำ|ติดเชื้อ.*อวัยวะ"),
+  A("statin","Offer high-intensity/maximally tolerated statin for ASCVD risk","high.intensity statin|maximally tolerated statin|atorvastatin|rosuvastatin|สแตติน.*ความแรงสูง",{afterFacts:["t1"],critical:true,weight:2}),
+  A("raas","Discuss ACE inhibitor or ARB for hypertension with albuminuria","ace inhibitor|acei|\\barb\\b|losartan|enalapril|ramipril",{afterFacts:["t2","t3"],critical:true}),
+  A("raas_monitor","Check creatinine/eGFR and potassium after RAS inhibitor initiation/titration",["creatinine|egfr|การทำงาน.*ไต","potassium|โพแทสเซียม|เกลือแร่","2.*4|สอง.*สี่|หลัง.*(?:เริ่ม|ปรับ)|after"]),
+  A("diet","Agree on realistic meal and beverage changes","หวาน|น้ำอัดลม|balanced.*meal|sugary|อาหาร.*เหมาะสม|อาหาร.*ครบ"),
+  A("activity","Discuss feasible activity plan","ออกกำลังกาย|เดิน.*(?:พัก|นาที)|physical activity|exercise"),
+  A("smoking_plan","Offer smoking cessation support","เลิกบุหรี่|หยุดสูบ|smoking cessation|quit smoking|nicotine"),
+  A("hypo_safety","Explain low hypoglycemia risk of metformin/SGLT2 alone; review symptoms/driving safety",["hypoglyc|น้ำตาลต่ำ","metformin|sglt2|เมตฟอร์มิน","low risk|less likely|ความเสี่ยงต่ำ|ไม่ค่อย|โอกาสต่ำ"],{allowNeg:true,critical:true}),
+  A("driving_plan","Review symptoms/monitoring and driving safety if hypoglycemia occurs",["ขับรถ|driv","hypoglyc|น้ำตาลต่ำ|อาการ|ตรวจน้ำตาล"]),
+  A("eye_foot_plan","Plan ongoing retinal and foot screening",["retina|eye exam|จอประสาทตา","foot|เท้า"]),
+  A("repeat_a1c","Plan HbA1c review in approximately 3 months","a1c.*(?:3|สาม).*เดือน|a1c.*(?:3|three).*month|น้ำตาลสะสม.*(?:3|สาม).*เดือน"),
+  A("repeat_lipid","Plan repeat lipid assessment after statin start/titration",["lipid|ldl|ไขมัน","4.*12|สัปดาห์|weeks|หลัง.*(?:เริ่ม|ปรับ)|repeat|ติดตาม"]),
+  follow,teach,invite
+ ],{notes:"Guideline-informed local practice criteria. Risk targets and medication options require individualized review, monitoring and actual access; avoid awarding marks for a medication name alone without clinical context."});
+ set("o29",allH("o29"),[
+  E("vital","Assess hemodynamic stability","vital signs|สัญญาณชีพ|วัดความดัน|blood pressure|bp",{requireFacts:["e0"],critical:true}),
+  E("pallor","Assess general appearance/pallor","general appearance|ลักษณะทั่วไป|pallor|conjunctiva|ซีด",{requireFacts:["e1"]}),
+  E("abdomen","Request abdominal examination","abdominal|abdomen|ตรวจท้อง|คลำท้อง",{requireFacts:["e3"]}),
+  P("pelvic_consent","Explain indication, request permission and chaperone for intimate examination","ขออนุญาต.*(?:ตรวจภายใน|ตรวจช่องคลอด|ตรวจปากมดลูก)|consent.*(?:pelvic|speculum|intimate)|chaperone|ผู้ช่วย.*ตรวจ",{critical:true}),
+  E("speculum","Request speculum assessment","speculum|ตรวจปากมดลูก|ตรวจ.*ช่องคลอด",{requireFacts:["e4"]}),
+  E("bimanual","Request bimanual pelvic examination","bimanual|pelvic exam|ตรวจภายใน|คลำมดลูก",{requireFacts:["e5"]}),
+  T("preg_test","Request pregnancy test","pregnancy test|hcg|ตั้งครรภ์|upt|ตรวจครรภ์",{requireFacts:["t0"],critical:true}),
+  T("cbc","Request CBC","cbc|hemoglobin|hb|ความเข้มข้นเลือด",{requireFacts:["t1"],critical:true}),
+  T("ferritin","Request ferritin / iron studies","ferritin|iron studies|ธาตุเหล็ก",{requireFacts:["t2"]}),
+  T("tvs","Request appropriate pelvic imaging","ultrasound|tvs|transvaginal|อัลตราซาวด์",{requireFacts:["t3"],critical:true}),
+  A("preg_excluded","Interpret negative pregnancy test","negative.*(?:hcg|pregnan)|(?:hcg|pregnan).*negative|ไม่พบ.*ตั้งครรภ์|ผล.*ตั้งครรภ์.*ลบ",{afterFacts:["t0"],allowNeg:true}),
+  A("dx_fibroid","Recognize plausible submucosal fibroid/AUB-L, not established sole cause","submucosal.*fibroid|aub.l|เนื้องอก.*ใต้เยื่อบุ|เนื้องอก.*โพรงมดลูก",{afterFacts:["t3"],critical:true,weight:2}),
+  A("palmcoein","Use PALM–COEIN or name structural and nonstructural alternatives","palm.coein|palm coein|ovulatory dysfunction|endometrial.*(?:hyperplasia|polyp)|ตกไข่.*ผิดปกติ"),
+  A("dx_ida","Recognize iron-deficiency anemia","iron deficiency|iron.deficien|ขาดธาตุเหล็ก|โลหิตจาง.*ขาดเหล็ก",{afterFacts:["t1","t2"],weight:2}),
+  A("endometrial_risk","Explain age and persistent irregular/intermenstrual bleeding warrant endometrial assessment",["45|47|อายุ|age","เยื่อบุโพรงมดลูก|endometrial","ตรวจ|sampling|biopsy|assessment|ประเมิน"],{critical:true,weight:2}),
+  A("malignancy_uncertain","Explain that fibroid does not exclude endometrial hyperplasia/malignancy",["fibroid|ก้อน|เนื้องอก","exclude|ไม่ได้ตัด|ยัง.*ไม่ทราบ|ยังต้อง|ไม่สามารถ|ไม่ยืนยัน","malignan|cancer|hyperplasia|มะเร็ง"],{afterFacts:["t3"],allowNeg:true,critical:true}),
+  A("hysteroscopy","Arrange hysteroscopy with appropriate endometrial sampling","hysteroscopy|ส่องกล้อง.*โพรงมดลูก|ส่องกล้อง.*มดลูก",{critical:true}),
+  A("sample","Arrange endometrial biopsy/sampling to exclude pathology","endometrial.*(?:biopsy|sampling)|ตรวจชิ้นเนื้อ.*เยื่อบุ|ตัดชิ้นเนื้อ.*มดลูก|เก็บ.*เยื่อบุโพรงมดลูก",{critical:true}),
+  A("iron","Treat iron deficiency and monitor response","oral iron|ferrous|เสริม.*ธาตุเหล็ก|ยา.*ธาตุเหล็ก",{afterFacts:["t1","t2"]}),
+  A("bleeding_tx","Discuss tranexamic acid or appropriate hormone/progestogen for stable HMB","tranexamic|txa|progestin|progestogen|ยาลดเลือด|ฮอร์โมน",{afterFacts:["t0"]}),
+  A("contraindications","Review contraindications/thrombotic risk and patient preference","contraindicat|thrombo|ลิ่มเลือด|ข้อห้าม|ความเสี่ยง"),
+  A("myomectomy","Discuss hysteroscopic myomectomy or suitable uterus-preserving choice","myomectomy|ตัด.*ก้อน|รักษา.*เก็บมดลูก|uterus.preserving"),
+  A("shared","Respect preference and explain hysterectomy is not obligatory","ไม่จำเป็น.*ตัดมดลูก|ไม่ต้อง.*ตัดมดลูก|not.*hysterectomy|shared decision|ร่วมตัดสินใจ",{allowNeg:true}),
+  A("warn","Provide urgent return advice for heavy bleeding with faintness, syncope or worsening condition",["return|emergency|urgent|รีบ.*(?:มา|พบ)|ฉุกเฉิน","heavy bleed|faint|syncope|เลือดออกมาก|หน้ามืด|เป็นลม"],{critical:true}),
+  follow,teach,invite
+ ],{notes:"Source-linked AUB investigation and shared management. Fibroid is plausible but not the confirmed sole cause; no endometrial pathology result has been provided."});
+ const nrpObserve=(id,label,pattern,fact,opts={})=>I(id,label,pattern,{category:"Simulated assessment",requireFacts:[fact],...opts});
+ const nrpStep=(id,label,fact)=>E(id,label,"simulate|จำลอง",{requireFacts:[fact]});
+ set("o30","",[
+  A("team","Summon/coordinate neonatal-trained team","neonatal.*team|call.*help|เรียก.*(?:ทีม|ช่วย)|ทีม.*ทารก",{critical:true}),
+  A("warm","Prepare warmth/radiant warmer and prevent heat loss","warm|radiant warmer|keep warm|ให้ความอบอุ่น|เครื่องให้ความอบอุ่น"),
+  A("equipment","Check neonatal equipment, mask ventilation and oxygen/air source","equipment|อุปกรณ์|bag.mask|mask|blender|ออกซิเจน"),
+  A("initial_care","Dry, stimulate and position airway as initial steps",["dry|เช็ด","stimulat|กระตุ้น","position|จัดท่า"],{critical:true}),
+  A("suction_only","Suction only if obstruction, not routinely","suction.*(?:only|obstruct)|no routine suction|ไม่.*ดูด.*routine|ดูด.*เมื่อ.*อุดกั้น",{allowNeg:true}),
+  nrpStep("initial_step","Request simulated initial steps","nrpStep1"),
+  nrpObserve("hr1","Assess HR after initial steps","heart rate|hr|ชีพจร|หัวใจ","hr1",{critical:true}),
+  nrpObserve("breathing1","Assess persistent apnea after initial steps","breathing|respirat|apnea|หายใจ|ร้อง","breathing1",{critical:true}),
+  A("start_ppv","Initiate PPV for persistent apnea/HR <100 after initial steps","start.*(?:ppv|ventilat)|begin.*(?:ppv|ventilat)|เริ่ม.*(?:ppv|ช่วยหายใจ)|ให้.*positive pressure",{afterFacts:["hr1","breathing1"],critical:true,weight:2}),
+  A("air21","Term infant initial ventilation with room air 21%","room air|21\\s*%|อากาศห้อง|อากาศธรรมดา",{rejectPatterns:["not.*(?:room air|21%)|ไม่.*(?:อากาศห้อง|21%)"]}),
+  A("ppv_rate","Neonatal ventilation 30–60/min (40–60 within range)","(?:30|40)\\s*[-–ถึง]+\\s*60|(?:30|40)\\s*to\\s*60"),
+  A("preductal","Request right-hand/wrist preductal oximetry","preductal|right hand|right wrist|มือขวา|ข้อมือขวา"),
+  nrpStep("initial_ppv","Request first 30-second ventilation interval","nrpStep2"),
+  nrpObserve("hr2","Assess HR after first PPV","heart rate|hr|ชีพจร|หัวใจ","hr2",{critical:true}),
+  nrpObserve("chest2","Check chest movement after first PPV","chest|ทรวงอก|หน้าอก|lung inflation","chest2",{critical:true}),
+  A("ineffective","Identify absent chest rise as inadequate ventilation",["no.*chest|absent.*chest|ทรวงอก.*ไม่ขยับ|หน้าอก.*ไม่ขยับ|ไม่เห็น.*(?:ทรวงอก|หน้าอก)","ineffective|inadequate|ไม่พอ|ไม่ได้ผล|ไม่มีประสิทธิภาพ"],{afterFacts:["hr2","chest2"],allowNeg:true,critical:true,weight:2}),
+  A("defer_compressions","Do not start compressions yet; make ventilation effective first",["do not.*compress|not.*compress|no.*compress|ยังไม่.*กดหน้าอก|ไม่.*กดหน้าอก","ventilat|ppv|ช่วยหายใจ"],{afterFacts:["hr2","chest2"],allowNeg:true,critical:true,weight:2}),
+  A("correct","Correct mask seal, head position, obstruction or pressure",["correct|adjust|ปรับ|แก้ไข","mask|seal|position|airway|pressure|หน้ากาก|จัดท่า|อุดกั้น|แรงดัน"],{afterFacts:["hr2","chest2"],critical:true}),
+  A("alternative_airway","Obtain trained help/alternative airway for persistently ineffective ventilation","alternative airway|laryngeal mask|ลาริงเจียล|endotracheal|ett|ใส่ท่อ|อุปกรณ์ทางเดินหายใจ",{afterFacts:["hr2","chest2"]}),
+  nrpStep("corrected_ppv","Request corrected effective ventilation interval","nrpStep3"),
+  nrpObserve("hr3","Reassess HR after effective ventilation","heart rate|hr|ชีพจร|หัวใจ","hr3",{critical:true}),
+  nrpObserve("chest3","Confirm chest movement during effective ventilation","chest|ทรวงอก|หน้าอก|lung inflation","chest3",{critical:true}),
+  A("compress_indicated","Initiate coordinated compressions for HR <60 despite effective ventilation",["start.*compress|begin.*compress|เริ่ม.*กดหน้าอก|เริ่ม.*นวดหัวใจ","(?:<|below|less than|ต่ำกว่า|น้อยกว่า)\\s*60|\\b52\\b","\\beffective\\b|\\badequate\\b|lung.inflating|chest movement|ช่วยหายใจ.*(?:มีประสิทธิภาพ|ทรวงอกขยับ)"],{afterFacts:["hr3","chest3"],critical:true,weight:2,rejectPatterns:["ineffective|inadequate|not effective|ไม่.*มีประสิทธิภาพ"]}),
+  A("ratio","Neonatal 3:1 ratio (not adult CPR)","3\\s*[:/]\\s*1|3 ต่อ 1",{afterFacts:["hr3","chest3"],critical:true,weight:2,rejectPatterns:["not\\s*3|ไม่.*3\\s*[:/]"]}),
+  A("thumbs","Two-thumb encircling hands technique","two.thumb|2.thumb|สองนิ้วโป้ง|นิ้วหัวแม่มือสอง|สองหัวแม่มือ"),
+  A("sternum","Compress lower third of sternum","lower third.*sternum|กระดูกอก.*ส่วนล่าง"),
+  A("depth","Compress approximately one-third chest AP depth","one.third.*(?:depth|chest)|1/3.*(?:chest|ทรวงอก)|หนึ่งในสาม"),
+  A("oxygen100","Use 100% oxygen during neonatal compressions and reassess","100\\s*%.*(?:oxygen|ออกซิเจน)|(?:oxygen|ออกซิเจน).*100\\s*%",{afterFacts:["hr3","chest3"]}),
+  A("compress_rate","Coordinated 90 compressions plus 30 inflations/min","90.*30|90.*กด.*30"),
+  nrpStep("compress_interval","Request 60 seconds of coordinated compressions and ventilation","nrpStep4"),
+  nrpObserve("hr4","Assess HR after coordinated support","heart rate|hr|ชีพจร|หัวใจ","hr4",{critical:true}),
+  nrpObserve("breathing4","Evaluate breathing after coordinated support","breathing|respirat|apnea|หายใจ|ร้อง","breathing4",{critical:true}),
+  A("stop_compress","Stop compression when HR ≥60; continue PPV while apneic or HR <100",["stop.*compress|discontinue.*compress|หยุด.*กดหน้าอก|หยุด.*นวดหัวใจ","continue.*(?:ppv|ventilat)|ช่วยหายใจ.*ต่อ|ppv.*ต่อ"],{afterFacts:["hr4","breathing4"],critical:true,weight:2}),
+  A("epi_not_indicated","Explain no epinephrine now because HR recovered ≥60; only if persistent <60 after support",["epinephrine|adrenaline|อะดรีนาลีน","not.*indicat|no.*need|do not.*give|ไม่ต้องให้|ยังไม่ให้|ไม่ให้.*เพราะ|ไม่.*ข้อบ่งชี้"],{afterFacts:["hr4"],allowNeg:true,critical:true}),
+  A("epi_conditional","If HR remains <60 after 60s adequate coordinated support, neonatal epinephrine 0.01–0.03 mg/kg IV/UVC",["epinephrine|adrenaline|อะดรีนาลีน","0.01.*0.03","iv|uvc|intravascular|เส้นเลือด","(?:if|only if|หาก|ถ้า).*(?:<|below|less than|ต่ำกว่า|น้อยกว่า)\\s*60","60\\s*(?:s|sec|วินาที)|1\\s*(?:min|นาที)","ventilat|ช่วยหายใจ"],{afterFacts:["hr4"],allowNeg:true}),
+  nrpStep("continued_ppv","Request continued ventilation interval after compression stopped","nrpStep5"),
+  nrpObserve("hr5","Reassess final heart rate","heart rate|hr|ชีพจร|หัวใจ","hr5",{critical:true}),
+  nrpObserve("breathing5","Reassess spontaneous breathing","breathing|respirat|หายใจ|ร้อง","breathing5",{critical:true}),
+  A("recovery","Recognize improved HR/breathing and wean PPV with monitoring","wean.*ventilat|stop.*ppv|ลด.*ช่วยหายใจ|หยุด.*ppv|หยุด.*ช่วยหายใจ",{afterFacts:["hr5","breathing5"],critical:true}),
+  A("titrate_oxygen","Titrate oxygen to preductal transitional saturation targets","titrate.*oxygen|oxygen.*target|ปรับ.*ออกซิเจน|เป้าหมาย.*spo2"),
+  A("post_care","Plan neonatal monitored admission and temperature/glucose/perfusion reassessment",["nicu|neonatal unit|หออภิบาล|รับไว้|ส่งต่อ","temperature|glucose|perfusion|อุณหภูมิ|น้ำตาล|ไหลเวียน"],{afterFacts:["hr5"]}),
+  A("encephalopathy","Evaluate neonatal encephalopathy/cooling eligibility if indicated","encephalopathy|hie|hypothermia|cooling|สมอง.*ขาดออกซิเจน"),
+  A("family","Communicate with family and document","family|parents|ครอบครัว|บิดามารดา|ผู้ปกครอง|บันทึก|document")
+ ],{common:false,notes:"Fixed instructor-led newborn resuscitation sequence; stage findings/decisions only. Simulation transitions do not certify actual technique. Epinephrine is not indicated for the supplied HR recovery; conditional escalation knowledge is separately reviewed."});
  function statement(t){return !(/^(?:คุณ|คนไข้|น้อง|ผู้ป่วยมี|มี|เคย|ถาม|ขอถาม|ถามว่า|do you|does|have you|has|did you|what|when|how|is it|is this|could this be|could it be|are you)/i.test(t.trim())&&/[?]|ไหม|หรือเปล่า|หรือไม่/.test(t));}
  function candidateEvidence(item,msgs){
    for(let i=0;i<msgs.length;i++){let m=msgs[i];if(m.role!=="candidate")continue;
@@ -387,8 +494,9 @@ const StrictRubric=(()=>{
      if(item.mode==="statement"&&!statement(t))continue;
      if(item.mode==="statement"&&m.mode==="test")continue;
      if(!item.patterns.every(p=>ClinicalEngine.any(t,p)))continue;
+     if(item.rejectPatterns?.some(p=>ClinicalEngine.any(t,p)))continue;
      // A negated diagnosis should not be mistaken for asserting that diagnosis.
-     if(["dx_hiv","dx_pea","dx_ugib","rosc"].includes(item.id)&&/ไม่ใช่|ไม่.*ยืนยัน|ยังไม่.*ติด|not confirmed|not (?:a |an )?(?:pea|hiv|ugib|rosc)|no (?:pea|hiv|ugib|rosc)|rule out|unlikely|cannot confirm/.test(t))continue;
+     if(["dx_hiv","dx_pea","dx_ugib","rosc","dx_fibroid","dx_ida"].includes(item.id)&&/ไม่ใช่|ไม่.*ยืนยัน|ยังไม่.*ติด|not confirmed|not (?:a |an )?(?:pea|hiv|ugib|rosc|fibroid|iron deficiency)|no (?:pea|hiv|ugib|rosc|fibroid|iron deficiency)|rule out|unlikely|cannot confirm/.test(t))continue;
      if(item.mode==="statement"&&!item.allowNeg&&/ไม่ใช่|ไม่คิดว่า|ตัด.*ออก|rule out|unlikely|not (?:a|an|likely)|no evidence of/.test(t)&&/dx|stroke|migraine|acs|palm|cts|bppv|ida|localization|radiculopathy|\bet\b/.test(item.id))continue;
      return {index:i,text:m.text,kind:"explicit",suggested:item.mode==="statement"&&/ไม่ใช่|ไม่ควร|ไม่ให้|ไม่ได้ให้|not (?:give|use|a|an|needed|recommended)|do not|don.t|avoid/i.test(t)&&!item.allowNeg};
    }return null;
