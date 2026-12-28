@@ -114,6 +114,24 @@ const StrictRubric=(()=>{
  A("explain","Explain fever-associated seizure","ชัก.*ไข้|ไข้.*ชัก|febrile seizure"),A("prognosis","Reassure about typical simple febrile seizure prognosis","ส่วนใหญ่.*(?:หาย|ไม่เป็นอันตราย)|typically.*benign|good prognosis|ไม่.*สมองเสีย",{allowNeg:true}),A("recurrence","Discuss recurrence possibility","ชักซ้ำ|เป็นซ้ำ|recurr"),A("epilepsy","Distinguish from epilepsy without certainty","ไม่ใช่.*ลมชัก|ไม่จำเป็น.*ลมชัก|not.*epilepsy",{allowNeg:true}),A("side","Safe side position","ตะแคง|side position|recovery position",{critical:true}),A("safe","Protect from injury","ป้องกัน.*บาดเจ็บ|สิ่งของ.*ออก|protect.*injur|safe area",{critical:true}),A("time","Time the event","จับเวลา|ดูเวลา|time.*seizure",{critical:true}),A("nothing","Nothing in mouth","ไม่.*(?:ใส่|เอา).*ปาก|nothing.*mouth|do not.*mouth",{allowNeg:true,critical:true}),A("emergency","Seek emergency help for seizure ≥5 minutes","(?:5|ห้า|five).*นาที|five minutes|5 minutes",{critical:true,weight:2}),A("breathing","Emergency for breathing difficulty or poor recovery","หายใจลำบาก|ไม่ฟื้น|ไม่รู้สึกตัว|breathing|poor recovery",{critical:true}),A("fevercomfort","Treat fever for comfort / assess illness","ลดไข้.*สบาย|ประเมิน.*สาเหตุไข้|comfort|underlying illness"),teach,follow,safety
  ]);
  set("o16",allH("o16"),[P("privacy","Ensure privacy","ส่วนตัว|privacy|private"),P("empathy","Acknowledge work concerns and avoid stigma","เข้าใจ.*(?:กังวล|งาน)|ไม่.*ตีตรา|stigma|concern.*work|support",{allowNeg:true}),A("why","Explain why TB is suspected","วัณโรค|tuberculosis|\btb\b"),A("sputum","Explain sputum collection and molecular/culture tests","เสมหะ|sputum|xpert|molecular|culture",{mode:"any"}),A("cxr","Explain chest imaging","เอ็กซเรย์|เอกซเรย์|cxr|chest x.ray",{mode:"any"}),A("airborne","Explain airborne transmission/precautions","อากาศ|airborne|ventilation|ระบายอากาศ",{critical:true}),A("mask","Discuss mask / respiratory hygiene","หน้ากาก|mask|ปิดปาก|cough etiquette"),A("hiv","Discuss HIV testing with consent","hiv|เอชไอวี"),A("treatment","Explain susceptibility-guided treatment and adherence","susceptib|รักษา.*ต่อเนื่อง|กินยา.*ครบ|adher|ตามผล.*ยา"),A("contacts","Close-contact evaluation","คนใกล้ชิด|คนที่บ้าน.*ตรวจ|contact tracing|household contact"),follow,teach,invite]);
+ set("o17",allH("o17"),[
+ vital,E("appearance","Assess general appearance and alertness","general appearance|mental status|alert|conscious|ลักษณะทั่วไป|รู้สึกตัว|ซึม"),
+ E("perfusion","Assess peripheral perfusion / CRT","capillary|crt|perfusion|ปลายมือ|ปลายเท้า|ชีพจรส่วนปลาย",{critical:true}),
+ E("eyes","Assess sunken eyes","sunken|eyes|ตาลึก|ตาโหล|ตา"),
+ E("mouth","Assess oral mucosa","mucosa|mouth|เยื่อบุ|ปาก|ลิ้น"),
+ E("drinking","Observe ability to drink / eagerness","offer.*(?:fluid|ors)|drinking|ให้.*ดื่ม|ให้น้ำ|ให้.*ors",{critical:true}),
+ E("pinch","Assess abdominal skin pinch","skin pinch|skin turgor|ความยืดหยุ่น|ดึงผิว|หยิบผิว|หยิกผิว"),
+ E("abdomen","Examine abdomen for tenderness","abdom|ท้อง"),
+ A("classify","Classify some dehydration","some dehydration|ขาดน้ำปานกลาง|moderate dehydration",{critical:true,weight:2}),
+ A("oral","Use oral rehydration solution","ors|oral rehydration|สารละลายเกลือแร่|เกลือแร่",{critical:true}),
+ A("dose","Specify 75 mL/kg over 4 hours or 900 mL over 4 h",["75\\s*(?:ml|มล)|900\\s*(?:ml|มล)","4\\s*(?:h|ชั่วโมง|ชม)"],{weight:2}),
+ A("sips","Offer frequent small sips","small.*sip|จิบ|ทีละน้อย|ครั้งละน้อย"),
+ A("losses","Replace ongoing losses","ongoing loss|หลังถ่าย|ทดแทน.*ถ่าย|replace.*stool"),
+ A("feeding","Continue feeding/breastfeeding","continue.*feed|กินนมต่อ|ให้นมต่อ|อาหารตามวัย|ให้อาหาร"),
+ A("reassessment","Reassess hydration after four hours or earlier if worse","reassess|ประเมินซ้ำ|ตรวจซ้ำ",{critical:true}),
+ A("redflag","Warn about inability to drink, lethargy or reduced urine","ดื่มไม่ได้|ซึม|ฉี่น้อย|ปัสสาวะน้อย|unable to drink|letharg|reduced urine",{critical:true}),
+ safety,teach,invite
+ ]);
  function statement(t){return !(/^(?:คุณ|คนไข้|น้อง|ผู้ป่วยมี|มี|เคย|ถาม|ขอถาม|ถามว่า|do you|does|have you|has|did you|what|when|how|is it|are you)/i.test(t.trim())&&/[?]|ไหม|หรือเปล่า|หรือไม่/.test(t));}
  function candidateEvidence(item,msgs){
    for(let i=0;i<msgs.length;i++){let m=msgs[i];if(m.role!=="candidate")continue;
@@ -130,7 +148,7 @@ const StrictRubric=(()=>{
      if(!item.patterns.every(p=>ClinicalEngine.any(t,p)))continue;
      // A negated diagnosis should not be mistaken for asserting that diagnosis.
      if(item.mode==="statement"&&!item.allowNeg&&/ไม่ใช่|ไม่คิดว่า|ตัด.*ออก|rule out|unlikely|not (?:a|an|likely)|no evidence of/.test(t)&&/dx|stroke|migraine|acs|palm|cts|bppv|ida|localization|radiculopathy|\bet\b/.test(item.id))continue;
-     return {index:i,text:m.text,kind:"explicit",suggested:false};
+     return {index:i,text:m.text,kind:"explicit",suggested:item.mode==="statement"&&/ไม่ใช่|ไม่ควร|ไม่ให้|ไม่ได้ให้|not (?:give|use|a|an|needed|recommended)|do not|don.t|avoid/i.test(t)&&!item.allowNeg};
    }return null;
  }
  function station(id){return R[id]||null}
@@ -180,8 +198,9 @@ const StrictRubric=(()=>{
  function meqPoints(id,key,q){
  const pilot=MEQ_PILOT[id]?.[key],base=pilot||q.points||[];
  if(!base.length)return [];
- return base.map((label,i)=>({id:key+":"+i,label,weight:q.marks/base.length}));
+ return base.map((label,i)=>({id:key+":"+i,label,weight:q.weights?.[i]??q.marks/base.length}));
  }
  function meqMeasure(record){let total=0,earned=0;for(let [pi,p] of MEQ_EXAM[record.id].entries())for(let [qi,q] of p.questions.entries()){let points=meqPoints(record.id,pi+"-"+qi,q);for(let x of points){total+=x.weight;if(record.checked?.["meq2:"+x.id])earned+=x.weight;}}return {total,earned,percent:total?earned/total*100:0};}
- return {station,prepare,init,measure,meqPoints,meqMeasure,meqPilot:id=>!!MEQ_PILOT[id]};
+ return {station,prepare,init,measure,meqPoints,meqMeasure,meqPilot:id=>!!MEQ_PILOT[id]||!!PilotMEQ[id]};
 })();
+

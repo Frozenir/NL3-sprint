@@ -30,3 +30,20 @@ node clinical-engine.test.cjs
 - Practice progress and transcripts are stored in browser local storage; they do not automatically synchronize across browsers or sites.
 - The optional multilingual embedding model downloads third-party runtime/model assets and runs locally in the browser. It is experimental; the enhanced scripted engine functions without it.
 - No private source documents or personal study records are included.
+
+
+## Clinical pilot upgrade (2026-12-28)
+
+- 25 MEQ cases and 17 OSCE stations. The three eight-stage MEQ cases are chest pain, prolonged pediatric fever/rash and acute abdominal pain. Each has 100 original practice marks, a concise answer, individual marking concepts and clinical rationale. Synthetic investigation reports appear only at their intended stage.
+- New pediatric dehydration station; detailed tremor and breaking-bad-news debriefs.
+- Written MEQ matching is a limited evidence suggestion for manual verification. It never auto-awards a point. OSCE local scoring remains provisional.
+- Reviewed simulation results determine future case recommendations and missed-criterion review. Existing storage and IDs are retained.
+- Local browser storage and backup remain supported. The app shell is cached for offline study on HTTPS/localhost after its first successful load; the optional external semantic model is not guaranteed offline.
+- Thai/local institutional protocol checks and clinician validation are still required before claiming clinical readiness. New scores are training estimates. No raw private exam source materials are distributed.
+
+Run both automated suites from the repository root:
+
+```sh
+node clinical-engine.test.cjs
+node upgrade.test.cjs
+```

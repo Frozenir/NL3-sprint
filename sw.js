@@ -1,0 +1,13 @@
+// Cache only the original local application assets. Do not cache external models or private PDFs.
+const CACHE="nl3-sprint-pilot-20261228-v1";
+const ASSETS=["./","./index.html","./manifest.webmanifest","./style.css","./sim.css","./data.js","./simdata.js","./pilot-meq.js","./patient-language.js","./clinical-profiles.js","./pilot-osce.js","./clinical-engine.js","./semantic-local.js","./semantic-worker.js","./strict-rubric.js","./app.js","./study-upgrade.js","./sim.js","./register-offline.js"];
+self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("nl3-sprint-pilot-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+self.addEventListener("fetch",e=>{
+ const req=e.request,url=new URL(req.url);
+ if(req.method!=="GET"||url.origin!==self.location.origin||!url.pathname.startsWith(new URL("./",self.location.href).pathname))return;
+ // Keep a controlled session on one version of the app shell; new worker activates after old tabs close.
+ if(req.mode==="navigate"){e.respondWith(caches.open(CACHE).then(c=>c.match("./index.html")).then(r=>r||fetch(req)));return;}
+ if(!ASSETS.some(p=>new URL(p,self.location.href).href===url.href))return;
+ e.respondWith(caches.open(CACHE).then(c=>c.match(req)).then(r=>r||fetch(req)));
+});

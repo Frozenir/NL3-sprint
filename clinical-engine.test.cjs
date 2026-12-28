@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const ctx=vm.createContext({console,Intl});
-for(let f of ['data','simdata','patient-language','clinical-profiles','clinical-engine','strict-rubric'])vm.runInContext(fs.readFileSync(f+'.js','utf8'),ctx,{filename:f+'.js'});
+for(let f of ['data','simdata','pilot-meq','patient-language','clinical-profiles','pilot-osce','clinical-engine','strict-rubric'])vm.runInContext(fs.readFileSync(f+'.js','utf8'),ctx,{filename:f+'.js'});
 const app=vm.runInContext('({OSCE,MEQ,MEQ_EXAM,ClinicalEngine,ClinicalProfiles,StrictRubric})',ctx);
 const {ClinicalEngine:E,StrictRubric:R,OSCE,MEQ,MEQ_EXAM}=app; const c=id=>OSCE.find(x=>x.id===id);
 let passed=0,failed=0;
@@ -36,3 +36,4 @@ for(const s of OSCE)check(s.id+' rubric completeness',()=>{const items=R.station
 for(const s of MEQ)check(s.id+' MEQ allocation',()=>{let r={kind:'MEQ',id:s.id,checked:{}};let marks=0;for(let [pi,p] of MEQ_EXAM[s.id].entries())for(let [qi,q] of p.questions.entries()){marks+=q.marks;let pts=R.meqPoints(s.id,pi+'-'+qi,q);assert.ok(pts.length);for(let item of pts)r.checked['meq2:'+item.id]=true;}let m=R.meqMeasure(r);assert.ok(Math.abs(m.total-marks)<1e-7);assert.ok(Math.abs(m.percent-100)<1e-7);});
 console.log({passed,failed,questionTests:Object.values(questions).reduce((a,b)=>a+b.length,0),factCount:Object.values(app.ClinicalProfiles.cases).reduce((a,b)=>a+b.facts.length,0),rubricCount:OSCE.reduce((a,b)=>a+R.station(b.id).items.length,0)});
 process.exitCode=failed?1:0;
+
