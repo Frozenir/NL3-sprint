@@ -160,6 +160,30 @@ const ClinicalEngine=(()=>{
  function resolve(c,input,role="patient",ctx={}){
    const p=ClinicalProfiles.cases[c.id],a=actors[c.id],t=norm(input);
    if(!p)return {...ClinicalLanguage.resolve(c,t,role,ctx),facts:[],method:"legacy"};
+   if(p.manikin){
+     // A manikin cannot supply a patient history or reveal post-attempt data before the
+     // explicit simulated transition. This is a fixed instructor scenario, not a motor simulator.
+     if(role==="patient")return make("Examiner: This is a manikin, not a speaking patient. Request the simulated assessment in Examine, investigations in Investigate, or report your plan.", "patient",[],{examiner:true});
+     if(role==="report")return make("Examiner: Your spoken assessment has been recorded. Continue with the requested simulated assessment or report the next steps.","report",[],{examiner:true});
+     if(role==="exam"&&/จำลอง.*ใส่ท่อ|simulate.*intubation attempt|simulate.*tube placement/.test(t)&&!/ไม่จำลอง|ไม่.*ใส่ท่อ|do not|don.t|not simulate/.test(t)){
+       ctx.airwayAttempt=true;return make("Examiner: The instructor has completed the fixed simulated first attempt. Request specific confirmation findings.","exam",["airwayAttempt"],{examiner:true});
+     }
+     const capno=/capnograph|capnogram|etco2|end.tidal|คาร์บอนไดออกไซด์|แคปโน/.test(t);
+     const after=/chest rise|auscultation|breath sounds|ฟังปอด|ทรวงอก|หน้าอกขยับ|visualization|visualisation|vocal cords|เห็นสายเสียง|เห็นท่อ/.test(t);
+     if(!ctx.airwayAttempt&&(capno||after))return make(capno?"Examiner: The capnograph is functional at preparation. No post-attempt waveform is available yet.":"Examiner: Post-attempt confirmation is not available yet. Request the simulated attempt first.",role,[],{examiner:true});
+     if(capno&&ctx.airwayAttempt)return examiner(c,t,"test",ctx);
+     if(role==="exam"||role==="test"){
+       const result=examiner(c,t,role,ctx);
+       if(!ctx.airwayAttempt){
+         // Generic "whole examination" requests must not reveal confirmation data either.
+         const safe=role==="exam"?(result.matched||[]).filter(i=>i<4):[];
+         if((result.matched||[]).length!==safe.length){
+           return safe.length?make(safe.map(i=>a.exam[i].t).join("\n"),role,safe.map(i=>"e"+i),{matched:safe,examiner:true}):make("Examiner: Post-attempt confirmation is not available yet.",role,[],{examiner:true});
+         }
+       }
+       return result;
+     }
+   }
    const pol=polite(p);
    if(role==="exam"||role==="test")return examiner(c,t,role,ctx);
    if(role==="report")return report(c,t,ctx,p);

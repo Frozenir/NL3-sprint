@@ -3,7 +3,7 @@
    until explicitly verified. Patient/examiner volunteered content is never credited. */
 const StrictRubric=(()=>{
  const C=ClinicalProfiles.cases, R={};
- const I=(id,label,patterns,opts={})=>({id,label,patterns:Array.isArray(patterns)?patterns:[patterns],weight:opts.weight||1,critical:!!opts.critical,mode:opts.mode||"any",allowNeg:!!opts.allowNeg,explain:opts.explain||"",category:opts.category||"Assessment"});
+ const I=(id,label,patterns,opts={})=>({id,label,patterns:Array.isArray(patterns)?patterns:[patterns],weight:opts.weight||1,critical:!!opts.critical,mode:opts.mode||"any",allowNeg:!!opts.allowNeg,explain:opts.explain||"",category:opts.category||"Assessment",requireFacts:opts.requireFacts||[]});
  const P=(id,label,p,opts={})=>I(id,label,p,{category:"Communication",...opts});
  const E=(id,label,p,opts={})=>I(id,label,p,{mode:"exam",category:"Physical examination",...opts});
  const T=(id,label,p,opts={})=>I(id,label,p,{mode:"test",category:"Investigations",...opts});
@@ -202,6 +202,86 @@ const StrictRubric=(()=>{
  A("danger","Safety-net acute hot swollen joint or fever","ข้อ.*(?:แดง|ร้อน)|ไข้|hot.*joint|fever",{critical:true}),
  follow,teach,invite
  ]);
+ set("o22",allH("o22"),[
+  E("vital","Assess vital signs and oxygen saturation","vital signs|spo2|สัญญาณชีพ|วัดความดัน|วัดชีพจร",{critical:true}),
+  E("appearance","Assess distress and general appearance","general appearance|distress|ลักษณะทั่วไป|ประเมินอาการทั่วไป"),
+  E("heart","Auscultate heart","heart sounds|auscultate.*heart|ฟัง.*หัวใจ"),
+  E("lungs","Assess lung fields","lung|breath sounds|ฟัง.*ปอด"),
+  E("perfusion","Assess peripheral perfusion and pulses","perfusion|pulse|ชีพจร|capillary refill"),
+  E("leg","Look for unilateral leg swelling if relevant","leg swelling|calf|ตรวจขา|ขาบวม"),
+  T("ecg","Obtain prompt 12-lead ECG","ecg|ekg|คลื่นไฟฟ้าหัวใจ",{critical:true,weight:2,requireFacts:["t0"]}),
+  A("ecg_time","State ECG target within 10 minutes","10.*(?:min|นาที)|สิบนาที",{critical:true}),
+  T("troponin","Obtain serial high-sensitivity troponin","troponin|trop.i|trop.t|โทรโปนิน",{critical:true,weight:2,requireFacts:["t1"]}),
+  A("ecg_interpret","Interpret lateral ST depression without persistent ST elevation","st depression|st.+กดต่ำ|st.*ต่ำ"),
+  A("trop_interpret","Recognize dynamic rise above the assay threshold",["troponin|trop.i|trop.t|โทรโปนิน","rise|rising|38.*112|เพิ่มขึ้น|สูงขึ้น"],{critical:true}),
+  A("dx_nstemi","Diagnose NSTEMI / non-ST-elevation myocardial infarction","nstemi|non.st.elevation myocardial infarction|กล้ามเนื้อหัวใจตาย.*(?:ไม่มี|ไม่).*st",{critical:true,weight:2}),
+  A("admit","Arrange monitored hospital admission and reassessment","admit|รับ.*โรงพยาบาล|นอนโรงพยาบาล|monitor|ติดตาม.*คลื่นไฟฟ้า",{critical:true}),
+  A("escalate","Urgent senior / cardiology consultation and risk-guided invasive evaluation",["cardiol|cardiac team|โรคหัวใจ|แพทย์อาวุโส","urgent|consult|รีบ|ด่วน|ปรึกษา|แจ้ง"],{critical:true,weight:2}),
+  A("aspirin","Recommend aspirin if no contraindication",["aspirin|แอสไพริน","ให้|เริ่ม|give|administer|load|start|chew"],{critical:true}),
+  A("antithrombotic","Discuss protocol-directed antithrombotic treatment and bleeding risk","antithrombotic|anticoag|heparin|ยาต้านเกล็ดเลือด|ยาต้านการแข็งตัว"),
+  A("no_lysis","Avoid fibrinolysis in NSTEMI","ไม่.*(?:ยาละลายลิ่มเลือด|fibrinolysis|thrombolysis)|(?:no|avoid|not indicated|do not give).*(?:fibrinolysis|thrombolysis)",{critical:true,allowNeg:true}),
+  A("oxygen","Avoid routine oxygen while saturation adequate","ไม่.*ให้ออกซิเจน|no routine oxygen|oxygen.*(?:not indicated|only if hypox|if low)|ออกซิเจน.*(?:ถ้า|เมื่อ).*ต่ำ",{allowNeg:true}),
+  A("worsening","Escalate recurrent severe pain, hypotension, arrhythmia or instability",["recurrent|worsening|persistent|refractor|ซ้ำ|แย่ลง|เจ็บมาก|ความดันต่ำ|arrhythmia|unstable","urgent|escalat|immediate|รีบ|ด่วน|แจ้ง"],{critical:true}),
+  A("explain","Explain suspected heart ischemia and need for further treatment","เลือดไปเลี้ยงหัวใจ|หัวใจขาดเลือด|กล้ามเนื้อหัวใจ|heart.*blood|heart attack|heart ischemia"),
+  teach,invite
+ ],{notes:"Original NSTEMI station. Award diagnosis only for candidate assertion, not a question or an examiner's results. Specific therapies depend on senior review and applicable Thai/local ACS protocol."});
+ set("o23",allH("o23"),[
+  E("vital","Assess vital signs and cardiac/respiratory stability","vital signs|spo2|สัญญาณชีพ|วัดความดัน"),
+  E("power","Assess limb strength and distribution","power|strength|motor|กำลัง|แรงกล้ามเนื้อ",{critical:true,weight:2}),
+  E("tone","Assess muscle tone","tone|flaccid|ความตึงตัว"),
+  E("reflex","Assess deep tendon reflexes","reflex|dtr|รีเฟล็กซ์",{critical:true}),
+  E("sensation","Assess sensation / sensory level","sensory|sensation|ความรู้สึก|ระดับชา",{critical:true}),
+  E("cranial","Assess cranial nerves and bulbar function","cranial nerve|bulbar|กลืน|เส้นประสาทสมอง",{critical:true}),
+  E("respiratory","Assess respiratory effort / respiratory muscle function","respiratory|breath|หายใจ|ปอด",{critical:true}),
+  E("thyroid","Assess thyroid size and tremor","thyroid|goiter|tremor|ไทรอยด์|คอพอก"),
+  A("fall_precaution","Protect weak patient from falls","fall risk|fall precaution|assist.*mobil|ป้องกัน.*ล้ม|อย่า.*เดิน|ช่วยพยุง",{critical:true}),
+  T("k","Request serum potassium/electrolytes","potassium|electrolyte|เกลือแร่|โพแทสเซียม",{critical:true,weight:2,requireFacts:["t0"]}),
+  T("ecg","Request ECG","ecg|ekg|คลื่นไฟฟ้าหัวใจ",{critical:true,requireFacts:["t1"]}),
+  T("tft","Request thyroid function tests","tsh|tft|ft4|free t4|thyroid function|ตรวจไทรอยด์",{critical:true,weight:2,requireFacts:["t2"]}),
+  T("mg","Assess magnesium and phosphate","magnesium|phosphate|แมกนีเซียม|ฟอสเฟต"),
+  T("renal","Assess renal function","creatinine|renal function|ไต"),
+  A("dx_tpp","Identify thyrotoxic hypokalemic periodic paralysis",["periodic paralysis|อัมพาตเป็นระยะ|กล้ามเนื้ออ่อนแรงเป็นพัก","thyrotoxic|thyrotoxicosis|hyperthyroid|ไทรอยด์เป็นพิษ"],{critical:true,weight:2}),
+  A("hypok","Recognize marked hypokalemia and ECG consequences","hypokala?emia|hypokalemia|โพแทสเซียมต่ำ|k.*2\.4|u waves|u wave"),
+  A("shift","Explain redistribution rather than assumed total-body deficit","intracellular shift|redistribution|shift.*(?:cell|muscle)|เข้า.*เซลล์|เคลื่อน.*เข้า"),
+  A("monitor","Arrange urgent monitored care, telemetry and serial potassium",["monitor|telemetry|ecg|ติดตาม|เฝ้าระวัง","potassium|เกลือแร่|โพแทสเซียม|serial|ซ้ำ"],{critical:true,weight:2}),
+  A("replace","Cautious supervised potassium replacement",["potassium|โพแทสเซียม|kcl","cautious|careful|small|ระมัดระวัง|ทีละน้อย|ตามแผน|controlled|monitor"],{critical:true,weight:2}),
+  A("rebound","Warn against overreplacement / rebound hyperkalemia","rebound hyperkal|overcorrect|overreplacement|โพแทสเซียมสูง.*(?:กลับ|ตามมา)|ให้.*มากเกิน",{critical:true,allowNeg:true}),
+  A("beta","Consider nonselective beta blocker if appropriate and no contraindication","propranolol|nonselective beta.blocker|โพรพราโนลอล"),
+  A("definitive","Treat thyrotoxicosis with endocrinology assessment","endocrin|thyroid.*treat|treat.*thyroid|ไทรอยด์.*รักษา|รักษา.*ไทรอยด์|ส่งต่อ.*ต่อมไร้ท่อ"),
+  A("triggers","Explain triggers and prevention pending euthyroidism","trigger|precipitant|อาหารมื้อใหญ่|คาร์โบไฮเดรต|ออกกำลังหนัก|พักหลังออกกำลัง"),
+  A("urgent_return","Safety net worsening weakness, dyspnea, dysphagia or palpitations",["หอบ|กลืน|ใจสั่น|อ่อนแรง.*แย่|dyspnea|dysphagia|palpitation|worsen","รีบ|ฉุกเฉิน|ทันที|urgent|emergency"],{critical:true}),
+  follow,teach,invite
+ ],{notes:"Assess dangerous causes of acute weakness before anchoring on thyrotoxic periodic paralysis. Potassium therapy is clinician-directed with monitoring; no memorized large replacement dose is required."});
+ set("o24","",[
+  A("supervision","Identify supervising airway clinician and ask for team support","supervis|instructor|senior|airway team|อาจารย์|วิสัญญี|ผู้ชำนาญ|ผู้ควบคุม",{critical:true}),
+  A("indication","Explain indication: impaired airway protection","airway protection|protect.*airway|ป้องกัน.*ทางเดินหายใจ|ไม่สามารถ.*ปกป้อง|consciousness|ความรู้สึกตัว"),
+  A("risk","Assess predicted anatomical difficulty","difficult airway|mouth opening|neck mobility|mallampati|dentition|อ้าปาก|ประเมิน.*ทางเดินหายใจ"),
+  A("physiology","Consider physiologic/aspiration risk","aspirat|hypox|hemodynamic|สำลัก|ความดัน|ขาดออกซิเจน"),
+  A("brief","Team briefing and assignment of roles","team brief|assign.*role|แบ่งหน้าที่|แผนทีม|สื่อสาร.*ทีม"),
+  A("plan","Verbalize backup airway rescue/failed attempt plan","backup|rescue airway|แผนสำรอง|failed airway|แผน.*ล้มเหลว",{critical:true}),
+  A("suction","Check functioning suction","suction|เครื่องดูดเสมหะ|เครื่องดูด"),
+  A("oxygen_supply","Check oxygen source and mask ventilation equipment",["oxygen|ออกซิเจน","bag.mask|bvm|mask|ambu|หน้ากาก"]),
+  A("laryngoscope","Check laryngoscope/video equipment","laryngoscope|videolaryngo|เครื่องส่องกล่องเสียง"),
+  A("tube","Check correct size tube, cuff and related equipment","tube size|cuff|ขนาดท่อ|ลูกโป่ง"),
+  A("rescue","Available supraglottic rescue device and expert escalation","supraglottic|laryngeal mask|lma|อุปกรณ์เหนือกล่องเสียง"),
+  A("monitoring","Monitoring with SpO₂, BP and ECG","spo2|pulse oxim|วัดความดัน|ecg|monitor"),
+  A("capno_ready","Check functioning waveform capnography before attempt",["capnograph|capnogram|etco2|แคปโน","check|ready|ก่อน|พร้อม|ตรวจ"],{critical:true}),
+  A("position","Optimize positioning for oxygenation and visualization","position|head up|ramp|จัดท่า|หนุนศีรษะ"),
+  A("preoxygenate","Preoxygenate with goal of adequate oxygen reserve","preoxygenat|pre.oxygenat|ให้ออกซิเจน.*ก่อน|เพิ่ม.*ออกซิเจน.*ก่อน",{critical:true,weight:2}),
+  A("attempt_limit","Limit attempts and avoid persistent desaturation","limit.*attempt|avoid.*repeated|หยุด.*ถ้า|จำกัด.*ครั้ง|ไม่.*หลายครั้ง",{critical:true,allowNeg:true}),
+  A("view","Verbalize direct visualization of the tube entering trachea under supervision","vocal cords|visuali[sz]|under vision|สายเสียง|เห็น.*ท่อ"),
+  E("simulated_attempt","Request the instructor's simulated intubation attempt","จำลอง.*ใส่ท่อ|simulate.*intubation attempt|simulate.*tube placement",{requireFacts:["airwayAttempt"]}),
+  T("waveform","Request post-attempt waveform capnography","capnograph|capnogram|etco2|end.tidal|แคปโน",{critical:true,weight:2,requireFacts:["t0"]}),
+  A("interpret_absence","Recognize absent sustained exhaled CO₂ as potential esophageal/misplaced tube",["no.*(?:waveform|co2)|absent.*(?:waveform|co2)|ไม่มี.*(?:waveform|co2)|ไม่.*มี.*คลื่น","esophag|misplac|ผิดตำแหน่ง|หลอดอาหาร"],{critical:true,weight:2,allowNeg:true}),
+  A("not_chest_only","Explicitly reject chest rise alone as confirmation","chest rise.*(?:not|insufficient|alone)|not.*chest rise|ไม่.*เพียง.*(?:หน้าอก|ทรวงอก)|หน้าอก.*(?:ไม่เพียงพอ|อย่างเดียว)",{critical:true,allowNeg:true}),
+  A("call_help","Call expert help immediately when unable to confirm tube","call.*help|call.*senior|escalate|รีบ.*เรียก|เรียก.*ช่วย|แจ้ง.*วิสัญญี",{critical:true}),
+  A("oxygen_rescue","Prioritize reoxygenation using mask ventilation or rescue airway",["oxygenat|oxygen|ออกซิเจน","bag.mask|mask ventilation|supraglottic|bvm|หน้ากาก|rescue"],{critical:true,weight:2}),
+  A("remove","Promptly remove unconfirmed tube under expert protocol unless removal itself risks serious harm","remove.*tube|withdraw.*tube|เอาท่อออก|ถอนท่อ|ถอดท่อ",{critical:true,weight:2}),
+  A("reassess","Reassess ventilation, oxygenation and correct placement before further attempt","reassess|re.evaluate|ประเมินซ้ำ|ติดตาม.*ออกซิเจน"),
+  A("depth","After successful subsequent placement, assess depth and bilateral ventilation","tube depth|bilateral.*ventilat|ตำแหน่ง.*ความลึก|ฟังปอด.*สองข้าง"),
+  A("continuous","Maintain continuous waveform capnography if an advanced airway is confirmed","continuous.*capnograph|waveform.*continuous|ติดตาม.*capno|แคปโน.*ต่อเนื่อง"),
+  A("document","Document difficulty, findings and handover","document|handover|บันทึก|ส่งต่อข้อมูล")
+ ],{common:false,notes:"Instructor-led manikin task. All points assess verbal plan, requested simulation findings and reasoning only. Neither successful simulation nor marks certify actual manual skill; the patient must be managed by appropriately trained clinicians."});
  function statement(t){return !(/^(?:คุณ|คนไข้|น้อง|ผู้ป่วยมี|มี|เคย|ถาม|ขอถาม|ถามว่า|do you|does|have you|has|did you|what|when|how|is it|are you)/i.test(t.trim())&&/[?]|ไหม|หรือเปล่า|หรือไม่/.test(t));}
  function candidateEvidence(item,msgs){
    for(let i=0;i<msgs.length;i++){let m=msgs[i];if(m.role!=="candidate")continue;
@@ -209,6 +289,7 @@ const StrictRubric=(()=>{
        if(m.facts?.includes(item.fact))return {index:i,text:m.text,kind:m.method||"direct",suggested:m.method==="semantic"||m.method==="fuzzy"||m.confidence==="medium"};
        continue;
      }
+     if(item.requireFacts?.length&&!item.requireFacts.every(f=>m.facts?.includes(f)))continue;
      const t=ClinicalEngine.norm(m.text);
      if(item.mode==="exam"&&m.mode!=="exam")continue;
      if(item.mode==="test"&&m.mode!=="test")continue;

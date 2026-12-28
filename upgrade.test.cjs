@@ -7,8 +7,8 @@ const scripts=[...fs.readFileSync("index.html","utf8").matchAll(/<script src="([
 for(const f of scripts)vm.runInContext(fs.readFileSync(f,"utf8"),context,{filename:f});
 let n=0;
 function check(name,fn){fn();console.log("PASS "+name);n++}
-check("Old bank retained and new cases/station available",()=>{assert.equal(run("MEQ.length"),28);assert.equal(run("OSCE.length"),21);assert.match(html.innerHTML,/One question at a time/);});
-for(const id of ["m23","m24","m25","m26","m27","m28"]){
+check("Old bank retained and new cases/station available",()=>{assert.equal(run("MEQ.length"),31);assert.equal(run("OSCE.length"),24);assert.match(html.innerHTML,/One question at a time/);});
+for(const id of ["m23","m24","m25","m26","m27","m28","m29","m30","m31"]){
  check(id+" eight-stage case and 100 marks",()=>{
    assert.equal(run(`MEQ_EXAM.${id}.length`),8);
    assert.equal(run(`MEQ_EXAM.${id}.flatMap(p=>p.questions).reduce((n,q)=>n+q.marks,0)`),100);
@@ -125,7 +125,7 @@ check("Procedures are distinct across cross-listed levels",()=>{
  assert.equal(run('HistoryModel.officialFilter({search:"lumbar puncture",category:"Procedure"}).length'),2);
 });
 check("Targeted practice links and gaps are not automatic completion",()=>{
- assert.equal(run('Object.keys(CouncilData.caseLinks).length'),49);
+ assert.equal(run('Object.keys(CouncilData.caseLinks).length'),55);
  assert.ok(run('Object.keys(CouncilData.caseLinks).every(c=>!!BYID[c])'));
  assert.ok(run('Object.values(CouncilData.caseLinks).flat().every(id=>CouncilData.byId[id].verified)'));
  assert.ok(run('HistoryModel.targetedCases("S-085",BANK).some(c=>c.id==="m23")'));
@@ -159,11 +159,11 @@ check("Expansion plans count each recall slot once by topic and format",()=>{
  assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.length'),177);
  assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.reduce((n,p)=>n+p.evidence.count+p.evidence.uncertain,0)'),426);
  assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.reduce((n,p)=>n+p.evidence.uncertain,0)'),7);
- assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.filter(p=>p.status!=="Targeted"&&p.evidence.count>0).length'),129);
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.filter(p=>p.status!=="Targeted"&&p.evidence.count>0).length'),125);
 });
 check("Format-aware matching leaves subtype and cross-format gaps intact",()=>{
  assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).topics.find(p=>p.topic==="Acute coronary syndrome / MI").status'),"Targeted");
- assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).topics.find(p=>p.topic==="Acute coronary syndrome / MI").status'),"Related only");
+ assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).topics.find(p=>p.topic==="Acute coronary syndrome / MI").status'),"Targeted");
  assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).topics.find(p=>p.topic==="Essential tremor").direct.join(",")'),"o02");
  assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.filter(p=>p.topic==="Thalassemia / HbH disease").some(p=>p.status==="Targeted")'),false);
  assert.ok(run('ExpansionPlanner.prepare("OSCE",{}).topics.find(p=>p.topic==="HSIL / cervical cancer disclosure").related.includes("o14")'));
@@ -172,9 +172,9 @@ check("Council plans represent each clinical row twice and procedures once",()=>
  assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).council.length'),511);
  assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.length'),597);
  assert.equal(run('ExpansionPlanner.prepare("All",{}).council.length'),1108);
- assert.equal(run('ExpansionPlanner.prepare("All",{}).council.filter(p=>p.status!=="Targeted").length'),1012);
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).council.filter(p=>p.status!=="Targeted").length'),995);
  assert.ok(run('ExpansionPlanner.prepare("All",{}).council.every(p=>p.rows.every(id=>CouncilData.byId[id].verified))'));
- assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.filter(p=>p.rows[0]==="S-085")[0].status'),"Related only");
+ assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.filter(p=>p.rows[0]==="S-085")[0].status'),"Targeted");
 });
 check("Uncertain-only evidence does not earn recurrence or appear in recall batch",()=>{
  assert.ok(run('ExpansionPlanner.prepare("All",{}).topics.filter(p=>!p.evidence.count&&p.evidence.uncertain).every(p=>p.points.recurrence===0&&p.points.recent===0)'));
@@ -188,7 +188,7 @@ check("Personalized priority uses only reviewed current-rubric results",()=>{
  assert.equal(score({simHistory:[{id:"o02",score:0,reviewed:true,rubricVersion:1,at:1}]}),0);
  assert.equal(score({simHistory:[{id:"o02",score:20,reviewed:true,rubricVersion:2,at:1}]}),10);
  assert.equal(score({simHistory:[{id:"o02",score:20,reviewed:true,rubricVersion:2,at:1},{id:"o02",score:100,reviewed:true,rubricVersion:2,at:2}]}),0);
- assert.equal(run('ExpansionPlanner.prepare("OSCE",{simHistory:[{id:"o01",score:0,reviewed:true,rubricVersion:2,at:1}]}).topics.find(p=>p.topic==="Acute coronary syndrome / MI").points.performance'),6);
+ assert.equal(run('ExpansionPlanner.prepare("OSCE",{simHistory:[{id:"o01",score:0,reviewed:true,rubricVersion:2,at:1}]}).topics.find(p=>p.topic==="Acute coronary syndrome / MI").points.performance'),0);
 });
 check("Checklist changes only review component; planner never mutates progress",()=>{
  const before=run('JSON.stringify(state)');
@@ -223,7 +223,7 @@ check("Planner source links, score decomposition, search and export",()=>{
 });
 check("Planner UI uses existing navigation, real filters, and offline assets",()=>{
  run('plannerKind="All";plannerOrigin="Recall topic";plannerStatus="Gap";plannerCategory="All";plannerSearch="";plannerBatchSize="3";historyView="planner";historyPage=0;tab="history";render()');
- assert.match(html.innerHTML,/Next case build batch/);assert.match(html.innerHTML,/Ranked backlog/);assert.match(html.innerHTML,/Export build brief/);assert.match(html.innerHTML,/Functional \/ uninvestigated dyspepsia/);
+ assert.match(html.innerHTML,/Next case build batch/);assert.match(html.innerHTML,/Ranked backlog/);assert.match(html.innerHTML,/Export build brief/);assert.match(html.innerHTML,/Next case build batch/);
  run('plannerKind="OSCE";plannerOrigin="Council row";plannerStatus="All";plannerCategory="Procedure";plannerSearch="lumbar puncture";historyPage=0;render()');
  assert.match(html.innerHTML,/Adult lumbar puncture/);assert.match(html.innerHTML,/Pediatric lumbar puncture/);
  assert.ok(fs.readFileSync("sw.js","utf8").includes('"./expansion-map.js"'));
@@ -235,5 +235,59 @@ check("Existing case selection uses a bounded exact-topic recall signal",()=>{
  assert.equal(run('ExpansionPlanner.caseBonus("o14","OSCE",{})'),0);
  assert.equal(run('makeQueue("OSCE",1,"o19")[0]'),"o19");
  assert.equal(run('new Set(makeQueue("MEQ",5,"")).size'),5);
+});
+check("Phase 5 Council links and planner automatically close the intended format gaps",()=>{
+ for(const [k,topic,id] of [["MEQ","Functional / uninvestigated dyspepsia","m29"],["MEQ","Bacterial pneumonia / complications","m30"],["OSCE","Acute coronary syndrome / MI","o22"],["OSCE","Periodic paralysis","o23"]]){
+  const p=JSON.parse(run('JSON.stringify(ExpansionPlanner.prepare('+JSON.stringify(k)+',{}).topics.find(p=>p.topic==='+JSON.stringify(topic)+'))'));
+  assert.equal(p.status,"Targeted");assert.ok(p.direct.includes(id));
+ }
+ assert.ok(run('HistoryModel.targetedCases("S-087",BANK).some(c=>c.id==="m31")'));
+ assert.ok(run('HistoryModel.targetedCases("P-006",BANK).some(c=>c.id==="o24")'));
+ assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.find(p=>p.key==="OSCE|P-006").status'),"Targeted");
+ assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.find(p=>p.key==="OSCE|P-001").status'),"Missing");
+ assert.ok(run('ExpansionPlanner.batch(ExpansionPlanner.prepare("All",{})).every(p=>p.status!=="Targeted")'));
+ assert.equal(run('!!state.officialChecked["P-006"]'),false);
+});
+check("Phase 5 stations return scoped bilingual and investigation findings",()=>{
+ for(const [id,role,q,re] of [["o22","patient","เจ็บร้าวไปไหนไหม",/แขนซ้ายและกราม/],["o22","test","ECG",/ST depression/],["o22","test","ขอ troponin",/112 ng\/L/],["o23","patient","มีใจสั่น น้ำหนักลดไหม",/ร้อนง่าย/],["o23","exam","ตรวจ power",/2\/5/],["o23","test","ขอผล potassium",/2.4 mmol\/L/],["o23","test","TSH",/below 0.01/]]){
+  assert.match(run('ClinicalEngine.resolve(BYID.'+id+','+JSON.stringify(q)+','+JSON.stringify(role)+',{}).text'),re);
+ }
+});
+check("Manikin withholds post-attempt findings until explicit transition",()=>{
+ const details=JSON.parse(run('JSON.stringify((()=>{const ctx={};const ask=(q,role)=>ClinicalEngine.resolve(BYID.o24,q,role,ctx);return [ask("capnography","test"),ask("physical examination","exam"),ask("do not simulate intubation attempt","exam"),ask("chest rise","exam"),ask("จำลองใส่ท่อ","exam"),ask("capnography","test"),ask("chest rise","exam"),ask("capnography","test")];})())'));
+ assert.match(details[0].text,/No post-attempt waveform/);assert.equal(details[0].facts.length,0);
+ assert.doesNotMatch(details[1].text,/After the simulated attempt/);
+ assert.doesNotMatch(details[2].text,/completed the fixed simulated/);
+ assert.match(details[3].text,/not available yet/);assert.ok(details[4].facts.includes("airwayAttempt"));
+ assert.match(details[5].text,/no sustained exhaled/);assert.ok(details[5].facts.includes("t0"));
+ assert.match(details[6].text,/some chest movement/);assert.ok(details[7].facts.includes("t0"));
+});
+check("Candidate-only marks: premature capnography, negated diagnosis and examiner results do not score",()=>{
+ const mark=(id,transcript,key)=>run('(()=>{const r={id:'+JSON.stringify(id)+',kind:"OSCE",rubricVersion:2,checked:{},transcript:'+JSON.stringify(transcript)+'};StrictRubric.init(r);return !!r.checked["strict:"+ '+JSON.stringify(key)+']})()');
+ assert.equal(mark("o24",[{role:"candidate",mode:"test",text:"check capnography",facts:[]}],"waveform"),false);
+ assert.equal(mark("o24",[{role:"examiner",mode:"test",text:"capnography",facts:["t0"]}],"waveform"),false);
+ assert.equal(mark("o24",[{role:"candidate",mode:"test",text:"capnography",facts:["t0"]}],"waveform"),true);
+ assert.equal(mark("o22",[{role:"candidate",mode:"report",text:"ไม่ใช่ NSTEMI"}],"dx_nstemi"),false);
+ assert.equal(mark("o22",[{role:"candidate",mode:"report",text:"NSTEMI"}],"dx_nstemi"),true);
+ assert.equal(mark("o23",[{role:"candidate",mode:"report",text:"thyrotoxic periodic paralysis"}],"dx_tpp"),true);
+});
+check("Manikin UI, staged transcript, strict review and persisted station score",()=>{
+ run('startSim("OSCE",1,"o24",true);launchUnit()');
+ assert.match(html.innerHTML,/Manikin room/);
+ assert.match(html.innerHTML,/Supervised manikin scenario/);
+ assert.equal(run('sim().transcript[0].role'),"examiner");
+ run('(()=>{const s=sim();for(const [text,role] of [["capnography","test"],["จำลองใส่ท่อ","exam"],["capnography","test"],["No sustained waveform means esophageal tube","report"],["call senior help immediately","report"],["remove tube","report"]]){const response=ClinicalEngine.resolve(BYID.o24,text,role,s.patientContext);s.transcript.push({role:"candidate",mode:response.mode,text,facts:response.facts||[]},{role:"examiner",text:response.text})}})();settleUnit(true)');
+ assert.match(html.innerHTML,/Exam-ready station approach/);
+ assert.equal(run('simRecord(sim().completed[0]).checked["strict:waveform"]'),true);
+ assert.equal(run('simRecord(sim().completed[0]).checked["strict:interpret_absence"]'),true);
+ run('scoreRecord(sim().completed[0])');
+ assert.ok(run('simRecord(sim().completed[0]).score')>0);
+ assert.ok(JSON.parse(stored["nl3-sprint-v1"]).results["o24:0"]);
+});
+check("Phase 5 assets and references are present and retained offline",()=>{
+ for(const f of ["batch1-meq.js","batch1-osce.js"]){
+  assert.ok(scripts.includes(f));assert.ok(fs.readFileSync("sw.js","utf8").includes('"./'+f+'"'));
+ }
+ for(const id of ["m29","m30","m31","o22","o23","o24"])assert.ok(run('BYID.'+id+'.refs.every(k=>Array.isArray(REF[k])&&REF[k][1].startsWith("https://"))'));
 });
 console.log(n+" upgrade checks passed");

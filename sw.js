@@ -1,6 +1,6 @@
 // Cache only the original local application assets. Do not cache external models or private PDFs.
-const CACHE="nl3-sprint-pilot-20261228-v4";
-const ASSETS=["./","./index.html","./manifest.webmanifest","./style.css","./sim.css","./data.js","./simdata.js","./pilot-meq.js","./expansion-meq.js","./patient-language.js","./clinical-profiles.js","./pilot-osce.js","./expansion-osce.js","./clinical-engine.js","./semantic-local.js","./semantic-worker.js","./strict-rubric.js","./history-data.js","./council-data.js","./history-model.js","./history-view.js","./app.js","./study-upgrade.js","./expansion-map.js","./expansion-planner.js","./sim.js","./register-offline.js"];
+const CACHE="nl3-sprint-pilot-20261228-v5";
+const ASSETS=["./","./index.html","./manifest.webmanifest","./style.css","./sim.css","./data.js","./simdata.js","./pilot-meq.js","./expansion-meq.js","./batch1-meq.js","./patient-language.js","./clinical-profiles.js","./pilot-osce.js","./expansion-osce.js","./batch1-osce.js","./clinical-engine.js","./semantic-local.js","./semantic-worker.js","./strict-rubric.js","./history-data.js","./council-data.js","./history-model.js","./history-view.js","./app.js","./study-upgrade.js","./expansion-map.js","./expansion-planner.js","./sim.js","./register-offline.js"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("nl3-sprint-pilot-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener("fetch",e=>{
