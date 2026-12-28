@@ -92,12 +92,15 @@ function postSimResponse(s,content,response,index,unit=s.unit,startedAt=s.starte
  candidate.mode=response.mode;candidate.facts=response.facts||[];candidate.method=response.method||"direct";candidate.confidence=response.confidence;candidate.unavailable=!!response.unavailable;
  s.transcript.push({role:response.mode==="exam"||response.mode==="test"||response.examiner?"examiner":"patient",text:response.text,at:sNow(),unavailable:response.unavailable,matched:response.matched,method:response.method});
  if(!s.guided&&remained(s)<=0){simBusy=false;save();tickExam();return;}
- simBusy=false;save();if(tab!=="sim")return;render();requestAnimationFrame(()=>{let log=document.getElementById("simLog");if(log)log.scrollTop=log.scrollHeight;let field=document.getElementById("simInput");if(field)field.focus({preventScroll:true});});
+ simBusy=false;save();if(tab!=="sim")return;render();requestAnimationFrame(()=>{let log=document.getElementById("simLog");if(log)log.scrollTop=log.scrollHeight;if(!touchTyping())document.getElementById("simInput")?.focus({preventScroll:true});});
 }
+// On a phone the keyboard covers the reply, so it closes after each message. With a mouse or trackpad the field keeps the cursor.
+const touchTyping=()=>!!window.matchMedia?.("(pointer:coarse)").matches&&!window.matchMedia("(any-hover:hover)").matches;
 function sendSimText(){
  const s=sim(),c=eCase(s),input=document.getElementById("simInput");if(!s||!c||s.phase!=="running"||s.kind!=="OSCE"||!input||simBusy)return;
  let content=input.value.trim();if(!content)return;
  if(!s.guided&&remained(s)<=0){tickExam();return;}
+ if(touchTyping())input.blur();
  s.patientContext ||= {};const role=activeRole;
  let response=ClinicalEngine.resolve(c,content,role,s.patientContext);
  let index=s.transcript.length,unit=s.unit,startedAt=s.startedAt;
