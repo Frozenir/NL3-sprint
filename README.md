@@ -127,3 +127,10 @@ The pilot remains frozen at 40 MEQ and 33 OSCE cases. See [RELIABILITY-QA.md](RE
 ### Phase 10.5b — marker re-check
 
 Following the independent re-check, concept-local Thai/English polarity and review-state handling were refined. The nine quoted failures are covered by actual tick-state regression tests, with a separate rendered-debrief/reload test. The bank and stable branch remain unchanged; see [the reliability QA report](RELIABILITY-QA.md#phase-105b--external-re-check-of-the-marker-28-december).
+
+## Phase 11 — new OSCE room and station review
+
+- The OSCE room (`renderOSCEExam`, `patchRoom`) and the station review (`stationReview`) now live in `osce-view.js` and `osce.css`. Marks, timing and storage are unchanged. MEQ and older OSCE records keep the previous look.
+- `osce-phrases.js` holds one Thai question for each key history step, shown only after a station ends. A test checks that the patient engine credits each one for its own step.
+- Sarabun is bundled in `fonts/` (SIL Open Font License, see `fonts/OFL-Sarabun.txt`) and cached for offline use.
+- Checked in Chromium at 320, 390, 900 and 1280 px. Physical iPhone Safari remains untested.

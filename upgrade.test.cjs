@@ -467,4 +467,25 @@ check("Phase 7 offline assets and reference links present",()=>{
  for(const f of ["batch3-meq.js","batch3-osce.js"]){assert.ok(scripts.includes(f));assert.ok(fs.readFileSync("sw.js","utf8").includes('"./'+f+'"'));}
  for(const id of ["m35","m36","m37","o28","o29","o30"])assert.ok(run('BYID.'+id+'.refs.every(k=>Array.isArray(REF[k])&&REF[k][1].startsWith("https://"))'));
 });
+check("New OSCE room keeps task, exits and modes, and review lists missed safety steps first",()=>{
+ run('tab="exams";startSim("OSCE",1,"o01");launchUnit()');
+ assert.match(html.innerHTML,/class="room"/);assert.match(html.innerHTML,/Hide task/);
+ for(const label of ["Ask","Examine","Order test","Explain","Finish early","Leave"])assert.ok(html.innerHTML.includes(label));
+ run('settleUnit(true)');
+ assert.match(html.innerHTML,/Learn these first: \d+ key steps missed/);
+ assert.ok(html.innerHTML.indexOf("Learn these first")<html.innerHTML.indexOf("Other steps missed"));
+});
+check("Every suggested Thai question names a real key step and is credited by the patient engine",()=>{
+ const bad=run(`(()=>{const bad=[];
+  for(const c of OSCE)for(const x of StrictRubric.station(c.id).items)if(x.fact&&x.critical&&!sayIt(c,x))bad.push("missing "+c.id+" "+x.label);
+  for(const [id,m] of Object.entries(OSCE_PHRASES))for(const [label,q] of Object.entries(m)){
+   const x=StrictRubric.station(id).items.find(x=>x.fact&&x.label===label);
+   if(!x||!ClinicalEngine.resolve(BYID[id],q,"patient",{}).facts.includes(x.fact))bad.push(id+" "+label);}
+  return bad.join("; ");})()`);
+ assert.equal(bad,"");
+});
+check("OSCE screen files and fonts are retained offline",()=>{
+ const sw=fs.readFileSync("sw.js","utf8"),css=fs.readFileSync("osce.css","utf8");
+ for(const f of ["osce-view.js","osce-phrases.js","osce.css",...[...css.matchAll(/url\(["']?([^"')]+)/g)].map(m=>m[1])]){assert.ok(fs.existsSync(f),f);assert.ok(sw.includes('"./'+f+'"'),f);}
+});
 console.log(n+" upgrade checks passed");

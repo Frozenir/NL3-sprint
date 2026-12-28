@@ -52,7 +52,7 @@ for(const [id,kind] of ids){
   let h2=harness(h.storage);
   assert.equal(h2.run("storageReadBlocked"),false);
   assert.equal(h2.run("state.simHistory[0].id"),id);assert.equal(h2.run("state.simHistory[0].reviewed"),true);
-  h2.click("resume");assert.match(h2.root.innerHTML,/Debrief & model answers/);
+  h2.click("resume");assert.match(h2.root.innerHTML,h2.run("sim().kind")==="OSCE"?/class="room review"/:/Debrief & model answers/);
  });
 }
 function mixedMock(kind,nCases){
@@ -127,7 +127,7 @@ check("Reviewing an older OSCE does not overwrite newer attempt's revision score
 });
 check("Unreviewed completed mock can be resumed on dashboard after reload",()=>{
  let h=harness();h.run('startSim("OSCE",1,"o22");launchUnit();settleUnit(true)');
- const h2=harness(h.storage);assert.match(h2.root.innerHTML,/Resume debrief/);h2.click("resume");assert.match(h2.root.innerHTML,/Debrief & model answers/);
+ const h2=harness(h.storage);assert.match(h2.root.innerHTML,/Resume debrief/);h2.click("resume");assert.match(h2.root.innerHTML,/class="room review"/);assert.match(h2.root.innerHTML,/Not saved yet|need your check|Nothing was said/);
 });
 check("Backup validation accepts complete serialised progress and older baseline format",()=>{
  let h=harness();h.run('startSim("OSCE",1,"o22");launchUnit();settleUnit(true);scoreRecord(sim().completed[0])');
