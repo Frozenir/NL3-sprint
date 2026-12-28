@@ -89,6 +89,14 @@ const ClinicalEngine=(()=>{
  }
  function report(c,t,ctx,p){
    const a=actors[c.id],pol=polite(p);
+   if(c.id==="o25"){
+     const disclosure=/(?:คุณ(?:มี|ติด|เป็น).*?(?:เอชไอวี|hiv)|ผล(?:ตรวจ|เลือด).*?(?:ยืนยัน|พบการติดเชื้อ)|(?:you have|you are infected with) hiv|confirmed hiv (?:infection|positive)|diagnosis is hiv)/.test(t)&&!isQuestion(t)&&!/ยังไม่|ไม่สามารถ|not confirmed|not yet|cannot confirm/.test(t);
+     if(disclosure&&!ctx.hivConfirm)return make(ctx.hivScreen?"ผมยังสงสัยอยู่ครับ ผลตรวจครั้งแรกยืนยันได้เลยหรือครับ":"คุณหมอเห็นผลแล้วหรือครับ ผมยังไม่ทราบว่าผลเป็นอย่างไร","report");
+     if(disclosure&&ctx.hivConfirm&&!ctx.disclosed){ctx.disclosed=true;return make("(เงียบไปครู่หนึ่ง) ถ้าอย่างนั้นผมจะรักษาได้ไหมครับ ผมยังใช้ชีวิตกับคนอื่นได้ตามปกติหรือเปล่า","report",["disclosure"]);}
+     if(ctx.disclosed&&/ยาต้าน|antiretroviral|\bart\b|hiv clinic|คลินิก.*เอชไอวี|ทีมรักษา/.test(t)&&!isQuestion(t))ctx.hivCounselled=true;
+     if(ctx.disclosed&&/ทวน|เข้าใจไหม|teach.?back|tell me what you understand/.test(t))return make(ctx.hivCounselled?"ผมเข้าใจว่าต้องไปพบทีมรักษาและกินยาต่อเนื่องครับ อยากทราบว่าจะนัดเมื่อไหร่":"ผมเข้าใจว่าผลยืนยันการติดเชื้อครับ แต่ยังไม่แน่ใจว่าต้องทำอะไรต่อ","report");
+     if(/เข้าใจ.*ความรู้สึก|ขอเวลา|take your time|sorry|must be difficult|empath/.test(t))return make("ขอบคุณครับคุณหมอ ผมขอเวลาคิดสักครู่นะครับ","report");
+   }
    if(c.id==="o14"){
      const disclose=/(?:ผล(?:ตรวจ|ชิ้นเนื้อ).*?(?:มะเร็ง|เนื้อร้าย)|(?:ยืนยัน|พบ)ว่า.*(?:มะเร็ง|เนื้อร้าย)|เป็นมะเร็ง(?:จริง|เต้านม)|you have (?:breast )?cancer|biopsy (?:shows|confirms).*(?:cancer|carcinoma)|invasive carcinoma)/i.test(t);
      if(disclose&&!ctx.disclosed&&!isQuestion(t)){ctx.disclosed=true;return make(a.history[4].t,"report",["disclosure"])}
@@ -157,9 +165,63 @@ const ClinicalEngine=(()=>{
  function fuzzyRank(p,t){
    return p.facts.map(f=>({f,score:0,similarity:lexical(t,f)})).sort((a,b)=>b.similarity-a.similarity);
  }
+ // The staged stations below are examiner-run, not treatment-response models.
+ // Only explicitly requested observations are returned. State belongs to one attempt.
+ function hivResult(t,role,ctx){
+   const confirm=/\b(?:a2|a3)\b|confirm|supplement|additional assay|ชุดตรวจ.*(?:สอง|สาม|2|3)|ยืนยัน/.test(t);
+   const independent=/second (?:sample|specimen)|new sample|identity verification|ตัวอย่างที่สอง|ตัวอย่างใหม่|เจาะเลือด.*อีก|ยืนยันตัวบุคคล/.test(t);
+   const screening=/\ba1\b|screen|hiv (?:test|result)|ผลเลือด|ผลตรวจ|คัดกรอง|ตรวจเอชไอวี/.test(t);
+   if(!screening&&!confirm&&!independent)return make("Examiner: No other laboratory result is supplied; state your proposed baseline work-up.","test",[],{examiner:true});
+   if(/^(?:ไม่ขอ|ไม่ตรวจ|do not|don't|no need)/.test(t))return make("Examiner: No additional test was requested.","test",[],{examiner:true});
+   if(!ctx.hivScreen){ctx.hivScreen=true;return make(actors.o25.tests[0].t,"test",["t0"],{examiner:true});}
+   if(independent&&!ctx.hivConfirm)return make("Examiner: Request the completed supplemental assay report first.","test",[],{examiner:true});
+   if(independent){ctx.hivIdentity=true;return make(actors.o25.tests[2].t,"test",["t2"],{examiner:true});}
+   if(confirm){ctx.hivConfirm=true;return make(actors.o25.tests[1].t,"test",["t1"],{examiner:true});}
+   return make(actors.o25.tests[0].t,"test",["t0"],{examiner:true});
+ }
+ function cprScenario(t,role,ctx){
+   const respond=(msg,facts=[])=>make("Examiner: "+msg,role,facts,{examiner:true});
+   const cycle=ctx.cprCycle||0;
+   if(role!=="report"&&/^(?:ไม่ขอ|ไม่ตรวจ|do not|don.t|no need)/.test(t))return respond("No action was requested.");
+   if(role==="patient")return respond("This is an unresponsive manikin. Use Examine / simulate, Investigate and Report to examiner.");
+   if(role==="report")return respond("Your verbal plan is recorded. Request the necessary assessment or scripted next CPR cycle.");
+   const advance=/(?:จำลอง.*(?:cpr|กู้ชีพ|กดหน้าอก).*(?:2|สอง)\s*(?:นาที|min)|simulate.*(?:2|two)[ -]*(?:minute|min).*cpr|simulate.*cpr.*(?:2|two)[ -]*(?:minute|min))/i.test(t);
+   if(role==="exam"&&advance&&!/ไม่จำลอง|ไม่.*(?:cpr|กู้ชีพ)|do not|don't|not simulate/.test(t)){
+     if(cycle>=2)return respond("The fixed resuscitation sequence is complete. Assess post-arrest findings and report your plan.");
+     if(!ctx.cprPulseSeen||!ctx.cprRhythmSeen)return respond("Before advancing this scenario, request the current pulse assessment and monitor rhythm. In real arrest, do not delay CPR for rhythm assessment.");
+     ctx.cprCycle=cycle+1;ctx.cprPulseSeen=false;ctx.cprRhythmSeen=false;
+     return respond("The instructor advances the clock by two minutes of simulated team CPR. "+(cycle===0?"During this interval the airway-trained team placed and verified an advanced airway. ":"")+"Reassess rhythm and pulse as appropriate. Results are scripted, not an evaluation of actual compression quality.",["cprCycle"+ctx.cprCycle]);
+   }
+   if(role==="exam"){
+     const facts=[],lines=[];
+     if(/responsive|conscious|ตอบสนอง|รู้สึกตัว|ปลุก|เรียก.*ผู้ป่วย/.test(t)){facts.push("responsiveness");lines.push(cycle<2?"No response to voice or touch.":"Unresponsive to voice; ongoing assisted ventilation.");}
+     const combined=/physical exam|ตรวจร่างกาย|primary survey|abcde/.test(t);
+     if(combined||/breath|gasp|หายใจ/.test(t)){facts.push("breathing");lines.push(cycle<2?"Occasional agonal gasps only.":"No adequate spontaneous respiratory effort; team continues assisted ventilation.");}
+     if(combined||/pulse|carotid|femoral|ชีพจร/.test(t)){ctx.cprPulseSeen=true;facts.push("pulse"+cycle);lines.push(cycle<2?"No definite central pulse within 10 seconds.":"A central pulse is now palpable.");}
+     if(/bp|blood pressure|วัดความดัน|ความดัน/.test(t)){facts.push("bp"+cycle);lines.push(cycle<2?"No reliable noninvasive pressure during pulselessness.":"BP 92/58 mmHg after return of pulse.");}
+     if(/history|medical record|chart|ประวัติ|เวชระเบียน|โรคประจำตัว/.test(t)){facts.push("chart");lines.push("Ward nurse: Patient has end-stage kidney disease; dialysis catheter dysfunction caused a missed dialysis session. No documented limitation of resuscitation.");}
+     if(/oxygen|equipment|defibrillator|อุปกรณ์|เครื่องช็อก|ออกซิเจน|bag.mask|bvm/.test(t)){facts.push("equipment");lines.push("Team has a manual monitor/defibrillator, oxygen, bag-mask, suction, IV/IO equipment and resuscitation medications.");}
+     return lines.length?respond(lines.join("\n"),facts):respond("No additional examination finding is available. Request responsiveness, breathing, pulse, BP or ward history as appropriate.");
+   }
+   if(role==="test"){
+     if(/ecg|ekg|rhythm|monitor|คลื่นหัวใจ|คลื่นไฟฟ้า|จังหวะหัวใจ/.test(t)){
+       ctx.cprRhythmSeen=true;
+       return respond(cycle===0?"Monitor: organized slow wide-complex rhythm, 36/min. Assess pulse separately.":cycle===1?"Monitor: organized rhythm, 48/min; pulse status must be assessed separately.":"Monitor: organized sinus rhythm, 96/min; assess pulse and perfusion.",["rhythm"+cycle]);
+     }
+     if(/potassium|\bk\b|blood gas|electrolyte|โพแทสเซียม|เกลือแร่|แก๊สในเลือด/.test(t)){
+       if(cycle===0)return respond("A point-of-care sample has been sent. Result not available until the first scripted reassessment.");
+       return respond("Point-of-care blood gas from immediately before the first review (no hemolysis flagged): K 7.1 mmol/L, pH 7.15. Integrate with ward history and review response.",["potassium"]);
+     }
+     if(/capnograph|etco2|end.tidal|แคปโน/.test(t)){if(cycle===0)return respond("No advanced airway capnography waveform is supplied before the first cycle.");return respond(cycle<2?"With team-confirmed advanced airway and ongoing compressions, waveform ETCO₂ is 14 mmHg.":"With team-confirmed advanced airway, ETCO₂ rises to 38 mmHg; confirm pulse and perfusion.",["capno"+cycle]);}
+     return respond("No other result is supplied. State any additional proposed investigations.");
+   }
+   return respond("Use the station modes to request findings or report your plan.");
+ }
  function resolve(c,input,role="patient",ctx={}){
    const p=ClinicalProfiles.cases[c.id],a=actors[c.id],t=norm(input);
    if(!p)return {...ClinicalLanguage.resolve(c,t,role,ctx),facts:[],method:"legacy"};
+   if(c.id==="o27")return cprScenario(t,role,ctx);
+   if(c.id==="o25"&&(role==="test"||(role==="patient"&&!histQuestion(t)&&testRequest(t))))return hivResult(t,"test",ctx);
    if(p.manikin){
      // A manikin cannot supply a patient history or reveal post-attempt data before the
      // explicit simulated transition. This is a fixed instructor scenario, not a motor simulator.

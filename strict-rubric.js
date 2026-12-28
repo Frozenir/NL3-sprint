@@ -3,7 +3,7 @@
    until explicitly verified. Patient/examiner volunteered content is never credited. */
 const StrictRubric=(()=>{
  const C=ClinicalProfiles.cases, R={};
- const I=(id,label,patterns,opts={})=>({id,label,patterns:Array.isArray(patterns)?patterns:[patterns],weight:opts.weight||1,critical:!!opts.critical,mode:opts.mode||"any",allowNeg:!!opts.allowNeg,explain:opts.explain||"",category:opts.category||"Assessment",requireFacts:opts.requireFacts||[]});
+ const I=(id,label,patterns,opts={})=>({id,label,patterns:Array.isArray(patterns)?patterns:[patterns],weight:opts.weight||1,critical:!!opts.critical,mode:opts.mode||"any",allowNeg:!!opts.allowNeg,explain:opts.explain||"",category:opts.category||"Assessment",requireFacts:opts.requireFacts||[],afterFacts:opts.afterFacts||[]});
  const P=(id,label,p,opts={})=>I(id,label,p,{category:"Communication",...opts});
  const E=(id,label,p,opts={})=>I(id,label,p,{mode:"exam",category:"Physical examination",...opts});
  const T=(id,label,p,opts={})=>I(id,label,p,{mode:"test",category:"Investigations",...opts});
@@ -282,7 +282,96 @@ const StrictRubric=(()=>{
   A("continuous","Maintain continuous waveform capnography if an advanced airway is confirmed","continuous.*capnograph|waveform.*continuous|ติดตาม.*capno|แคปโน.*ต่อเนื่อง"),
   A("document","Document difficulty, findings and handover","document|handover|บันทึก|ส่งต่อข้อมูล")
  ],{common:false,notes:"Instructor-led manikin task. All points assess verbal plan, requested simulation findings and reasoning only. Neither successful simulation nor marks certify actual manual skill; the patient must be managed by appropriately trained clinicians."});
- function statement(t){return !(/^(?:คุณ|คนไข้|น้อง|ผู้ป่วยมี|มี|เคย|ถาม|ขอถาม|ถามว่า|do you|does|have you|has|did you|what|when|how|is it|are you)/i.test(t.trim())&&/[?]|ไหม|หรือเปล่า|หรือไม่/.test(t));}
+ // Phase 6: staged tests and clinical decision marks. A requested fact must have
+ // actually been returned, and interpretation criteria can require prior returned facts.
+ set("o25",allH("o25"),[
+  P("privacy","Establish privacy and explain confidential consultation","private|privacy|confidential|ส่วนตัว|ความลับ|ห้องปิด"),
+  P("permission_sensitive","Ask permission before sensitive sexual history","ขออนุญาต.*(?:เพศ|คำถามส่วนตัว)|permission.*(?:sexual|personal)|may i ask.*(?:sex|personal)"),
+  A("screen","Request and review initial screening assay","screen|a1|hiv.*(?:test|result)|ผลเลือด|ผลตรวจ|คัดกรอง",{mode:"test",critical:true,requireFacts:["t0"]}),
+  A("screen_uncertain","Explain screening reactivity alone does not establish infection",["reactive|screen|คัดกรอง|ผลบวก","not.*(?:diagnos|confirm)|cannot.*confirm|ยังไม่ยืนยัน|ยังสรุปไม่ได้|ยังบอกไม่ได้"],{allowNeg:true,critical:true,afterFacts:["t0"]}),
+  T("confirm","Request completed A2/A3 or supplemental laboratory report","confirm|supplement|a2|a3|ยืนยัน|ชุดตรวจ",{requireFacts:["t1"],critical:true}),
+  A("serial","Interpret three concordant reactive assays in Thai algorithm",["a1|สามชุด|three","a2|สามชุด|three","a3|สามชุด|three","reactive|positive|บวก"],{afterFacts:["t1"],weight:2}),
+  T("identity_sample","Arrange independent second specimen to verify identity","second (?:sample|specimen)|new sample|identity verification|ตัวอย่างที่สอง|ตัวอย่างใหม่|เจาะเลือด.*อีก|ยืนยันตัวบุคคล",{requireFacts:["t2"]}),
+  A("dx_hiv","Disclose confirmed HIV infection clearly","คุณ(?:มี|ติด|เป็น).*?(?:เอชไอวี|hiv)|ผล(?:ตรวจ|เลือด).*?(?:ยืนยัน|พบการติดเชื้อ)|you have hiv|confirmed hiv (?:infection|positive)|diagnosis is hiv",{afterFacts:["t1"],critical:true,weight:2}),
+  P("empathy","Acknowledge emotion and allow time","เข้าใจ.*ความรู้สึก|ขอเวลา|take your time|sorry|must be difficult|empath|feel.*overwhelmed"),
+  A("treatable","Explain HIV is treatable and is not synonymous with AIDS","รักษาได้|ยาต้าน.*ควบคุม|effective treatment|treatable|not.*aids|ไม่ใช่.*เอดส์",{allowNeg:true,critical:true}),
+  A("link","Arrange prompt HIV clinic / ART linkage",["art|ยาต้าน|antiretroviral","เริ่ม|ส่งต่อ|นัด|start|link|refer|rapid|prompt"],{critical:true,weight:2}),
+  A("baseline","Assess baseline CD4 and viral load",["cd4","viral load|hiv rna|ปริมาณไวรัส"]),
+  A("coinfection","Screen other infections, renal/liver status","hbv|hcv|syphilis|sti|tb|renal|liver|ไวรัสตับ|ซิฟิลิส|วัณโรค"),
+  A("prevent","Discuss condoms or prevention until viral suppression","condom|ถุงยาง|ป้องกันการแพร่"),
+  A("uu","Explain sustained undetectable viral load prevents sexual transmission",["undetect|viral suppress|ตรวจไม่พบไวรัส|กดไวรัส","transmission|u=u|u = u|แพร่เชื้อ|ส่งต่อเชื้อ"]),
+  A("partner","Offer consensual partner testing without unauthorized disclosure","partner.*test|test.*partner|คู่.*ตรวจ|ตรวจ.*คู่"),
+  A("confidential","Respect confidentiality and discuss consent for disclosure","confidential|ความลับ|ไม่.*บอก.*คนอื่น|ไม่เปิดเผย",{allowNeg:true,critical:true}),
+  P("support","Explore emotional safety and support","เพื่อน.*ไว้ใจ|ช่วยเหลือ|support|คน.*ปรึกษา|safety|ทำร้ายตัวเอง|suicid"),
+  follow,teach,invite
+ ],{notes:"Local educational rubric. No patient disclosure is scored before the completed diagnostic assay report. The second specimen is requested to verify patient identity. Review exact wording and consent manually."});
+ set("o26",allH("o26"),[
+  E("vital","Request vital signs and recognize instability","vital signs|สัญญาณชีพ|วัดความดัน|ชีพจร|bp",{requireFacts:["e0"],critical:true}),
+  E("general","Assess consciousness and appearance","general appearance|ลักษณะทั่วไป|consciousness|mental status|รู้สึกตัว",{requireFacts:["e1"]}),
+  E("perfusion","Request assessment of perfusion","perfusion|capillary refill|ปลายมือ|crt|ผิวหนัง",{requireFacts:["e2"],critical:true}),
+  E("abdomen","Examine abdomen for tenderness/peritonism","abdominal exam|ตรวจท้อง|คลำท้อง|ตรวจหน้าท้อง|abdomen",{requireFacts:["e3"]}),
+  E("pallor","Check pallor","conjunctiva|ซีด|pallor",{requireFacts:["e4"]}),
+  P("rectal_consent","Explain and obtain consent/chaperone if performing intimate examination","chaperone|ผู้ช่วย.*ตรวจ|อธิบาย.*ทวาร|ขออนุญาต.*ทวาร"),
+  T("cbc","Request CBC/Hb","cbc|hemoglobin|haemoglobin|\\bhb\\b|ความเข้มข้นเลือด",{requireFacts:["t0"]}),
+  T("renal","Request urea/creatinine","bun|urea|creatinine|renal|ไต",{requireFacts:["t1"]}),
+  T("coag","Request coagulation profile","coag|inr|ptt|การแข็งตัว",{requireFacts:["t2"]}),
+  T("blood","Arrange blood group/crossmatch","crossmatch|type and screen|group and save|หมู่เลือด|จองเลือด",{requireFacts:["t3"],critical:true}),
+  A("dx_ugib","Identify significant upper GI bleeding","upper gi bleed|ugib|เลือดออก.*ทางเดินอาหาร.*ส่วนบน|เลือดออก.*ส่วนต้น",{critical:true,weight:2}),
+  A("unstable","Recognize hemorrhagic instability / hypoperfusion","shock|unstable|hypotens|hypoperfusion|ช็อก|ความดันต่ำ|ไหลเวียน.*ไม่ดี",{afterFacts:["e0"],critical:true,weight:2}),
+  A("ulcer","Likely NSAID-related peptic ulcer; cause not yet confirmed","peptic ulcer|gastric ulcer|duodenal ulcer|แผล.*กระเพาะ|แผล.*ลำไส้เล็ก"),
+  A("abcde","Initial ABCDE and monitoring","abcde|airway|ประเมิน.*ทางเดินหายใจ|monitor|ติดตาม.*สัญญาณชีพ",{critical:true}),
+  A("iv","Obtain two adequate IV lines if feasible","two.*iv|2.*iv|large.bore|เส้นใหญ่|เปิดเส้น.*สอง|เปิด.*iv.*2",{critical:true}),
+  A("fluid","Judicious isotonic crystalloid with reassessment","crystalloid|normal saline|balanced.*fluid|สารน้ำ|ringer"),
+  A("transfusion","Recognize transfusion depends on bleeding and clinical status, not a rigid Hb cutoff",["transfus|packed red|prbc|ให้เลือด","shock|ongoing|unstable|hemodynam|เสียเลือด|ช็อก|ไม่คงที่|เลือดออก"],{critical:true,weight:2}),
+  A("npo","Keep NPO","npo|nil by mouth|งดน้ำ.*อาหาร|งดอาหาร"),
+  A("gi","Urgently consult senior/GI team","consult.*(?:gi|gastro|senior)|แจ้ง.*(?:แพทย์|อายุร)|ปรึกษา.*(?:gi|ทางเดินอาหาร)|เรียก.*ช่วย",{critical:true}),
+  A("endoscopy","Plan upper endoscopy after initial resuscitation",["endoscop|egd|ส่องกล้อง","resuscitat|stabili[sz]|หลัง.*(?:กู้ชีพ|คงที่|ให้สารน้ำ)|24\\s*(?:h|ชั่วโมง)"],{critical:true}),
+  A("ppi","Consider PPI per local pathway without delaying endoscopy","ppi|proton pump|omeprazol|pantoprazol|ยาลดกรด"),
+  A("stop_nsaid","Stop avoidable NSAIDs","stop.*nsaid|hold.*nsaid|avoid.*nsaid|หยุด.*(?:nsaid|ยาแก้ปวด|ไดโคล)|งด.*ยาแก้ปวด",{allowNeg:true}),
+  A("reassess","Reassess bleeding, perfusion and serial Hb","reassess|repeat.*hb|ติดตาม.*เลือด|ประเมินซ้ำ|urine output"),
+  A("admit","Explain need for admission/monitoring","admit|hospitali[sz]|นอนโรงพยาบาล|รับไว้รักษา",{critical:true}),
+  A("hp","Plan ulcer treatment / H. pylori testing if confirmed","h.?\\s*pylori|เฮลิโคแบคเตอร์"),
+  teach,invite
+ ],{notes:"A provisional cause is acceptable; no confirmed ulcer report is supplied. Safety-critical actions and actual requested findings are independently reviewed."});
+ set("o27","",[
+  A("safety","Check scene safety","scene safe|safety|ปลอดภัย"),
+  E("response","Assess unresponsiveness","responsive|conscious|ตอบสนอง|รู้สึกตัว|ปลุก",{requireFacts:["responsiveness"]}),
+  E("breathing","Assess abnormal/absent normal breathing","breath|gasp|หายใจ",{requireFacts:["breathing"],critical:true}),
+  E("pulse","Assess central pulse within 10 seconds","pulse|carotid|femoral|ชีพจร",{requireFacts:["pulse0"],critical:true}),
+  A("recognize","Recognize arrest from absent pulse and abnormal breathing","cardiac arrest|pulseless|หัวใจหยุดเต้น|ไม่.*ชีพจร|คลำ.*ชีพจร.*ไม่ได้",{afterFacts:["pulse0"],allowNeg:true,critical:true}),
+  A("activate","Activate resuscitation team and monitor/defibrillator","code blue|resuscitation team|call.*(?:help|team)|เรียก.*(?:ทีม|ช่วย)|ประกาศ.*code",{critical:true,weight:2}),
+  A("compress","Start chest compressions immediately","start.*(?:cpr|compress)|begin.*(?:cpr|compress)|เริ่ม.*(?:cpr|กดหน้าอก)|กดหน้าอก.*ทันที",{critical:true,weight:2}),
+  A("rate","Adult compression rate 100–120/min","100\\s*[-–toถึง]+\\s*120|100.*120.*(?:min|นาที)"),
+  A("depth","Compression depth 5–6 cm (at least 5, avoid excessive depth)","5\\s*[-–toถึง]+\\s*6\\s*(?:cm|ซม)|at least 5\\s*cm|อย่างน้อย 5\\s*ซม"),
+  A("recoil","Allow full recoil and minimize compression interruptions","recoil|คืนตัว|ไม่.*หยุด.*กด|minimi[sz].*interrupt",{allowNeg:true}),
+  A("switch","Change compressor every 2 minutes","switch.*2|change.*2|สลับ.*2\\s*นาที"),
+  A("vent","Provide bag-mask ventilation with oxygen","bag.mask|bvm|ambu|บีบ.*ถุง|หน้ากาก.*ออกซิเจน",{critical:true}),
+  A("ratio","30:2 before advanced airway","30\\s*[:/]\\s*2|30 ต่อ 2"),
+  A("access","Obtain IV/IO access","iv access|io access|iv/io|เปิดเส้น|intraosseous"),
+  T("initial_rhythm","Request initial rhythm strip","ecg|ekg|rhythm|monitor|คลื่นหัวใจ|คลื่นไฟฟ้า",{requireFacts:["rhythm0"],critical:true}),
+  A("dx_pea","Identify organized pulseless electrical activity","\\bpea\\b|pulseless electrical activity",{afterFacts:["pulse0","rhythm0"],critical:true,weight:2}),
+  A("no_shock","Explicitly identify PEA as nonshockable",["pea|nonshockable|non.shockable|ไม่.*ช็อก","not.*shock|no.*shock|nonshock|non.shock|ไม่.*ช็อก"],{afterFacts:["pulse0","rhythm0"],allowNeg:true,critical:true,weight:2}),
+  A("epi","Early adult IV/IO epinephrine 1 mg",["epinephrine|adrenaline|อะดรีนาลีน","(?:^|[^.0-9])1\\s*(?:mg|มก)","asap|early|immediate|ทันที|เร็วที่สุด"],{afterFacts:["pulse0","rhythm0"],critical:true,weight:2}),
+  A("epi_repeat","Epinephrine repeat interval 3–5 minutes","3\\s*[-–toถึง]+\\s*5\\s*(?:min|นาที)|ทุก.*3.*5"),
+  A("reversible","Assess reversible causes (Hs/Ts)","reversible causes|hs.*ts|5h.*5t|4h.*4t|สาเหตุ.*แก้ไข"),
+  E("chart","Request ward history / relevant medical record","history|record|chart|ประวัติ|เวชระเบียน|โรคประจำตัว",{requireFacts:["chart"]}),
+  E("cycle1","Request first 2-minute simulated cycle","simulate|จำลอง",{requireFacts:["cprCycle1"]}),
+  T("recheck1","Request rhythm at first reassessment","ecg|ekg|rhythm|monitor|คลื่นหัวใจ",{requireFacts:["rhythm1"],critical:true}),
+  E("pulse1","Reassess pulse at first organized rhythm","pulse|ชีพจร|carotid",{requireFacts:["pulse1"],critical:true}),
+  A("continue_pea","Resume CPR for persistent pulselessness","resume.*(?:cpr|compress)|continue.*(?:cpr|compress)|กดหน้าอก.*ต่อ|ทำ cpr ต่อ",{afterFacts:["pulse1","rhythm1"],critical:true}),
+  T("potassium","Request relevant POC potassium / blood gas during arrest","potassium|\\bk\\b|blood gas|electrolyte|โพแทสเซียม|เกลือแร่",{requireFacts:["potassium"]}),
+  A("hyperkalemia","Recognize severe hyperkalemia as plausible reversible cause","hyperkalemia|hyperkalaemia|โพแทสเซียมสูง|k.*สูง",{afterFacts:["potassium"],critical:true}),
+  A("treat_cause","Escalate cause-specific hyperkalemia treatment with team/local protocol","hyperkal.*(?:treat|protocol)|calcium|insulin.*glucose|แคลเซียม|รักษา.*โพแทสเซียม",{afterFacts:["potassium"]}),
+  E("cycle2","Request second 2-minute simulated cycle","simulate|จำลอง",{requireFacts:["cprCycle2"]}),
+  T("rhythm2","Request rhythm at second reassessment","ecg|ekg|rhythm|monitor|คลื่นหัวใจ",{requireFacts:["rhythm2"]}),
+  E("pulse2","Confirm central pulse before recognizing ROSC","pulse|ชีพจร|carotid",{requireFacts:["pulse2"],critical:true}),
+  A("rosc","Recognize return of spontaneous circulation only with pulse","rosc|return of spontaneous circulation|ชีพจรกลับมา",{afterFacts:["pulse2","rhythm2"],critical:true,weight:2}),
+  E("bp2","Request post-ROSC blood pressure","bp|blood pressure|วัดความดัน|ความดัน",{requireFacts:["bp2"]}),
+  A("post_resp","Manage post-arrest oxygenation/ventilation; titrate to measured targets","titrate.*oxygen|oxygenation|ventilation|ปรับ.*ออกซิเจน|ควบคุม.*หายใจ",{afterFacts:["pulse2"]}),
+  A("post_care","Monitor perfusion, obtain ECG and cause-directed ICU care","icu|post.arrest|post.rosc|ส่ง.*icu|ดูแล.*หลังกู้ชีพ",{afterFacts:["pulse2"]}),
+  A("handover","Document and hand over arrest care","document|handover|บันทึก|ส่งต่อข้อมูล")
+ ],{common:false,notes:"Fixed instructor-led adult ALS sequence. CPR timing, pulse and ROSC are fictional findings. This scores explicit assessment and reasoning, never real compression quality or manual ability."});
+ function statement(t){return !(/^(?:คุณ|คนไข้|น้อง|ผู้ป่วยมี|มี|เคย|ถาม|ขอถาม|ถามว่า|do you|does|have you|has|did you|what|when|how|is it|is this|could this be|could it be|are you)/i.test(t.trim())&&/[?]|ไหม|หรือเปล่า|หรือไม่/.test(t));}
  function candidateEvidence(item,msgs){
    for(let i=0;i<msgs.length;i++){let m=msgs[i];if(m.role!=="candidate")continue;
      if(item.fact){
@@ -290,6 +379,7 @@ const StrictRubric=(()=>{
        continue;
      }
      if(item.requireFacts?.length&&!item.requireFacts.every(f=>m.facts?.includes(f)))continue;
+     if(item.afterFacts?.length&&!item.afterFacts.every(f=>msgs.slice(0,i).some(prior=>prior.role==="candidate"&&prior.facts?.includes(f))))continue;
      const t=ClinicalEngine.norm(m.text);
      if(item.mode==="exam"&&m.mode!=="exam")continue;
      if(item.mode==="test"&&m.mode!=="test")continue;
@@ -298,6 +388,7 @@ const StrictRubric=(()=>{
      if(item.mode==="statement"&&m.mode==="test")continue;
      if(!item.patterns.every(p=>ClinicalEngine.any(t,p)))continue;
      // A negated diagnosis should not be mistaken for asserting that diagnosis.
+     if(["dx_hiv","dx_pea","dx_ugib","rosc"].includes(item.id)&&/ไม่ใช่|ไม่.*ยืนยัน|ยังไม่.*ติด|not confirmed|not (?:a |an )?(?:pea|hiv|ugib|rosc)|no (?:pea|hiv|ugib|rosc)|rule out|unlikely|cannot confirm/.test(t))continue;
      if(item.mode==="statement"&&!item.allowNeg&&/ไม่ใช่|ไม่คิดว่า|ตัด.*ออก|rule out|unlikely|not (?:a|an|likely)|no evidence of/.test(t)&&/dx|stroke|migraine|acs|palm|cts|bppv|ida|localization|radiculopathy|\bet\b/.test(item.id))continue;
      return {index:i,text:m.text,kind:"explicit",suggested:item.mode==="statement"&&/ไม่ใช่|ไม่ควร|ไม่ให้|ไม่ได้ให้|not (?:give|use|a|an|needed|recommended)|do not|don.t|avoid/i.test(t)&&!item.allowNeg};
    }return null;
