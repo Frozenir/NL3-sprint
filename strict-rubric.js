@@ -1,0 +1,187 @@
+/* Original educational practice rubrics. Marks are not official NL3 scores.
+   Every mark has a criterion and candidate evidence; uncertain items remain unchecked
+   until explicitly verified. Patient/examiner volunteered content is never credited. */
+const StrictRubric=(()=>{
+ const C=ClinicalProfiles.cases, R={};
+ const I=(id,label,patterns,opts={})=>({id,label,patterns:Array.isArray(patterns)?patterns:[patterns],weight:opts.weight||1,critical:!!opts.critical,mode:opts.mode||"any",allowNeg:!!opts.allowNeg,explain:opts.explain||"",category:opts.category||"Assessment"});
+ const P=(id,label,p,opts={})=>I(id,label,p,{category:"Communication",...opts});
+ const E=(id,label,p,opts={})=>I(id,label,p,{mode:"exam",category:"Physical examination",...opts});
+ const T=(id,label,p,opts={})=>I(id,label,p,{mode:"test",category:"Investigations",...opts});
+ const A=(id,label,p,opts={})=>I(id,label,p,{mode:"statement",category:"Clinical assessment & plan",...opts});
+ const common=[
+ P("intro","Introduce yourself and your professional role","(?:ชื่อ|ผม|ดิฉัน|ฉัน|หนู|เรา|I am|I'm|my name).*(?:แพทย์|หมอ|นักศึกษา|medical student|doctor|physician)|แนะนำตัว|introduce myself"),
+ P("identity","Confirm the patient's identity","ขอทราบชื่อ|ชื่ออะไร|ขอชื่อ|ชื่อ.*นามสกุล|confirm.*name|what.s your name|what is your name"),
+ P("consent","Seek consent for the encounter","ขออนุญาต(?:ถาม|ซัก|คุย|ตรวจ|พูดคุย)|ขอซักประวัติ|ขอถามประวัติ|may i|can i (?:ask|examine)|obtain consent|consent|ยินยอม")
+ ];
+ function h(id,keys){const p=C[id];return keys.split(" ").filter(Boolean).map(k=>{const f=p.facts.find(x=>x.id===k);if(!f)throw Error(id+" missing "+k);return {id:"h_"+k,fact:k,label:f.label,category:"History & patient perspective",weight:1,critical:f.critical,explain:f.answer,ask:f.ask};});}
+ function allH(id){return C[id].facts.filter(f=>f.score).map(f=>f.id).join(" ")}
+ function set(id,history,items,opts={}){R[id]={items:[...(opts.common===false?[]:common),...h(id,history),...items],notes:opts.notes||"The score reflects only explicitly stated clinical actions or answers. Technique requires hands-on practice."};}
+ const safeGait=E("safe_gait","Ensure patient safety during stance and gait","ป้องกันล้ม|กันล้ม|พยุง|ให้คนช่วย|จับไว้|supervis|support.*gait|guard|stand close|fall risk",{critical:true,mode:"any"});
+ const vital=E("vital","Assess vital signs","vital signs|สัญญาณชีพ|วัดความดัน|ตรวจชีพจร|bp|heart rate|spo2");
+ const neuro=E("neuro","Focused neurological examination","ตรวจระบบประสาท|neurological exam|neuro exam|cranial nerve|ตรวจเส้นประสาทสมอง");
+ const safety=P("safety_net","Provide specific safety-net advice","กลับมา.*(?:ฉุกเฉิน|โรงพยาบาล|ทันที)|ถ้า.*(?:รีบมา|มารพ|ฉุกเฉิน)|return.*(?:urgent|emergency|if)|seek.*medical|red flag|warning sign",{mode:"statement",critical:true});
+ const follow=P("followup","Arrange follow-up / explain review plan","นัดติดตาม|มาติดตาม|นัดครั้งหน้า|นัดอีก|follow.?up|arrange.*review|follow up",{mode:"statement"});
+ const teach=P("teachback","Check understanding / invite teach-back","ช่วยทวน|ทวนให้ฟัง|สรุปให้ฟัง|เข้าใจไหม|เข้าใจหรือไม่|tell me what|teach.?back|explain back|do you understand");
+ const invite=P("questions","Invite questions or concerns","มีอะไรสงสัย|มีคำถาม|อยากถามอะไร|กังวลอะไรอีก|any questions|questions or concerns");
+ set("o01","onset duration course activity_onset site quality radiation severity aggravation relief pleurisy dyspnoea sweat nausea vomiting syncope palpitations tearing legswelling immobility haemoptysis pmh cardiac_history smoking family meds allergy previous",[
+ E("distress","Assess general appearance / distress","general appearance|general condition|ลักษณะทั่วไป|ดูอาการทั่วไป|ประเมินความรุนแรง|ประเมิน distress|ประเมินความรู้สึกตัว"),
+ vital,E("cardiac","Auscultate heart / assess cardiac findings","ฟัง(?:เสียง)?หัวใจ|auscultate.*heart|heart sounds|cardiac exam"),
+ E("lungs","Auscultate lungs","ฟัง(?:เสียง)?ปอด|auscultate.*lung|breath sounds"),
+ E("pulses","Assess peripheral pulses / compare arms","คลำชีพจร|ชีพจรสองข้าง|ความดัน.*สองข้าง|peripheral pulse|both arms"),
+ E("leg_exam","Assess lower limbs for unilateral swelling","ตรวจขา|ดูขาบวม|คลำ(?:ขา|น่อง)|leg swelling|calf tenderness"),
+ A("urgent_ecg","Request prompt 12-lead ECG","ecg|ekg|คลื่นไฟฟ้าหัวใจ",{weight:2,critical:true,mode:"investigation"}),
+ A("troponin","Request cardiac troponin","troponin|trop.t|trop.i|cardiac biomarker",{mode:"investigation"}),
+ A("escalate","Recognise need for urgent assessment / escalation","รีบ.*(?:ประเมิน|รักษา|ส่ง|แจ้ง)|ฉุกเฉิน|เรียก.*แพทย์|consult.*(?:cardio|senior)|urgent|emergency|escalate|activate.*(?:cath|stemi)",{critical:true,weight:2}),
+ A("acs","Differential: acute coronary syndrome / MI","acute coronary syndrome|\bacs\b|myocardial infarction|\bstemi\b|\bnstemi\b|กล้ามเนื้อหัวใจขาดเลือด|กล้ามเนื้อหัวใจตาย",{critical:true}),
+ A("dissection","Differential: aortic dissection","aortic dissection|หลอดเลือดแดงใหญ่.*(?:ฉีก|แยก)|dissection"),
+ A("pe","Differential: pulmonary embolism or pneumothorax","pulmonary embol|\bpe\b|ลิ่มเลือดอุดตัน.*ปอด|pneumothorax|ลมรั่ว.*ปอด"),
+ P("summary","Summarise the relevant findings to patient/examiner","สรุป|จากประวัติ|จากอาการ|summary|to summarise|to summarize",{mode:"statement"}),
+ P("explain_urgent","Explain why urgent tests are needed",["ตรวจ|ประเมิน|คลื่นไฟฟ้า|ecg|ekg|test","เนื่องจาก|เพราะ|เพื่อ|อันตราย|หัวใจ|because|rule out|risk"],{mode:"statement"})
+ ]);
+ set("o02","rest action posture site balance brady aggravation caffeine family weight palpitations heat meds function",[
+ E("rest_obs","Observe tremor at rest","พักมือ|วางมือ|resting tremor|at rest"),
+ E("posture_obs","Observe with arms outstretched","ยื่นแขน|เหยียดแขน|outstretched|postural"),
+ E("finger_nose","Finger-to-nose / kinetic test","finger.to.nose|นิ้ว.*จมูก|แตะจมูก|kinetic"),
+ E("writing","Writing or spiral task","เขียน|วาดก้นหอย|spiral|writing"),
+ E("brady_exam","Finger tapping / bradykinesia","finger tap|กำแบมือ|เคาะนิ้ว|bradykinesia"),
+ E("tone","Assess rigidity / tone","rigid|tone|cogwheel|ตรวจ.*แข็ง|ตรวจ tone"),
+ E("gait","Assess gait and balance","gait|เดิน|ทรงตัว|balance"),
+ E("thyroid","Examine for thyroid signs","ไทรอยด์|goitre|thyroid|lid lag"),
+ A("et","Identify likely essential tremor","essential tremor|เอสเซนเชียล|\bet\b"),
+ A("parkinson","Distinguish parkinsonian rest/bradykinesia","parkinson|พาร์กินสัน|rest tremor|bradykinesia"),
+ A("cerebellar","Distinguish cerebellar/intention features","cerebellar|dysmetria|intention"),
+ A("caffeine_advice","Discuss caffeine reduction / trigger modification","ลด.*กาแฟ|ลด.*คาเฟอีน|caffeine.*(?:reduce|avoid)|avoid.*caffeine"),
+ follow,safety
+ ]);
+ set("o03","onset course site weakness numb speech swallow vertigo headache syncope trauma pmh meds smoking",[
+ P("exposure","Explain examination and obtain appropriate exposure","อธิบายการตรวจ|ขออนุญาตตรวจ|explain.*exam|expose|เปิดแขนขา"),
+ safeGait,E("speech_exam","Assess speech / dysarthria","ให้พูด|พูดตาม|อ่านประโยค|ตรวจการพูด|speech|dysarthria"),
+ E("eye_movements","Assess extraocular movements","กลอกตา|ให้มองตาม|extraocular|eye movement|eom"),
+ E("nystagmus","Assess nystagmus","nystag|ตากระตุก"),
+ E("finger_nose","Finger–nose test","finger.to.nose|นิ้ว.*จมูก|แตะจมูก|ชี้จมูก"),
+ E("compare_upper","Compare upper-limb coordination bilaterally","สองข้าง|ทั้งสองแขน|bilateral|both sides|compare.*side"),
+ E("ram","Rapid alternating hand movements","rapid alternat|dysdiado|คว่ำหงาย|สลับมือ|pronation|supination"),
+ E("heel_shin","Heel–shin test","heel.to.shin|ส้นเท้า.*หน้าแข้ง|ลากส้น"),
+ E("stance","Assess stance / Romberg where appropriate","romberg|ยืนเท้าชิด|stand.*feet|stance"),
+ E("gait_test","Assess gait with supervision","ตรวจ gait|ตรวจเดิน|ให้เดิน|ดูการเดิน|gait"),
+ E("tandem","Assess tandem gait if safe","tandem|เดินต่อเท้า|ส้น.*ปลายเท้า",{explain:"Describe safe assessment; do not attempt unsupported gait when unsafe."}),
+ E("power","Assess limb power","ตรวจแรง|motor power|strength|power"),
+ E("sensation","Assess sensation","ตรวจชา|ตรวจความรู้สึก|sensory|sensation"),
+ E("reflex","Assess reflexes","reflex|dtr|รีเฟล็กซ์"),
+ E("tone","Assess tone","tone|ความตึงตัว|กล้ามเนื้อเกร็ง"),
+ A("report_nys","Report gaze-evoked nystagmus","nystag|ตากระตุก"),
+ A("report_dys","Report right-sided dysmetria / intention tremor",["dysmetria|intention tremor|ชี้ไม่ตรง|สั่นปลายทาง","right|ขวา"]),
+ A("report_ram","Report dysdiadochokinesia","dysdiado|rapid alternating.*ผิดปกติ|คว่ำหงาย.*ผิดปกติ"),
+ A("report_gait","Report broad-based ataxic gait","ataxic|ataxia|broad.based|เดินเซ|เดินขากว้าง"),
+ A("localization","Localise to right cerebellar hemisphere",["cerebell|สมองน้อย","right|ขวา"],{critical:true,weight:2}),
+ A("stroke","Recognise possible acute posterior circulation/cerebellar stroke","stroke|cerebellar infarct|posterior circulation|หลอดเลือดสมอง",{critical:true,weight:2}),
+ A("urgent","Escalate urgently / stroke pathway","ส่ง.*ฉุกเฉิน|รีบ.*(?:ส่ง|ประเมิน|ปรึกษา)|stroke code|urgent|emergency|activate.*stroke",{critical:true,weight:2}),
+ A("imaging","Request urgent brain imaging","ct.*brain|ct.*head|mri|ภาพสมอง|scan.*brain|brain imaging",{critical:true,mode:"investigation"})
+ ]);
+ set("o04",allH("o04"),[vital,neuro,E("fundus","Fundoscopy","fundosc|fundus|papilloedema|ส่อง.*จอประสาทตา|ตรวจจอประสาทตา"),E("neck","Check meningism","neck stiffness|คอแข็ง|mening"),A("migraine","Recognise likely migraine without aura","migraine|ไมเกรน"),A("acute","Discuss appropriate acute headache treatment","analgesic|paracetamol|nsaid|triptan|ยาแก้ปวด|พารา"),A("diary","Headache diary and trigger plan","headache diary|จด.*ปวด|บันทึก.*ปวด|หลีกเลี่ยง.*กระตุ้น"),follow,safety]);
+ set("o05",allH("o05"),[vital,neuro,E("ear","Otoscopic / hearing assessment","otoscop|ส่องหู|ตรวจหู|hearing"),P("dix_consent","Explain and consent to positional manoeuvre","ขออนุญาต.*(?:ท่า|ทดสอบ|dix)|อธิบาย.*(?:ท่า|ทดสอบ)|explain.*dix|consent.*dix"),E("dix","Perform/describe Dix–Hallpike","dix.hallpike|ดิ[กค]ซ์|ฮอลไพค์"),A("bppv","Identify consistent positional vertigo / BPPV","\bbppv\b|benign paroxysmal positional vertigo|หินปูน.*หู"),A("nystagmus","Explain brief positional nystagmus","nystag|ตากระตุก"),A("epley","Discuss repositioning manoeuvre","epley|canalith reposition|จัดท่า|หมุนตะกอน"),follow,safety]);
+ set("o06","site onset duration radiation severity aggravation fever jaundice urine stool nausea vomiting pmh surgery allergy",[
+ P("chaperone","Appropriate exposure/chaperone/comfort","chaperone|ผู้ช่วย|เปิดหน้าท้อง|exposure|จัดท่า"),P("pain_first","Ask where it hurts before palpation","เจ็บตรงไหน|ปวดตรงไหน|where.*pain|ถามตำแหน่ง"),
+ vital,E("general","General appearance and jaundice","general|ซีด|เหลือง|jaundice|ดูทั่วไป"),E("inspect","Inspect abdomen","inspect.*abd|ดูท้อง|ดูหน้าท้อง|inspection"),E("ausc","Auscultate bowel sounds","ฟัง.*ลำไส้|bowel sounds|auscultat"),E("palp","Gentle palpation starting away from pain",["คลำ|palpat","เบา|gentle|away|ห่าง.*เจ็บ|เริ่ม.*ไม่เจ็บ"]),E("guard","Assess guarding / peritoneal irritation","guarding|rigidity|เกร็ง|rebound|periton"),E("murphy","Elicit Murphy sign","murphy|เมอร์ฟี|เมอร์ฟี่"),E("percuss","Percuss abdomen","percuss|เคาะท้อง"),
+ A("dx","Recognise possible acute cholecystitis","acute cholecystitis|ถุงน้ำดีอักเสบ"),T("cbc","CBC","cbc|เม็ดเลือดขาว|blood count"),T("lft","Liver tests","lft|liver|ตับ|bilirubin"),T("us","RUQ ultrasound","ultrasound|อัลตราซาว|u/s|\bus\b"),A("escalation","Escalate suspected complications or sepsis","sepsis|cholangitis|ท่อน้ำดี|ติดเชื้อ.*กระแสเลือด|escalate|urgent",{critical:true})
+ ]);
+ set("o07",allH("o07"),[E("inspect","Inspect posture and gait","inspect|gait|ดูท่าเดิน|ท่าทาง"),E("rom","Lumbar range of movement","range|rom|ก้ม|เงย|ขยับหลัง"),E("power","Lower-limb power","motor|power|แรงกล้ามเนื้อ|dorsiflex"),E("sens","Lower-limb sensation","sensation|sensory|dermatome|ตรวจชา|ตรวจความรู้สึก"),E("reflex","Lower-limb reflexes","reflex|dtr|รีเฟล็กซ์|ankle jerk"),E("slr","Straight-leg raise","straight leg raise|slr|ยกขาตรง"),A("radiculopathy","Identify possible radiculopathy","radiculopathy|sciatica|รากประสาท|หมอนรองกระดูก"),A("ces","Urgent assessment for cauda equina red flags","cauda equina|กลั้น.*ไม่ได้|ปัสสาวะไม่ออก|saddle",{critical:true}),A("activity","Advise activity as tolerated","activity|เคลื่อนไหว|ทำกิจกรรม|ไม่.*นอนตลอด"),follow,safety]);
+ set("o08","site night relief occupation function weakness neck pmh pregnancy",[
+ E("inspect","Inspect both hands / thenar wasting","thenar|กล้ามเนื้อ.*ลีบ|ตรวจ.*มือ|inspect"),E("compare","Compare both hands","สองข้าง|both hands|bilateral|compare"),E("median","Assess median sensory distribution","median|นิ้วโป้ง|นิ้วชี้|sensory|sensation"),E("ulnar_radial","Assess ulnar and radial distribution","ulnar|radial|นิ้วก้อย"),E("opposition","Thumb opposition/abduction","opposition|abduction|จับนิ้วโป้ง|นิ้วโป้ง"),E("phalen","Phalen manoeuvre","phalen|เฟเลน|งอข้อมือ"),E("tinel","Tinel manoeuvre","tinel|ทิเนล|เคาะข้อมือ"),E("neck","Check neck/proximal entrapment","ตรวจคอ|neck|spurling"),A("cts","Carpal tunnel syndrome","carpal tunnel|\bcts\b|เส้นประสาท.*ข้อมือ"),A("splint","Splint or activity modification","splint|เฝือก|พักข้อมือ|ปรับ.*งาน"),A("refer","Referral if severe/persistent","ส่งต่อ|refer|persistent|อ่อนแรง.*มาก"),follow]);
+ set("o09",allH("o09"),[vital,E("bmi","Measure weight/height or BMI","bmi|ชั่งน้ำหนัก|วัดส่วนสูง|weight|height"),E("obexam","Appropriate obstetric assessment with consent","ตรวจท้อง|คลำหน้าท้อง|obstetric|uterus"),T("dating","Dating ultrasound","ultrasound|อัลตราซาว|u/s"),A("bloodgroup","Blood group and Rh","blood group|\brh\b|หมู่เลือด",{mode:"any"}),A("cbc","CBC","\bcbc\b|blood count|ความสมบูรณ์ของเลือด",{mode:"any"}),A("infection","Appropriate infectious screening","hiv|syphilis|vdrl|hbsag|เอชไอวี|ซิฟิลิส",{mode:"any"}),A("thal","Haemoglobinopathy screening","thalass|ธาลัส|hb typing",{mode:"any"}),A("urine","Urine testing","urinalysis|urine|ปัสสาวะ",{mode:"any"}),A("folate","Discuss folate and iron","folate|folic|โฟลิก|ธาตุเหล็ก|iron"),A("nutrition","Nutrition and safe exposures","อาหาร|nutrition|สูบบุหรี่|เหล้า|alcohol|smok"),follow,safety]);
+ set("o10",allH("o10"),[vital,E("pallor","Assess pallor","pallor|ตรวจซีด|ดูซีด|conjunctiva"),E("abd","Abdominal examination","ตรวจท้อง|คลำท้อง|abdominal exam"),P("chaperone","Consent and chaperone for pelvic exam","chaperone|ผู้ช่วย|ขออนุญาตตรวจภายใน"),E("pelvic","Appropriate pelvic examination","pelvic|speculum|bimanual|ตรวจภายใน"),T("preg","Pregnancy test","pregnancy test|hcg|upt|ตรวจการตั้งครรภ์|ตรวจครรภ์",{critical:true}),T("cbc","CBC / Hb","cbc|hb|hemoglobin|haemoglobin|ตรวจเลือด"),T("us","Pelvic ultrasound","ultrasound|อัลตราซาว|u/s"),A("palm","Consider structural/nonstructural causes","palm|leiomyoma|myoma|fibroid|เนื้องอกมดลูก|polyp|coagulopathy"),A("referral","Risk-based follow-up/endometrial evaluation","endometrial|biopsy|เยื่อบุโพรงมดลูก|ส่งต่อ|refer"),safety]);
+ set("o11",allH("o11"),[
+ E("weight","Measure weight","weight|ชั่งน้ำหนัก|น้ำหนัก"),E("length","Measure length","length|วัดความยาว|วัดส่วนสูง"),E("head","Measure head circumference","head circumference|รอบศีรษะ"),E("growth","Plot growth trajectory","growth chart|กราฟการเจริญเติบโต|กราฟน้ำหนัก"),E("development","Age-appropriate developmental assessment","development|ตรวจพัฒนาการ"),A("breast","Discuss continued breastfeeding","นมแม่|breastfeed"),A("complementary","Explain age-appropriate complementary feeding","อาหารเสริม|อาหารตามวัย|complementary|solid food"),A("iron","Iron-rich foods","ธาตุเหล็ก|iron|อาหาร.*เนื้อ"),A("sleep","Safe sleep","นอนหงาย|safe sleep|back to sleep"),A("injury","Injury prevention / safety","ป้องกัน.*อุบัติเหตุ|injury|safety|สำลัก"),A("oral","Oral health","ฟัน|ช่องปาก|oral health"),follow,invite,safety]);
+ set("o12",allH("o12"),[vital,E("pallor","Assess pallor","pallor|ซีด"),E("jaundice","Assess jaundice","jaundice|เหลือง"),E("abd","Assess liver/spleen","ตับ|ม้าม|liver|spleen|hepatosplen"),E("growth","Assess growth","growth|ชั่งน้ำหนัก|วัดส่วนสูง"),A("ida","Recognise possible iron deficiency anaemia","iron deficiency|\bida\b|โลหิตจาง.*ขาดธาตุเหล็ก"),A("thal","Consider thalassaemia","thalass|ธาลัส"),T("cbc","Interpret CBC/indices","cbc|mcv|hb|เม็ดเลือด"),T("ferritin","Ferritin / iron profile","ferritin|iron stud|เฟอร์ริติน"),T("film","Peripheral smear","smear|film|pbs|สเมียร์"),A("iron","Discuss indicated oral iron","oral iron|ธาตุเหล็ก.*กิน|ยาธาตุเหล็ก"),A("diet","Discuss milk reduction and iron-rich diets","ลด.*นม|เนื้อสัตว์|อาหาร.*ธาตุเหล็ก|iron rich|milk.*reduce"),follow,safety]);
+ set("o13",allH("o13"),[vital,E("hydration","Assess perfusion and hydration","hydration|ขาดน้ำ|capillary|perfusion"),E("ent","ENT examination","หู|คอ|ent|otoscop"),E("lungs","Respiratory examination","ฟังปอด|auscult|lung"),E("abd","Abdominal/flank examination","คลำท้อง|ตรวจท้อง|flank|cva"),E("skin_neuro","Skin/neurological red flags","ตรวจผื่น|คอแข็ง|neuro|mening|skin"),A("uti","Consider UTI","\buti\b|urinary tract infection|ติดเชื้อ.*ปัสสาวะ"),A("urine","Obtain suitable urine sample","ตรวจปัสสาวะ|urinalysis|urine sample|เก็บปัสสาวะ",{mode:"any",critical:true}),A("culture","Obtain urine culture before antibiotics when indicated","urine culture|เพาะเชื้อ.*ปัสสาวะ|culture.*ก่อน.*ยา",{mode:"any",critical:true}),A("guided","Testing/treatment guided by clinical condition","clinical appearance|age|ตามอาการ|ตามความรุนแรง|ตามผลตรวจ|antibiotic"),follow,safety]);
+ set("o14","perception invitation support concern",[
+ P("privacy","Ensure privacy / appropriate setting","ส่วนตัว|เป็นส่วนตัว|ห้องเงียบ|privacy|private room|quiet room"),
+ P("support_choice","Offer option to have trusted person present","อยาก.*(?:ญาติ|สามี|คนมาด้วย|คนที่ไว้ใจ|คนอยู่ด้วย)|ให้.*(?:ญาติ|สามี).*อยู่ด้วย|would you like.*someone|support person"),
+ P("warning","Give a warning shot before disclosure","มีข่าว.*(?:ไม่ดี|ไม่ค่อยดี)|ผล.*ไม่เป็นอย่างที่หวัง|ผล.*น่าเป็นห่วง|เรื่องยาก.*บอก|unfortunately|difficult news|bad news|not.*hoped"),
+ P("disclose","Clearly state diagnosis in accessible language","ผล.*(?:มะเร็ง|เนื้อร้าย)|เป็นมะเร็ง|you have.*cancer|biopsy.*(?:cancer|carcinoma)",{mode:"statement",critical:true,weight:2}),
+ P("simple","Use plain language / avoid jargon","เซลล์ผิดปกติ|เซลล์มะเร็ง|อธิบาย.*ง่าย|คำง่าย|plain language|not.*medical jargon",{mode:"statement"}),
+ P("pause","Allow silence / time to absorb","ให้เวลา|ใช้เวลา|พักก่อน|ค่อย.?ๆ|พร้อมเมื่อ|take your time|pause|silence"),
+ P("emotion","Acknowledge emotional response","เข้าใจว่า.*(?:กลัว|กังวล|ยาก|เสียใจ)|เข้าใจ.*ความรู้สึก|คง.*(?:หนักใจ|ตกใจ|เสียใจ)|must be.*(?:hard|difficult)|i understand|acknowledge"),
+ P("empathy","Respond empathetically without false reassurance","เสียใจที่ต้องบอก|ขอโทษที่.*ข่าว|อยู่ตรงนี้|จะช่วย|ไม่ต้องผ่าน.*คนเดียว|i am sorry|we are here|help you through"),
+ A("next","Explain further assessment/staging and treatment planning","ตรวจเพิ่มเติม|ประเมินระยะ|staging|วางแผนการรักษา|treatment planning|ประเมิน.*ระยะ",{critical:true}),
+ A("refer","Arrange oncology/breast specialist team involvement","ส่งต่อ|ทีม.*มะเร็ง|oncolog|breast specialist|ทีมสหสาขา"),
+ A("avoid_prognosis","Acknowledge prognosis remains uncertain pending work-up","ยังบอก.*ไม่ได้|ยังไม่ทราบ.*ระยะ|ต้อง.*ตรวจเพิ่มเติมก่อน|cannot.*(?:predict|say)|depends.*stage|prognosis.*pending",{allowNeg:true}),
+ P("support","Offer ongoing support / contact and resources","ช่วยเหลือ|ทีม.*ดูแล|ติดต่อ|support|contact|nurse"),
+ P("written","Offer written information or notes","เอกสาร|ข้อมูลเป็นลายลักษณ์|written information|written summary"),
+ follow,teach,invite,P("summary","Summarise next steps","สรุป|summary|to summarise",{mode:"statement"})
+ ]);
+ set("o15","seizure_description fever previous family concern first_aid prevention",[
+ A("explain","Explain fever-associated seizure","ชัก.*ไข้|ไข้.*ชัก|febrile seizure"),A("prognosis","Reassure about typical simple febrile seizure prognosis","ส่วนใหญ่.*(?:หาย|ไม่เป็นอันตราย)|typically.*benign|good prognosis|ไม่.*สมองเสีย",{allowNeg:true}),A("recurrence","Discuss recurrence possibility","ชักซ้ำ|เป็นซ้ำ|recurr"),A("epilepsy","Distinguish from epilepsy without certainty","ไม่ใช่.*ลมชัก|ไม่จำเป็น.*ลมชัก|not.*epilepsy",{allowNeg:true}),A("side","Safe side position","ตะแคง|side position|recovery position",{critical:true}),A("safe","Protect from injury","ป้องกัน.*บาดเจ็บ|สิ่งของ.*ออก|protect.*injur|safe area",{critical:true}),A("time","Time the event","จับเวลา|ดูเวลา|time.*seizure",{critical:true}),A("nothing","Nothing in mouth","ไม่.*(?:ใส่|เอา).*ปาก|nothing.*mouth|do not.*mouth",{allowNeg:true,critical:true}),A("emergency","Seek emergency help for seizure ≥5 minutes","(?:5|ห้า|five).*นาที|five minutes|5 minutes",{critical:true,weight:2}),A("breathing","Emergency for breathing difficulty or poor recovery","หายใจลำบาก|ไม่ฟื้น|ไม่รู้สึกตัว|breathing|poor recovery",{critical:true}),A("fevercomfort","Treat fever for comfort / assess illness","ลดไข้.*สบาย|ประเมิน.*สาเหตุไข้|comfort|underlying illness"),teach,follow,safety
+ ]);
+ set("o16",allH("o16"),[P("privacy","Ensure privacy","ส่วนตัว|privacy|private"),P("empathy","Acknowledge work concerns and avoid stigma","เข้าใจ.*(?:กังวล|งาน)|ไม่.*ตีตรา|stigma|concern.*work|support",{allowNeg:true}),A("why","Explain why TB is suspected","วัณโรค|tuberculosis|\btb\b"),A("sputum","Explain sputum collection and molecular/culture tests","เสมหะ|sputum|xpert|molecular|culture",{mode:"any"}),A("cxr","Explain chest imaging","เอ็กซเรย์|เอกซเรย์|cxr|chest x.ray",{mode:"any"}),A("airborne","Explain airborne transmission/precautions","อากาศ|airborne|ventilation|ระบายอากาศ",{critical:true}),A("mask","Discuss mask / respiratory hygiene","หน้ากาก|mask|ปิดปาก|cough etiquette"),A("hiv","Discuss HIV testing with consent","hiv|เอชไอวี"),A("treatment","Explain susceptibility-guided treatment and adherence","susceptib|รักษา.*ต่อเนื่อง|กินยา.*ครบ|adher|ตามผล.*ยา"),A("contacts","Close-contact evaluation","คนใกล้ชิด|คนที่บ้าน.*ตรวจ|contact tracing|household contact"),follow,teach,invite]);
+ function statement(t){return !(/^(?:คุณ|คนไข้|น้อง|ผู้ป่วยมี|มี|เคย|ถาม|ขอถาม|ถามว่า|do you|does|have you|has|did you|what|when|how|is it|are you)/i.test(t.trim())&&/[?]|ไหม|หรือเปล่า|หรือไม่/.test(t));}
+ function candidateEvidence(item,msgs){
+   for(let i=0;i<msgs.length;i++){let m=msgs[i];if(m.role!=="candidate")continue;
+     if(item.fact){
+       if(m.facts?.includes(item.fact))return {index:i,text:m.text,kind:m.method||"direct",suggested:m.method==="semantic"||m.method==="fuzzy"||m.confidence==="medium"};
+       continue;
+     }
+     const t=ClinicalEngine.norm(m.text);
+     if(item.mode==="exam"&&m.mode!=="exam")continue;
+     if(item.mode==="test"&&m.mode!=="test")continue;
+     if(item.mode==="investigation"&&m.mode!=="test"&&!(m.mode==="report"&&statement(t)&&/ขอ|ส่ง|ตรวจ|order|request|obtain|perform|arrange|check|measure|urgent|immediate/.test(t)))continue;
+     if(item.mode==="statement"&&!statement(t))continue;
+     if(item.mode==="statement"&&m.mode==="test")continue;
+     if(!item.patterns.every(p=>ClinicalEngine.any(t,p)))continue;
+     // A negated diagnosis should not be mistaken for asserting that diagnosis.
+     if(item.mode==="statement"&&!item.allowNeg&&/ไม่ใช่|ไม่คิดว่า|ตัด.*ออก|rule out|unlikely|not (?:a|an|likely)|no evidence of/.test(t)&&/dx|stroke|migraine|acs|palm|cts|bppv|ida|localization|radiculopathy|\bet\b/.test(item.id))continue;
+     return {index:i,text:m.text,kind:"explicit",suggested:false};
+   }return null;
+ }
+ function station(id){return R[id]||null}
+ function prepare(record){
+   const ru=station(record.id);if(!ru)return null;
+   return ru.items.map(item=>({...item,evidence:candidateEvidence(item,record.transcript||[])}));
+ }
+ function init(record){
+   if(record.rubricVersion!==2||record.kind!=="OSCE")return;
+   if(record.strictInitialized)return;
+   record.checked??={};for(let item of prepare(record)||[]){if(item.evidence&&!item.evidence.suggested)record.checked["strict:"+item.id]=true;}
+   record.strictInitialized=true;
+ }
+ function measure(record){const list=prepare(record)||[];let total=list.reduce((n,x)=>n+x.weight,0),earned=list.reduce((n,x)=>n+(record.checked?.["strict:"+x.id]?x.weight:0),0);return {total,earned,percent:total?100*earned/total:0,list};}
+ // MEQ pilot: independently assess explicit components; each allocation adds up exactly
+ // to that question's existing practice marks. Other cases retain their authored key answers
+ // with separate confirmable checklist entries, and are not falsely labelled automated marking.
+ const MEQ_PILOT={
+ "m21":{
+  "0-0":["Acute coronary syndrome","Aortic dissection","Pulmonary embolism","Pneumothorax or other appropriate differential"],
+  "0-1":["Onset","Site and character","Radiation","Duration","Severity","Exertional association","Relieving/aggravating factors","Sweating","Dyspnoea","Nausea","Syncope","Tearing/back pain","Neurological symptoms","Pleuritic pain","DVT risks","Cardiac risk factors/PMH","Prior episodes","Medications including anticoagulants","Allergies and contraindications"],
+  "1-0":["ABCDE","Vital signs","Oxygenation","Shock/perfusion","Cardiac auscultation","JVP","Peripheral pulses","Lung examination","Respiratory distress","Compare BP/pulses if dissection suspected","Examine legs for DVT signs"],
+  "1-1":["Immediate 12-lead ECG","Serial ECG if needed","High-sensitivity troponin","Relevant additional labs","CXR or targeted imaging if alternative diagnosis suspected","Continuous monitoring","Do not delay reperfusion in clear STEMI"],
+  "2-0":["ACS","Aortic dissection","Pulmonary embolism","Pneumothorax","Immediate 12-lead ECG","Repeat ECG if initially nondiagnostic","High-sensitivity troponin","Basic labs","Do not delay reperfusion in clear STEMI"],
+  "3-0":["Inferior STEMI","Right-sided leads to assess RV involvement","Assess haemodynamic instability","Urgent reperfusion pathway","Primary PCI preferred when timely","Aspirin if no contraindication","Other antithrombotics according to ACS protocol","Continuous monitoring","Manage complications"],
+  "4-0":["Right ventricular infarction","Avoid nitrates if hypotensive or RV infarct suspected","Careful haemodynamic support","Urgent cardiology/PCI","Monitor arrhythmias","Monitor for shock"]
+ },
+ "m11":{
+  "0-0":["Febrile seizure","CNS infection","Metabolic provoked seizure","Epilepsy or seizure mimic"],
+  "0-1":["Seizure description","Duration","Focality","Recurrence","Postictal recovery","Current mental state","Fever duration","Localising symptoms","Prior seizures","Family history","Vaccinations","Developmental history","Medications"],
+  "1-0":["ABC","Vital signs","Perfusion","Consciousness","Neurological examination","Signs of CNS infection in age-appropriate examination","ENT examination","Respiratory examination","Skin examination","Hydration","Other serious-illness red flags"],
+  "1-1":["Investigations directed at fever source","Bedside glucose when atypical/ongoing symptoms","No routine EEG in simple febrile seizure","No routine neuroimaging in simple febrile seizure","LP/sepsis investigations only if concerning clinical features"],
+  "2-0":["Simple febrile seizure","Generalised","Duration <15 minutes","No recurrence within 24 hours","Full recovery","Complex criterion: focal","Complex criterion: prolonged","Complex criterion: recurrent","Concerning feature: persistent neurological alteration"],
+  "3-0":["Assess source of fever","Full clinical examination","No routine EEG in well child with simple febrile seizure","No routine neuroimaging in well child with simple febrile seizure","No routine LP in well child without concerning findings","Treat underlying febrile illness","If ongoing convulsion ≥5 min, acute seizure protocol","Benzodiazepine as indicated for ongoing seizure"],
+  "4-0":["Place child on side","Protect from injury","Nothing in mouth","Time the seizure","Emergency help if seizure ≥5 min","Emergency help for breathing difficulty","Emergency help for focal or repeated seizure","Antipyretics for comfort, not reliable seizure prevention","Recurrence possible","Routine long-term antiepileptic therapy not indicated"]
+ },
+  "m01":{
+   "0-0":["Acute asthma exacerbation","Pneumonia/respiratory infection","Pneumothorax","Anaphylaxis or pulmonary embolism (one alternative)"],
+   "0-1":["Onset","Progression/duration","Prior similar episodes","Nocturnal respiratory symptoms","Cough","Sputum","Fever","Wheeze","Chest pain","Trigger or allergen exposure","Recent viral illness","Relevant drug exposure","Previous ICU/intubation","Previous hospital/ED attendance","Baseline asthma control","Inhaler use","Adherence","Allergies","Smoking"],
+   "1-0":["General appearance","Speech ability","Mental status","Vital signs","SpO₂","Work of breathing","Wheeze and air entry","Asymmetry","Chest movement","Accessory muscle use","Exhaustion","Alternative causes/cardiac signs"],
+   "1-1":["Pulse oximetry","PEF if able without delaying care","ABG if severe/life-threatening or deteriorating","CXR only if alternative diagnosis/complication suspected","ECG or targeted labs if indicated"],
+   "2-0":["Acute asthma exacerbation","Classify as severe","Speaks only in words","Tachypnoea / tachycardia","Hypoxaemia"],
+   "3-0":["ABCDE assessment","Monitoring and escalation/call senior","Controlled oxygen to appropriate target","Repeated inhaled SABA","Add ipratropium in severe episode","Early systemic corticosteroid","Consider IV magnesium only if severe and inadequate response","Reassess for ventilatory support"],
+   "4-0":["Review precipitating triggers","Review previous exacerbations","Check inhaler technique","Optimise ICS-containing controller","Avoid SABA-only treatment","Written asthma action plan","Discuss adherence","Return precautions","Arrange early follow-up"]
+  }
+ };
+ function meqPoints(id,key,q){
+ const pilot=MEQ_PILOT[id]?.[key],base=pilot||q.points||[];
+ if(!base.length)return [];
+ return base.map((label,i)=>({id:key+":"+i,label,weight:q.marks/base.length}));
+ }
+ function meqMeasure(record){let total=0,earned=0;for(let [pi,p] of MEQ_EXAM[record.id].entries())for(let [qi,q] of p.questions.entries()){let points=meqPoints(record.id,pi+"-"+qi,q);for(let x of points){total+=x.weight;if(record.checked?.["meq2:"+x.id])earned+=x.weight;}}return {total,earned,percent:total?earned/total*100:0};}
+ return {station,prepare,init,measure,meqPoints,meqMeasure,meqPilot:id=>!!MEQ_PILOT[id]};
+})();
