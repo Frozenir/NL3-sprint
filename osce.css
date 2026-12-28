@@ -6,12 +6,12 @@
 @font-face{font-family:"Chakra Petch";font-weight:700;font-display:swap;src:url(fonts/chakra-petch-thai-700-normal.woff2) format("woff2");unicode-range:U+E01-E3A,U+E3F-E5B}
 @font-face{font-family:"Chakra Petch";font-weight:700;font-display:swap;src:url(fonts/chakra-petch-latin-700-normal.woff2) format("woff2");unicode-range:U+20-7E,U+A0-FF,U+2013-2014,U+2018-201E,U+2022,U+2026}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.room,.osce-door{--ink:#2e2f78;--deep:#20215c;--soft:#5b5d8c;--lead:#bec5ff;--tint:#dee2ff;--paper:#f2f2fe;--butter:#ffe28f;--pink:#ffbfd9;--foil:#cbd0ee;--pressed:#8388be;--title:"Chakra Petch",K2D,"Noto Sans Thai",sans-serif;font-family:K2D,"Noto Sans Thai",Thonburi,"Leelawadee UI",sans-serif;font-weight:500;color:var(--ink)}
+.room{color:var(--ink)}
 .room{background:#fff;font-size:17px;line-height:26px}
 .room h1,.room h2,.room h3,.room p,.room ul,.room ol{margin:0;letter-spacing:0}
 .room button{letter-spacing:0;touch-action:manipulation}
 .room :is(button,a,input,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.room-link{background:none;color:var(--ink);font-size:16px;font-weight:700;min-height:44px;padding:0;text-decoration:underline;text-underline-offset:4px;text-align:left}
+.room-link{min-width:44px;background:none;color:var(--ink);font-size:16px;font-weight:700;min-height:44px;padding:0;text-decoration:underline;text-underline-offset:4px;text-align:left}
 .room-link:hover{text-decoration-thickness:2px}
 .room-primary,.room-secondary{min-height:54px;border-radius:27px;padding:0 24px;font-size:18px;font-weight:700}
 .room-primary{background:var(--ink);color:#fff}.room-primary:hover{background:var(--deep)}.room-primary:active{transform:scale(.98)}
@@ -140,8 +140,6 @@
 .pop-now .capsule{animation:pop .75s cubic-bezier(.3,.7,.3,1) .15s both}.pop-now .pack-cell::after{animation:tear .2s ease .3s both}
 @keyframes pop{0%{opacity:1;transform:none}25%{opacity:1;transform:scale(.93)}100%{opacity:0;transform:translate(70px,-110px) rotate(50deg)}}
 @keyframes tear{from{opacity:0}to{opacity:1}}
-body:has(.room) .toast{bottom:104px;background:#20215c;border-radius:22px;font-family:K2D,sans-serif}
-body:has(.review) .toast{top:12px;bottom:auto}
 .review-talk{margin-top:16px}
 @media(min-width:1000px){
  .review-head{padding:12px 36px 24px}.review-title h1{font-size:30px;line-height:40px}.review-bar{margin:8px -36px 0}
@@ -151,14 +149,3 @@ body:has(.review) .toast{top:12px;bottom:auto}
  .pop{flex:1}
 }
 @media(prefers-reduced-motion:reduce){.room *,.room *::before,.room *::after{transition:none!important;animation:none!important}}
-
-/* Station door */
-.osce-door.simframe{background:#fff;font-size:17px}
-.osce-door .simtop{background:var(--lead);border:0}
-.osce-door .door-badge{background:var(--lead);color:var(--ink);border-radius:28px;font-family:var(--title);font-weight:700;letter-spacing:0}
-.osce-door .exam-door h1{font-family:var(--title);font-weight:700;letter-spacing:0}
-.osce-door .card{border:0;background:var(--paper);border-radius:8px 8px 28px 28px;box-shadow:none}.osce-door .refnote{background:var(--butter);border:0;color:var(--ink)}
-.osce-door .primary{background:var(--ink);border-radius:27px;min-height:54px}.osce-door .primary:hover{background:var(--deep)}
-.osce-door .secondary{background:#fff;color:var(--ink);border-radius:22px;min-height:44px}.osce-door .secondary:hover{background:var(--tint)}
-.osce-door .pill.outline{background:none;color:var(--ink);border-color:var(--ink)}
-.osce-door .brandmark{background:var(--ink)}.osce-door .muted,.osce-door .warning,.osce-door .eyebrow{color:var(--soft)}.osce-door .brandname small{color:var(--ink)}

@@ -51,7 +51,7 @@ node upgrade.test.cjs
 ## Clinical pilot phase 2 — exam intelligence and broader coverage
 
 - 28 MEQ cases and 21 OSCE stations, including new eight-stage cases on dengue, systemic UTI with obstruction, and upper GI bleeding; new HIV exposure counselling, Parkinsonism examination, neonatal jaundice, and knee OA stations.
-- Learn → Exam intelligence: 426 normalized recall slots (196 MEQ, 230 OSCE), from a previously reconciled 2019–2026 study archive. Filter by format/year/topic/family, inspect uncertain records, and view format-specific recurrence heatmaps. Counts are evidence of documented recalls, not probabilities or official questions.
+- Notes → Past exam topics: 426 normalized recall slots (196 MEQ, 230 OSCE), from a previously reconciled 2019–2026 study archive. Filter by format/year/topic/family, inspect uncertain records, and view format-specific recurrence heatmaps. Counts are evidence of documented recalls, not probabilities or official questions.
 - A separate condensed 537-entry MCT 2567 competency reference includes approximate family mappings, source-page links, and local self-review checkboxes. Confirm which competency standard applies to your cohort.
 - Family-level practice-gap views and a modest recall-based tie-breaker in case recommendations. Reviewed weaknesses and recent attempts remain the primary learning signal. No personal performance data or source document contents are included in the published dataset.
 - Retains the existing visual design, storage key and original case IDs. A full UX/UI revision, clinician-led content validation, and real browser/offline/mobility testing remain later work.
@@ -66,7 +66,7 @@ node upgrade.test.cjs
 
 ## Clinical pilot phase 4 — competency-driven expansion planner
 
-- Learn → Exam intelligence → **Expansion planner**. The 426 historical slots resolve to 145 distinct normalized labels (146 label/family pairs) and 177 topic-format combinations. Explicit, hand-curated associations identify relevant Council rows and existing cases without equating family membership or shared symptoms with topic-specific practice. A linked case remains partial coverage, especially for multi-condition Council rows and combined recall labels.
+- Notes → Past exam topics → **Expansion planner**. The 426 historical slots resolve to 145 distinct normalized labels (146 label/family pairs) and 177 topic-format combinations. Explicit, hand-curated associations identify relevant Council rows and existing cases without equating family membership or shared symptoms with topic-specific practice. A linked case remains partial coverage, especially for multi-condition Council rows and combined recall labels.
 - The ranked recall backlog distinguishes MEQ from OSCE, reports non-uncertain and uncertain recall records separately, and distinguishes missing, related-only and targeted practice. The Council backlog offers 1,108 suggested row-format planning assignments: 511 clinical rows in each format, plus 86 procedures suggested as OSCE-style training topics. This is not an official exam blueprint or 1,108 separate competencies.
 - Priority points have transparent components: Council expectation (up to 36, including a small editorial initial-resuscitation emphasis), non-uncertain recall recurrence (up to 24), recency (up to 8), no targeted case (up to 20), unchecked Council references (up to 8) and reviewed current-rubric performance (up to 12 for targeted practice or 6 for related context). Unknown performance earns zero weakness points; uncertain recalls never contribute recurrence/recency. Scores are scheduling heuristics, not calibrated probabilities or competence estimates.
 - A default six-item build batch proposes two recalled-topic gaps and one otherwise unrepresented Council gap per exam format (where available). The OSCE Council slot favors a graduate-level procedure with no associated recall to help diversify proposed simulated skills. No uncertain-only recall topic is eligible for the recalled-topic slots. The exact-topic bonus in the existing adaptive practice queue is bounded and does not replace due reviews or learner performance. The batch itself is not a playable case bank.
@@ -128,11 +128,13 @@ The pilot remains frozen at 40 MEQ and 33 OSCE cases. See [RELIABILITY-QA.md](RE
 
 Following the independent re-check, concept-local Thai/English polarity and review-state handling were refined. The nine quoted failures are covered by actual tick-state regression tests, with a separate rendered-debrief/reload test. The bank and stable branch remain unchanged; see [the reliability QA report](RELIABILITY-QA.md#phase-105b--external-re-check-of-the-marker-28-december).
 
-## Phase 11 — new OSCE room and station review
+## Phase 11 — one look for the whole app
 
-- The OSCE room (`renderOSCEExam`, `patchRoom`) and the station review (`stationReview`) now live in `osce-view.js` and `osce.css`. Marks, timing and storage are unchanged. MEQ and older OSCE records keep the previous look.
+- Four tabs: Today, Cases, Notes, My pack. `app-view.js` draws them, plus settings and guided practice. `meq-view.js` draws the door before each exam unit, the MEQ paper and the MEQ review. `osce-view.js` draws the OSCE room and its review. Marks, timing and storage stay in `app.js`, `sim.js` and `strict-rubric.js`.
+- `style.css` holds the shared look, `osce.css` the room and the review page. All colours are variables at the top of `style.css`; the `.w-` classes give each ward its colour. `sim.css` is gone.
+- My pack shows every case as a pill. A case counts as done after a saved review with at least one answer, or when all its guided questions are rated. Pills finished in guided practice wait in `state.toPop` until tapped. `state.lastBackup` is the time of the last export. Older saves and backups without these fields still load.
+- XP is still saved, but no longer shown.
+- Case lists show the patient's story, not the diagnosis. Notes stay hidden until the case is tried, with a button to show all.
 - `osce-phrases.js` holds one Thai question for each key history step, shown only after a station ends. A test checks that the patient engine credits each one for its own step.
 - Chakra Petch (titles) and K2D (text) are bundled in `fonts/` (SIL Open Font License, see the `OFL-*.txt` files) and cached for offline use.
-- All colours of the two screens are variables on one line at the top of `osce.css`.
-- Saving a station pops its pill and shows how many OSCE stations have no saved review yet.
 - Checked in Chromium at 320, 390, 900 and 1280 px. Physical iPhone Safari remains untested.

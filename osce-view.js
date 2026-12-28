@@ -101,29 +101,37 @@ function reviewStatusText(r,m){
  const open=m.list.filter(x=>x.evidence&&!r.checked?.[strictKey(x)]).length;
  return r.reviewed?"Saved":open?open+(open===1?" step needs":" steps need")+" your check":"Not saved yet";
 }
-// Saving a station pops its pill. "Left" counts OSCE cases with no saved review yet.
+// Saving a review pops the case's pill. A case with nothing said or written stays in the pack.
 let unsavedReview="";
-const stationsLeft=()=>{const done=new Set(state.simHistory.filter(x=>x.kind==="OSCE"&&x.reviewed).map(x=>x.id));return OSCE.filter(c=>!done.has(c.id)).length;};
+const unitWord=(k,n=1)=>(k==="OSCE"?"station":"case")+(n===1?"":"s");
+const packLeft=kind=>BANK.filter(c=>c.kind===kind&&!caseDone(c)).length;
 function popStrip(r){
  if(!r.reviewed){unsavedReview=r.uid;return "";}
- const now=unsavedReview===r.uid,left=stationsLeft();unsavedReview="";
- return '<div class="pop'+(now?" pop-now":"")+'"><span class="pack-cell" aria-hidden="true"><span class="capsule"></span></span><p><strong>Popped.</strong> '+(left?left+' OSCE '+(left===1?"station":"stations")+' left in your pack.':'Your OSCE pack is empty.')+'</p></div>';
+ const now=unsavedReview===r.uid,left=packLeft(r.kind);unsavedReview="";
+ if(!attempted(r))return '<div class="pop"><p>Saved. There was no answer to mark, so this pill stays in your pack.</p></div>';
+ return '<div class="pop'+(now?" pop-now":"")+'"><span class="pack-cell" aria-hidden="true"><span class="capsule"></span></span><p><strong>Popped.</strong> '+(left?left+' '+r.kind+' '+unitWord(r.kind,left)+' left in your pack.':'Your '+r.kind+' pack is empty.')+'</p></div>';
 }
-function reviewFooter(r,m){
- const session=tab==="sim"&&sim()?.phase==="review",units=session?sim().completed:[],next=session?units.find(id=>id!==r.uid&&!simRecord(id)?.reviewed):"";
- const again=units.length>1?"":'<button class="room-secondary" data-sim-action="'+(r.guided?"guided":"start")+'" data-kind="OSCE" data-id="'+r.id+'" data-n="1">Try again</button>';
- return popStrip(r)+again+(!r.reviewed?'<button class="room-primary" data-sim-action="score" data-uid="'+r.uid+'">Save and pop it</button>':
-  next?'<button class="room-primary" data-sim-action="pick-review" data-uid="'+next+'">Review next station</button>':
+const inSession=()=>tab==="sim"&&sim()?.phase==="review";
+function reviewFooter(r){
+ const session=inSession(),units=session?sim().completed:[],next=session?units.find(id=>id!==r.uid&&!simRecord(id)?.reviewed):"";
+ const again=units.length>1?"":'<button class="room-secondary" data-sim-action="'+(r.guided?"guided":"start")+'" data-kind="'+r.kind+'" data-id="'+r.id+'" data-n="1">Try again</button>';
+ return popStrip(r)+again+(!r.reviewed?'<button class="room-primary" data-sim-action="score" data-uid="'+r.uid+'">'+(attempted(r)?'Save and pop it':'Save')+'</button>':
+  next?'<button class="room-primary" data-sim-action="pick-review" data-uid="'+next+'">Review next '+unitWord(r.kind)+'</button>':
   '<button class="room-primary" data-sim-action="'+(session?"done":"history-back")+'">Done</button>');
 }
+function reviewHeader(r,earned,total,status){
+ const c=BYID[r.id],session=inSession(),units=session?sim().completed:[],allDone=units.every(id=>simRecord(id)?.reviewed),word=r.kind==="OSCE"?"Station":"Case";
+ return '<header class="review-head"><button class="room-link" data-sim-action="'+(session?(allDone?"done":"leave"):"history-back")+'">Back</button>'+
+  (units.length>1?'<div class="review-units" role="group" aria-label="'+word+'s">'+units.map((id,i)=>'<button data-sim-action="pick-review" data-uid="'+id+'" aria-pressed="'+(id===r.uid)+'"><span class="sr-only">'+word+' </span>'+(i+1)+(simRecord(id)?.reviewed?'<span class="sr-only">, saved</span><span aria-hidden="true"> ✓</span>':'')+'</button>').join("")+'</div>':'')+
+  '<div class="review-title"><h1>'+esc(c.title)+'</h1><p id="strictMarks">'+marksText(earned,total)+'</p></div><div class="review-bar" aria-hidden="true"><div id="reviewBar" style="width:'+(100*earned/total)+'%"></div></div><p class="review-status" id="reviewStatus" role="status">'+status+'</p>'+storageStatus()+'</header>';
+}
+const marksText=(earned,total)=>'<strong>'+fmtMark(Math.round(earned*10)/10)+'</strong> of '+fmtMark(total)+' marks';
 function stationReview(r){
  const c=BYID[r.id];StrictRubric.init(r);
- const m=StrictRubric.measure(r),on=x=>!!r.checked?.[strictKey(x)],session=tab==="sim"&&sim()?.phase==="review",units=session?sim().completed:[];
+ const m=StrictRubric.measure(r),on=x=>!!r.checked?.[strictKey(x)];
  const toCheck=m.list.filter(x=>!on(x)&&x.evidence),missed=m.list.filter(x=>!on(x)&&!x.evidence),key=missed.filter(x=>x.critical),other=missed.filter(x=>!x.critical),won=m.list.filter(on),pilot=PilotOSCE[c.id];
- const wide=!!window.matchMedia?.("(min-width:1000px)").matches,allDone=units.every(id=>simRecord(id)?.reviewed);
- return '<div class="room review" id="room"><header class="review-head"><button class="room-link" data-sim-action="'+(session?(allDone?"done":"leave"):"history-back")+'">Back to exams</button>'+
-  (units.length>1?'<div class="review-units" role="group" aria-label="Stations">'+units.map((id,i)=>'<button data-sim-action="pick-review" data-uid="'+id+'" aria-pressed="'+(id===r.uid)+'"><span class="sr-only">Station </span>'+(i+1)+(simRecord(id)?.reviewed?'<span class="sr-only">, saved</span><span aria-hidden="true"> ✓</span>':'')+'</button>').join("")+'</div>':'')+
-  '<div class="review-title"><h1>'+esc(c.title)+'</h1><p id="strictMarks"><strong>'+fmtMark(m.earned)+'</strong> of '+m.total+' marks</p></div><div class="review-bar" aria-hidden="true"><div id="reviewBar" style="width:'+(100*m.earned/m.total)+'%"></div></div><p class="review-status" id="reviewStatus" role="status">'+reviewStatusText(r,m)+'</p>'+storageStatus()+'</header>'+
+ const wide=!!window.matchMedia?.("(min-width:1000px)").matches;
+ return '<div class="room review" id="room">'+reviewHeader(r,m.earned,m.total,reviewStatusText(r,m))+
   '<main class="review-body"><div class="review-marks">'+
   (key.length?'<section class="on-line"><h2>'+Math.min(5,key.length)+' to fix first</h2><p class="review-help">Key steps you missed.'+(hasCandidate(r)?" Tap a circle if you did do it.":"")+'</p>'+markList(r,c,key.slice(0,5),true)+(key.length>5?fold(r,"key","More key steps missed",key.length-5,markList(r,c,key.slice(5),true)):'')+'</section>':'')+
   (toCheck.length?'<section class="on-line"><h2>Check these: '+toCheck.length+' may be yours</h2><p class="review-help">The app found words that could earn these marks. Tick the ones you really did.</p>'+markList(r,c,toCheck,true)+'</section>':'')+
@@ -133,18 +141,18 @@ function stationReview(r){
   fold(r,"skill","Performance by clinical skill","",'<ul class="skills" id="reviewDomains">'+reviewDomains(r)+'</ul>')+'</section>'+
   '<p class="review-help">Practice marks, not an official NL3 checklist. What the patient told you without being asked earns no marks.'+(r.markingPolicy!==4?' This station was marked under an earlier policy: check the safety steps again before you save.':'')+'</p></div>'+
   '<div class="review-talk">'+fold(r,"talk","What you said, and what it earned","",'<ol id="reviewTalk">'+reviewTalk(r,m.list)+'</ol>',wide)+'</div></main>'+
-  '<footer class="review-foot" id="reviewFoot">'+reviewFooter(r,m)+'</footer></div>';
+  '<footer class="review-foot" id="reviewFoot">'+reviewFooter(r)+'</footer></div>';
 }
 function updateStationReview(r){
  const foot=document.getElementById("reviewFoot");if(!foot)return;
  const m=StrictRubric.measure(r);
- document.getElementById("strictMarks").innerHTML='<strong>'+fmtMark(m.earned)+'</strong> of '+m.total+' marks';
+ document.getElementById("strictMarks").innerHTML=marksText(m.earned,m.total);
  document.getElementById("reviewStatus").textContent=reviewStatusText(r,m);
  document.getElementById("reviewBar").style.width=(100*m.earned/m.total)+"%";
  document.getElementById("reviewDomains").innerHTML=reviewDomains(r);
  document.getElementById("reviewTalk").innerHTML=reviewTalk(r,m.list);
  document.querySelectorAll("[data-markkey]").forEach(el=>{el.innerHTML=markPoints(!!r.checked?.[el.dataset.markkey],Number(el.dataset.weight));});
- foot.innerHTML=reviewFooter(r,m);
+ foot.innerHTML=reviewFooter(r);
 }
 document.addEventListener("toggle",e=>{const key=e.target?.dataset?.fold;if(key)reviewOpen[e.target.open?"add":"delete"](key);},true);
 // Fit the room to the part of the screen that the on-screen keyboard leaves free.

@@ -28,7 +28,7 @@ for(const [id,kind] of ids){
   if(kind==="MEQ"){
    const pages=run("MEQ_EXAM."+id+".length");
    for(let p=0;p<pages;p++){
-    assert.equal(run("sim().page"),p);assert.doesNotMatch(h.root.innerHTML,/Exam-ready model answer|Debrief &amp; model answers|Performance by clinical skill/);
+    assert.equal(run("sim().page"),p);assert.doesNotMatch(h.root.innerHTML,/Exam-ready model answer|Performance by clinical skill/);
     const count=run("MEQ_EXAM."+id+"["+p+"].questions.length");
     for(let q=0;q<count;q++)run("saveAnswer("+q+","+JSON.stringify("คำตอบ "+p+"-"+q)+")");
     h.click("seal");run('saveAnswer(0,"late attempt")');
@@ -52,7 +52,7 @@ for(const [id,kind] of ids){
   let h2=harness(h.storage);
   assert.equal(h2.run("storageReadBlocked"),false);
   assert.equal(h2.run("state.simHistory[0].id"),id);assert.equal(h2.run("state.simHistory[0].reviewed"),true);
-  h2.click("resume");assert.match(h2.root.innerHTML,h2.run("sim().kind")==="OSCE"?/class="room review"/:/Debrief & model answers/);
+  h2.click("resume");assert.match(h2.root.innerHTML,/class="room review"/);
  });
 }
 function mixedMock(kind,nCases){
@@ -71,7 +71,7 @@ function mixedMock(kind,nCases){
    assert.equal(run("sim().phase"),"between");assert.doesNotMatch(h.root.innerHTML,/Model answers|Performance by clinical skill/);
    const done=run("sim().completed.at(-1)");
    h.click("leave");
-   assert.equal(run("visibleExamHistory().length"),0);assert.match(h.root.innerHTML,/Feedback for this mock remains locked/);
+   assert.equal(run("visibleExamHistory().length"),0);assert.match(h.root.innerHTML,/Marks for this mock stay hidden/);
    h.click("review-record",{uid:done});assert.equal(run("tab"),"exam");
    run("scoreRecord("+JSON.stringify(done)+")");assert.equal(run("simRecord("+JSON.stringify(done)+").reviewed"),false);
    h.click("resume");assert.equal(run("sim().phase"),"between");
@@ -162,7 +162,7 @@ check("Stale tab refuses to overwrite newer progress",()=>{
 });
 check("Guided draft is resumable and cannot be silently replaced",()=>{
  const h=harness();h.run('begin(BYID.m01);session.answer="my draft";save();switchTab("today")');
- assert.match(h.root.innerHTML,/Resume guided practice/);
+ assert.match(h.root.innerHTML,/Guided practice paused/);
  h.confirm(false);h.run('begin(BYID.m02);begin(BYID.m01)');assert.equal(h.run("session.answer"),"my draft");
 });
 check("Blank timed units save history but no XP, steps or revision entries",()=>{

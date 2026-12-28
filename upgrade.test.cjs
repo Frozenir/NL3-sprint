@@ -7,7 +7,7 @@ const scripts=[...fs.readFileSync("index.html","utf8").matchAll(/<script src="([
 for(const f of scripts)vm.runInContext(fs.readFileSync(f,"utf8"),context,{filename:f});
 let n=0;
 function check(name,fn){fn();console.log("PASS "+name);n++}
-check("Old bank retained and new cases/station available",()=>{assert.equal(run("MEQ.length"),40);assert.equal(run("OSCE.length"),33);assert.match(html.innerHTML,/One question at a time/);});
+check("Old bank retained and new cases/station available",()=>{assert.equal(run("MEQ.length"),40);assert.equal(run("OSCE.length"),33);assert.match(html.innerHTML,/Today's flow/);});
 for(const id of ["m23","m24","m25","m26","m27","m28","m29","m30","m31","m32","m33","m34","m35","m36","m37","m38","m39","m40"]){
  check(id+" eight-stage case and 100 marks",()=>{
    assert.equal(run(`MEQ_EXAM.${id}.length`),8);
@@ -17,7 +17,7 @@ for(const id of ["m23","m24","m25","m26","m27","m28","m29","m30","m31","m32","m3
  });
  check(id+" timed flow, results hidden then shown, model withheld",()=>{
    run(`startSim("MEQ",1,"${id}"); launchUnit()`);
-   assert.match(html.innerHTML,/1 \/ 8/);assert.doesNotMatch(html.innerHTML,/Investigation report · synthetic data|Exam-ready model answer/);
+   assert.match(html.innerHTML,/aria-label="Page 1 of 8"/);assert.doesNotMatch(html.innerHTML,/Investigation report · synthetic data|Exam-ready model answer/);
    run('saveAnswer(0,"test answer"); sim().sealed=true; saveAnswer(0,"late edit");');
    assert.equal(run('sim().answers["0-0"]'),"test answer");
    run('for(let i=0;i<4;i++)turnPage()');
@@ -33,7 +33,7 @@ for(const id of ["m23","m24","m25","m26","m27","m28","m29","m30","m31","m32","m3
    assert.equal(run(`state.results["${id}:0"].score`),0);
    assert.ok(run('StudyUpgrade.mistakes(state.simHistory).length')>0);
    run('state.simSession=null;tab="today";render()');
-   assert.match(html.innerHTML,/Missed marking criteria/);
+   assert.match(html.innerHTML,/data-action="mistake"/);
  });
 }
 check("New dehydration examination findings are retrievable and scoped",()=>{
@@ -60,7 +60,7 @@ check("Existing saved keys remain accessible",()=>{
 });
 check("Library and progress views render",()=>{
  run('tab="library";render()');assert.match(html.innerHTML,/Detailed exam reference/);
- run('tab="progress";render()');assert.match(html.innerHTML,/Missed marking criteria/);
+ run('tab="progress";render()');assert.match(html.innerHTML,/Steps you missed/);
 });
 check("Historical slot totals and uniqueness",()=>{
  assert.equal(run("HistoryModel.records.length"),426);
@@ -87,7 +87,7 @@ check("New examination and investigation results are retrievable",()=>{
 check("All history views render and self-check persists",()=>{
  for(const view of ["heatmap","archive","official","gaps"]){
    run('historyView='+JSON.stringify(view)+'; historyKind="MEQ"; historyFamily="All"; historySearch=""; historyTopic=""; historyPage=0');
-   assert.match(run("historyPageView()"), /Exam intelligence/);
+   assert.match(run("historyPageView()"), /Past exam topics/);
  }
  run('state.officialChecked??={};state.officialChecked[HistoryModel.official[0].id]=true;save()');
  assert.ok(Object.values(JSON.parse(stored["nl3-sprint-v1"]).officialChecked).some(Boolean));
@@ -487,5 +487,19 @@ check("Every suggested Thai question names a real key step and is credited by th
 check("OSCE screen files and fonts are retained offline",()=>{
  const sw=fs.readFileSync("sw.js","utf8"),css=fs.readFileSync("osce.css","utf8");
  for(const f of ["osce-view.js","osce-phrases.js","osce.css",...[...css.matchAll(/url\(["']?([^"')]+)/g)].map(m=>m[1])]){assert.ok(fs.existsSync(f),f);assert.ok(sw.includes('"./'+f+'"'),f);}
+});
+check("My pack, wards and notes follow what has been tried",()=>{
+ const before=run('JSON.stringify([state,session,tab])');
+ run('state={...fresh(),simHistory:[],simSession:null};session=null;tab="library";render()');
+ assert.match(html.innerHTML,/73 notes are hidden/);assert.ok(!html.innerHTML.includes(run('BYID.m02.title')));
+ run('examKind="MEQ";caseWard="med";tab="exam";render()');assert.ok(!html.innerHTML.includes(run('esc(BYID.m02.title)')));
+ assert.equal(run('WARDS.reduce((n,w)=>n+BANK.filter(c=>wardOf(c)===w.id).length,0)'),73);
+ run('caseWard="";begin(BYID.m02);completeRating("confident");completeRating("confident")');assert.equal(run('state.toPop.length'),0);
+ run('completeRating("confident")');assert.equal(run('state.toPop.join()'),"m02");assert.match(html.innerHTML,/Tap the pill to pop it/);
+ run('tab="progress";render()');assert.match(html.innerHTML,/73 left in your pack/);
+ run('popPill("m02");popping="";render()');assert.match(html.innerHTML,/72 left in your pack/);
+ run('tab="library";render()');assert.match(html.innerHTML,/72 notes are hidden/);assert.ok(html.innerHTML.includes(run('esc(BYID.m02.title)')));
+ assert.equal(run('validateBackup({...JSON.parse(JSON.stringify(state)),toPop:["nope","m02","m02"],lastBackup:"x"}).toPop.join()'),"m02");
+ context.__b=before;run('[state,session,tab]=JSON.parse(__b);render()');
 });
 console.log(n+" upgrade checks passed");
