@@ -1,12 +1,61 @@
 const BANK=[...MEQ,...OSCE], BYID=Object.fromEntries(BANK.map(c=>[c.id,c]));
 const STORAGE="nl3-sprint-v1";
 const fresh=()=>({results:{},daily:{},xp:0,bookmarks:[],meqDate:"2027-01-17",osceDate:"2027-01-10",datesEstimated:true,session:null});
-let state;try{state={...fresh(),...(JSON.parse(localStorage.getItem(STORAGE)||"null")||{})}}catch(e){state=fresh()}
+let state,storageWarning="",storageReadBlocked=false;
+const dict=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+try{
+ const raw=localStorage.getItem(STORAGE),data=raw?JSON.parse(raw):null;
+ state=data===null?fresh():validateBackup(data);
+}catch(e){state=fresh();storageReadBlocked=true;storageWarning="Saved progress could not be read. Existing browser data was not overwritten. Export this session before closing or restore a valid backup.";}
 // Update the original estimate without overwriting user-confirmed dates or progress.
 if(state.datesEstimated && state.meqDate==="2027-01-03") state.meqDate="2027-01-17";
 let tab="today",practiceKind="MEQ",filterSystem="All",filterPriority="All",searchTerm="",librarySearch="",libraryKind="All",session=state.session&&BYID[state.session.id]?state.session:null,fin=null,toastTimer,tickTimer;
 const root=document.getElementById("app"), $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const save=()=>{state.session=session;try{localStorage.setItem(STORAGE,JSON.stringify(state))}catch(e){}};
+const save=()=>{state.session=session;
+ if(!storageReadBlocked){try{localStorage.setItem(STORAGE,JSON.stringify(state));storageWarning="";}catch(e){storageWarning="Browser storage is unavailable or full. Your changes are only in this tab. Export progress before closing.";}}
+ const el=document.getElementById("storageStatus");if(el){el.textContent=storageWarning;el.hidden=!storageWarning;}
+ return !storageWarning;
+};
+// Validate imported/local backups before applying any changes. Older backups may omit simulator fields.
+function validateBackup(data){
+ const fail=()=>{throw Error("Invalid or incompatible progress backup")};
+ const finite=n=>typeof n==="number"&&Number.isFinite(n);
+ const nonneg=n=>finite(n)&&n>=0;
+ const date=d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+"T00:00:00+07:00"));
+ const caseIndex=(id,i)=>!!BYID[id]&&Number.isInteger(i)&&i>=0&&i<(BYID[id].kind==="OSCE"?1:BYID[id].qs.length);
+ const uid=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
+ const texts=x=>dict(x)&&Object.values(x).every(v=>typeof v==="string");
+ const transcript=x=>Array.isArray(x)&&x.every(m=>dict(m)&&["candidate","patient","examiner"].includes(m.role)&&typeof m.text==="string"&&(!m.facts||(Array.isArray(m.facts)&&m.facts.every(f=>typeof f==="string"))));
+ const checks=x=>dict(x)&&Object.values(x).every(v=>typeof v==="boolean");
+ if(!dict(data)||!dict(data.results)||!dict(data.daily)||!nonneg(data.xp))fail();
+ const d={...fresh(),simHistory:[],simSession:null,...data};
+ if(!date(d.meqDate)||!date(d.osceDate)||!Array.isArray(d.bookmarks)||typeof d.datesEstimated!=="boolean")fail();
+ for(const [key,r] of Object.entries(d.results)){
+   if(!dict(r)||!caseIndex(r.id,r.index)||key!==r.id+":"+r.index||!nonneg(r.score)||r.score>1||!nonneg(r.at)||!nonneg(r.due)||!nonneg(r.points)||!nonneg(r.total)||r.points>r.total||!["again","building","confident"].includes(r.rating))fail();
+ }
+ for(const [key,v] of Object.entries(d.daily))if(!date(key)||!dict(v)||!["meq","osce","xp"].every(k=>nonneg(v[k])))fail();
+ if(d.officialChecked!==undefined&&!checks(d.officialChecked))fail();
+ if(d.session!==null){
+   const r=d.session;if(!dict(r)||!caseIndex(r.id,r.index)||!["full","quick"].includes(r.mode)||typeof r.answer!=="string"||!Array.isArray(r.checked)||!r.checked.every(i=>Number.isInteger(i)&&i>=0))fail();
+ }
+ if(!Array.isArray(d.simHistory))fail();
+ const byUid=new Map();
+ for(const r of d.simHistory){
+   if(!dict(r)||!uid(r.uid)||byUid.has(r.uid)||!BYID[r.id]||BYID[r.id].kind!==r.kind||!nonneg(r.at)||!texts(r.answers||{})||!transcript(r.transcript||[])||!checks(r.checked||{})||typeof r.reviewed!=="boolean"||!(r.score===null||r.score===undefined||(nonneg(r.score)&&r.score<=100)))fail();
+   byUid.set(r.uid,r);
+ }
+ if(d.simSession!==null){
+   const s=d.simSession;
+   if(!dict(s)||!uid(s.uid)||!["MEQ","OSCE"].includes(s.kind)||!["ready","running","between","review"].includes(s.phase)||!Array.isArray(s.queue)||!s.queue.length||new Set(s.queue).size!==s.queue.length||!s.queue.every(id=>BYID[id]?.kind===s.kind)||!Number.isInteger(s.unit)||s.unit<0||s.unit>=s.queue.length||!Array.isArray(s.completed)||new Set(s.completed).size!==s.completed.length||s.completed.some((id,i)=>byUid.get(id)?.id!==s.queue[i])||!texts(s.answers||{})||!transcript(s.transcript||[])||!nonneg(s.deadline))fail();
+   if(s.completed.length!==(s.phase==="review"?s.queue.length:s.unit))fail();
+   if(s.phase==="running"&&(!nonneg(s.startedAt)||(!s.guided&&s.deadline<=0)))fail();
+   if(s.kind==="MEQ"&&(!Number.isInteger(s.page)||s.page<0||s.page>=MEQ_EXAM[s.queue[s.unit]].length))fail();
+   if(s.patientContext!==undefined&&!dict(s.patientContext))fail();
+ }
+ return d;
+}
+function storageStatus(){return '<div id="storageStatus" class="warning storage-warning" '+(storageWarning?'':'hidden')+'>'+esc(storageWarning)+'</div>';}
+
 const datekey=(d=new Date())=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
 const dateAdd=(d,n)=>{let x=new Date(d+"T12:00:00+07:00");x.setDate(x.getDate()+n);return datekey(x)};
 const today=()=>datekey(), todayStat=()=>state.daily[today()]||{meq:0,osce:0,xp:0}, daysTo=(d)=>Math.ceil((Date.parse(d+"T00:00:00+07:00")-Date.parse(today()+"T00:00:00+07:00"))/86400000);
@@ -28,7 +77,7 @@ function recommend(){const m=daysTo(state.meqDate),o=daysTo(state.osceDate);if(m
 const NAV=[["today","⌂","Today"],["exam","◷","Exam"],["practice","▤","Practice"],["library","▧","Learn"],["progress","◔","Progress"]];
 const nav=(mobile=false)=>NAV.map(([id,g,label])=>'<button data-action="nav" data-tab="'+id+'" class="'+(mobile?'':'navbtn ')+(tab===id?'active':'')+'"><span class="glyph">'+g+'</span><span class="navlabel">'+label+'</span></button>').join("");
 const brand='<div class="brand"><div class="brandmark">N</div><div class="brandname">NL3 Sprint<small>Exam companion</small></div></div>';
-function wrap(content){return '<div class="shell"><aside class="side">'+brand+'<nav class="nav">'+nav()+'</nav><div class="sidefoot"><strong>Level '+level()+'</strong><div class="bar"><i style="width:'+xpIn()+'%"></i></div>'+state.xp+' XP · keep moving</div></aside><header class="mobiletop">'+brand+'<span class="pill">✦ '+state.xp+' XP</span></header><main class="main">'+content+'</main><nav class="bottomnav">'+nav(true)+'</nav></div>'}
+function wrap(content){return '<div class="shell"><aside class="side">'+brand+'<nav class="nav">'+nav()+'</nav><div class="sidefoot"><strong>Level '+level()+'</strong><div class="bar"><i style="width:'+xpIn()+'%"></i></div>'+state.xp+' XP · keep moving</div></aside><header class="mobiletop">'+brand+'<span class="pill">✦ '+state.xp+' XP</span></header><main class="main">'+storageStatus()+content+'</main><nav class="bottomnav">'+nav(true)+'</nav></div>'}
 const header=(title,sub,extra="")=>'<div class="topline"><div><div class="eyebrow">'+esc(sub)+'</div><h1>'+esc(title)+'</h1></div>'+extra+'</div>';
 const bar=(n,total)=>'<div class="bar"><i style="width:'+Math.min(100,total?n/total*100:0)+'%"></i></div>';
 function countdown(name,date){let n=daysTo(date);let day=n>0?"days left":n===0?"exam day":"days since";return '<div class="countbox"><div><div class="name">'+name+'</div><div class="sub">'+day+' · '+(state.datesEstimated?'est. ':'')+date.slice(5).split("-").reverse().join("/")+'</div></div><div class="num">'+Math.abs(n)+'</div></div>'}
@@ -38,9 +87,9 @@ function mistakePanel(limit){
  return '<div class="section"><div class="sectionhead"><h2>Missed marking criteria</h2><span class="pill">'+items.length+'</span></div><div class="card">'+items.slice(0,limit).map(x=>'<div class="s-row"><div><strong>'+esc(x.label)+'</strong><p class="tiny muted">'+esc(BYID[x.id].title)+' · '+esc(x.domain)+(x.critical?' · Safety':'')+'</p></div><button class="secondary" data-action="mistake" data-id="'+x.id+'" data-index="'+x.index+'">Practise</button></div>').join('')+'</div></div>';
 }
 function home(){
- let d=todayStat(), r=dueItems().length, kind=recommend(), resume=state.simSession&&["ready","running","between"].includes(state.simSession.phase), target=kind==="MEQ"?7:2, qty=kind==="MEQ"?d.meq:d.osce;
+ let d=todayStat(), r=dueItems().length, kind=recommend(), resume=state.simSession&&["ready","running","between"].includes(state.simSession.phase), debrief=state.simSession?.phase==="review"&&state.simSession.completed.some(id=>!state.simHistory?.find(r=>r.uid===id)?.reviewed), target=kind==="MEQ"?7:2, qty=kind==="MEQ"?d.meq:d.osce;
  return header("One question at a time.","Your exam sprint",'<span class="pill outline">✧ '+streak()+' day streak</span>')+
- '<div class="hero"><div><div class="eyebrow">'+(resume?'Exam in progress':'Your next move')+'</div><h2>'+(resume?"Resume your exam.":kind==="MEQ"?"MEQ first. Think in pages.":"OSCE first. Enter the station.")+'</h2><p>'+(resume?'Your exam clock continues. Return to the room.':kind==="MEQ"?"A full timed case, progressive clinical information and no backtracking.":"A timed standardized-patient encounter. Ask, examine, report and counsel before feedback.")+'</p><div class="hero-actions"><button class="primary" data-sim-action="'+(resume?'resume':'start')+'" data-kind="'+kind+'" data-n="1">'+(resume?'Resume exam':kind==='MEQ'?'Start unseen MEQ case · 22–27 min':'Start unseen OSCE station · 10 min')+'</button><button class="secondary" data-action="quick" data-kind="'+kind+'">Low-energy guided practice</button></div></div><div class="countgroup">'+(kind==="MEQ"?countdown("MEQ",state.meqDate)+countdown("OSCE",state.osceDate):countdown("OSCE",state.osceDate)+countdown("MEQ",state.meqDate))+'</div></div>'+
+ '<div class="hero"><div><div class="eyebrow">'+(resume?'Exam in progress':debrief?'Exam completed':'Your next move')+'</div><h2>'+(resume?"Resume your exam.":debrief?"Review your completed exam.":kind==="MEQ"?"MEQ first. Think in pages.":"OSCE first. Enter the station.")+'</h2><p>'+(resume?'Your exam clock continues. Return to the room.':debrief?'Your completed cases are saved. Review the marking criteria.':kind==="MEQ"?"A full timed case, progressive clinical information and no backtracking.":"A timed standardized-patient encounter. Ask, examine, report and counsel before feedback.")+'</p><div class="hero-actions"><button class="primary" data-sim-action="'+(resume||debrief?'resume':'start')+'" data-kind="'+kind+'" data-n="1">'+(resume?'Resume exam':debrief?'Resume debrief':kind==='MEQ'?'Start unseen MEQ case · 22–27 min':'Start unseen OSCE station · 10 min')+'</button><button class="secondary" data-action="quick" data-kind="'+kind+'">Low-energy guided practice</button></div></div><div class="countgroup">'+(kind==="MEQ"?countdown("MEQ",state.meqDate)+countdown("OSCE",state.osceDate):countdown("OSCE",state.osceDate)+countdown("MEQ",state.meqDate))+'</div></div>'+
  '<div class="section"><div class="sectionhead"><h2>Today’s quests</h2><span class="muted small">'+Math.min(qty,target)+'/'+target+' steps</span></div><div class="card">'+
  '<div class="quest"><div class="questicon">✦</div><div class="desc"><h4>'+kind+' mini-sprint</h4><p>'+qty+' of '+target+' practice steps today</p>'+bar(qty,target)+'</div>'+(qty>=target?'<span class="check">✓</span>':'<button class="secondary" data-sim-action="start" data-kind="'+kind+'" data-n="1">Start</button>')+'</div>'+
  '<div class="quest"><div class="questicon" style="background:var(--lav)">◎</div><div class="desc"><h4>'+ (kind==="MEQ"?"Keep OSCE warm":"Keep MEQ warm") +'</h4><p>'+ (kind==="MEQ"?'One timed station · 10 min':d.meq+' of 7 MEQ steps · one 22–27-min case') +'</p></div><button class="secondary" data-sim-action="start" data-n="1" data-kind="'+(kind==="MEQ"?"OSCE":"MEQ")+'">Practise</button></div>'+
@@ -127,7 +176,12 @@ document.addEventListener("input",e=>{if(e.target.id==="answerbox"&&session){ses
 document.addEventListener("change",async e=>{if(e.target.matches("[data-point]")&&session){let i=Number(e.target.dataset.point);session.checked=session.checked||[];session.checked=e.target.checked?[...new Set([...session.checked,i])]:session.checked.filter(v=>v!==i);$("#checkCount").textContent=session.checked.length+"/"+getQ().points.length;save()}
  if(e.target.id==="systemFilter"){filterSystem=e.target.value;updateBank()}
  if(e.target.id==="prioFilter"){filterPriority=e.target.value;updateBank()}
- if(e.target.id==="importFile"&&e.target.files.length){try{let data=JSON.parse(await e.target.files[0].text());if(!data.results||!data.daily||typeof data.xp!=="number")throw Error();state={...fresh(),...data};session=state.session&&BYID[state.session.id]?state.session:null;save();render();notify("Progress restored")}catch(e){notify("Invalid backup file")}}
+ if(e.target.id==="importFile"&&e.target.files.length){try{
+  const data=validateBackup(JSON.parse(await e.target.files[0].text()));
+  if(!confirm("Replace progress on this device with this backup? Export your current progress first if you want to keep it.")){e.target.value="";return;}
+  state=data;session=state.session;storageReadBlocked=false;resetSimulatorAfterImport();tab="today";fin=null;
+  const saved=save();render();tickExam();notify(saved?"Progress restored":"Backup loaded, but browser storage is unavailable");
+ }catch(e){notify("Invalid or incompatible backup — existing progress was not changed")}finally{e.target.value="";}}
 });
 render();
 

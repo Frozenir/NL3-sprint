@@ -3,6 +3,18 @@ state.simHistory=Array.isArray(state.simHistory)?state.simHistory:[];
 state.simSession=state.simSession&&Array.isArray(state.simSession.queue)?state.simSession:null;
 let examKind=state.simSession?.kind||recommend(), simPick="", simViewRecord="", simInterval=null, simBusy=false, activeRole="patient", chatDraft="";
 const simRecord=(id)=>state.simHistory.find(r=>r.uid===id);
+const activeExam=s=>!!s&&["ready","running","between"].includes(s.phase);
+const feedbackLocked=uid=>activeExam(state.simSession)&&state.simSession.completed.includes(uid);
+const visibleExamHistory=()=>state.simHistory.filter(r=>!feedbackLocked(r.uid));
+function restoreComposer(){
+ const s=state.simSession,manikin=!!ClinicalProfiles.cases[s?.queue?.[s.unit]]?.manikin;
+ const allowed=manikin?["exam","test","report"]:["patient","exam","test","report"];
+ activeRole=allowed.includes(s?.activeRole)?s.activeRole:manikin?"exam":"patient";
+ chatDraft=typeof s?.chatDraft==="string"?s.chatDraft:"";
+}
+restoreComposer();
+function resetSimulatorAfterImport(){simBusy=false;simViewRecord="";examKind=state.simSession?.kind||recommend();restoreComposer();}
+function persistComposer(){const s=state.simSession;if(s?.phase==="running"&&s.kind==="OSCE"){s.activeRole=activeRole;s.chatDraft=chatDraft;save();}}
 const sNow=()=>Date.now(), sim=()=>state.simSession;
 const eCase=(s=sim())=>s?BYID[s.queue[s.unit]]:null;
 const idsFor=k=>BANK.filter(c=>c.kind===k).map(c=>c.id);
@@ -29,9 +41,9 @@ function startSim(kind,n,id="",guided=false){
 }
 function launchUnit(){
  let s=sim(),c=eCase(s);if(!s||!c||!["ready","between"].includes(s.phase))return;
- simBusy=false;s.phase="running";s.page=0;s.answers={};s.sealed=false;s.transcript=[];s.patientContext={};s.hint="";s.report="";s.startedAt=sNow();s.alerted=false;s.finishedEarly=false;activeRole="patient";chatDraft="";
+ simBusy=false;s.phase="running";s.page=0;s.answers={};s.sealed=false;s.transcript=[];s.chatDraft="";s.activeRole="patient";s.patientContext={};s.hint="";s.report="";s.startedAt=sNow();s.alerted=false;s.finishedEarly=false;activeRole="patient";chatDraft="";
  if(s.kind==="MEQ"){s.deadline=sNow()+MEQ_EXAM[c.id][0].minutes*60000;}
- else{ s.deadline=sNow()+600000;const manikin=!!ClinicalProfiles.cases[c.id]?.manikin;activeRole=manikin?"exam":"patient";s.transcript=[{role:manikin?"examiner":"patient",text:actors[c.id].opening,at:sNow()}];}
+ else{ s.deadline=sNow()+600000;const manikin=!!ClinicalProfiles.cases[c.id]?.manikin;activeRole=manikin?"exam":"patient";s.activeRole=activeRole;s.chatDraft="";s.transcript=[{role:manikin?"examiner":"patient",text:actors[c.id].opening,at:sNow()}];}
  save();render();window.scrollTo(0,0);
 }
 function saveAnswer(i,value){let s=sim();if(!s||s.kind!=="MEQ"||s.phase!=="running"||s.sealed)return;if(remained(s)<=0){tickExam();return;}let key=s.page+"-"+i;s.answers[key]=value;save();}
@@ -69,8 +81,8 @@ function semanticCard(){
 SemanticLocal.subscribe(()=>{const st=SemanticLocal.state(),el=document.getElementById("semanticStatus"),btn=document.getElementById("semanticEnable");if(el)el.textContent=st.detail;if(btn){btn.disabled=["loading","ready"].includes(st.status);btn.textContent=({off:"Enable optional model",loading:"Preparing…",ready:"Model ready",error:"Retry model"}[st.status]);}if(st.status==="ready")warmSemanticStation();});
 let warmedStation="";
 function warmSemanticStation(){const s=sim(),c=eCase(s);if(!s||s.kind!=="OSCE"||!["ready","between"].includes(s.phase)||!c||!SemanticLocal.ready()||warmedStation===c.id)return;warmedStation=c.id;SemanticLocal.warm(c.id,ClinicalEngine.semanticExamples(ClinicalProfiles.cases[c.id]));}
-function postSimResponse(s,content,response,index){
- if(sim()!==s||s.phase!=="running")return;
+function postSimResponse(s,content,response,index,unit=s.unit,startedAt=s.startedAt){
+ if(sim()!==s||s.phase!=="running"||s.unit!==unit||s.startedAt!==startedAt)return;
  const candidate=s.transcript[index];if(!candidate||candidate.role!=="candidate")return;
  candidate.mode=response.mode;candidate.facts=response.facts||[];candidate.method=response.method||"direct";candidate.confidence=response.confidence;candidate.unavailable=!!response.unavailable;
  s.transcript.push({role:response.mode==="exam"||response.mode==="test"||response.examiner?"examiner":"patient",text:response.text,at:sNow(),unavailable:response.unavailable,matched:response.matched,method:response.method});
@@ -83,20 +95,21 @@ function sendSimText(){
  if(!s.guided&&remained(s)<=0){tickExam();return;}
  s.patientContext ||= {};const role=activeRole;
  let response=ClinicalEngine.resolve(c,content,role,s.patientContext);
- let index=s.transcript.length;
+ let index=s.transcript.length,unit=s.unit,startedAt=s.startedAt;
  s.transcript.push({role:"candidate",mode:response.mode,text:content,at:sNow(),facts:response.facts||[],method:response.method,confidence:response.confidence,unavailable:response.unavailable});
  if(role==="report")s.report+=(s.report?"\n":"")+content;
- chatDraft="";save();
+ chatDraft="";s.chatDraft="";s.activeRole=role;save();
  if(response.unavailable&&response.method!=="context"&&role==="patient"&&SemanticLocal.ready()){
-   simBusy=true;render();ClinicalEngine.resolveAsync(c,content,role,s.patientContext).then(r=>{if(sim()===s&&s.phase==="running")postSimResponse(s,content,r,index);else simBusy=false;}).catch(()=>postSimResponse(s,content,response,index));
- }else postSimResponse(s,content,response,index);
+   simBusy=true;render();ClinicalEngine.resolveAsync(c,content,role,s.patientContext).then(r=>{postSimResponse(s,content,r,index,unit,startedAt);}).catch(()=>postSimResponse(s,content,response,index,unit,startedAt));
+ }else postSimResponse(s,content,response,index,unit,startedAt);
 }
 function weakestStation(){
- const latest={};for(let r of state.simHistory)if(r.kind==="OSCE"&&r.reviewed&&Number.isFinite(r.score))latest[r.id]=r;return Object.values(latest).sort((a,b)=>a.score-b.score||a.at-b.at)[0]||null;
+ const latest={};for(let r of state.simHistory)if(r.kind==="OSCE"&&r.reviewed&&Number.isFinite(r.score)&&(!latest[r.id]||r.at>=latest[r.id].at))latest[r.id]=r;return Object.values(latest).sort((a,b)=>a.score-b.score||a.at-b.at)[0]||null;
 }
 function renderExamLobby(){
- let s=sim(),active=s&&["ready","between","running"].includes(s.phase),stats=examStats(),arr=examKind==="MEQ"?MEQ:OSCE;
+ let s=sim(),active=activeExam(s),pendingReview=s?.phase==="review"&&s.completed.some(id=>!simRecord(id)?.reviewed),stats=examStats(),arr=examKind==="MEQ"?MEQ:OSCE,history=visibleExamHistory();
  return header("Exam centre","Real-format simulation",'<span class="pill outline">Timed</span>')+
+ (pendingReview?'<div class="sim-resume"><div><strong>Exam completed</strong><p>Resume the debrief and save your reviewed scores.</p></div><button class="primary" data-sim-action="resume">Resume debrief</button></div>':"")+
  (active?'<div class="sim-resume"><div><strong>Exam in progress</strong><p>'+esc(s.kind)+' · '+(s.unit+1)+' / '+s.queue.length+' '+(s.kind==="MEQ"?"cases":"stations")+'</p></div><button class="primary" data-sim-action="resume">Resume exam</button></div>':'')+
  '<div class="segment"><button class="'+(examKind==="OSCE"?"active":"")+'" data-sim-action="kind" data-kind="OSCE">OSCE</button><button class="'+(examKind==="MEQ"?"active":"")+'" data-sim-action="kind" data-kind="MEQ">MEQ</button></div>'+
  '<div class="exam-hero '+(examKind==="OSCE"?"osce":"meq")+'"><div><div class="eyebrow">'+(examKind==="OSCE"?"STANDARDIZED PATIENT":"MODIFIED ESSAY QUESTIONS")+'</div><h2>'+(examKind==="OSCE"?"Walk into the station.":"Turn the page only on time.")+'</h2><p>'+(examKind==="OSCE"?"Ask the simulated patient questions in Thai or English, request examinations and investigations, then report or counsel. The marking checklist stays hidden.":"Work through a clinical case in sequential timed pages. New information is revealed progressively. Your previous answers lock when the page turns. No explanations until the case ends.")+'</p><div class="sim-meta"><span>'+ (examKind==="OSCE"?"10 min / station":"22–27 min / case")+'</span><span>'+(examKind==="OSCE"?"1-min warning":"5–8 pages")+'</span><span>Blind feedback</span></div><button class="primary" data-sim-action="start" data-kind="'+examKind+'" data-n="1">Start unseen '+(examKind==="OSCE"?"station":"case")+'</button></div></div>'+
@@ -107,11 +120,11 @@ function renderExamLobby(){
  '<button class="bankitem mock-card" data-sim-action="start" data-kind="'+examKind+'" data-n="'+(examKind==="OSCE"?10:8)+'"><div><span class="pill yellow">Full mock</span><h3>'+(examKind==="OSCE"?"10-station circuit":"8-case exam")+'</h3><p>'+(examKind==="OSCE"?"100 minutes":"176–216 minutes")+' + transitions/breaks · all answers hidden</p></div><span class="go">›</span></button>'+
  '<button class="bankitem mock-card" data-action="bank" data-kind="'+examKind+'"><div><span class="pill outline">Learning mode</span><h3>Review guided practice</h3><p>Immediate explanation and model rubric.</p></div><span class="go">›</span></button></div></div>'+
  '<div class="section"><div class="sectionhead"><h2>Target a specialty</h2><span class="muted small">'+arr.length+' available</span></div><div class="sim-specialties">'+arr.map((c,i)=>'<button class="bankitem" data-sim-action="start" data-kind="'+examKind+'" data-id="'+c.id+'" data-n="1"><div><span class="pill">'+esc(c.system)+'</span><h3>'+(examKind==="OSCE"?"Station ":"Case ")+String(i+1).padStart(2,"0")+'</h3><p>'+esc(c.priority)+' topic · diagnosis concealed</p></div><span class="go">›</span></button>').join('')+'</div></div>'+
- '<div class="card section"><h3>Exam history</h3><p class="muted small">'+stats.osce+' stations · '+stats.meq+' timed cases completed</p>'+state.simHistory.slice(-6).reverse().map(r=>'<div class="s-row"><div><strong>'+esc(BYID[r.id]?.title||r.id)+'</strong><div class="tiny muted">'+r.kind+' · '+(r.reviewed?Math.round(r.score)+'% self-marked':'Awaiting review')+'</div></div><button data-sim-action="review-record" data-uid="'+r.uid+'" class="secondary">Review</button></div>').join('')+(state.simHistory.length?'':'<p class="muted small">Your first completed simulation will appear here.</p>')+'</div>'+
+ '<div class="card section"><h3>Exam history</h3><p class="muted small">'+stats.osce+' stations · '+stats.meq+' timed cases completed</p>'+history.slice(-6).reverse().map(r=>'<div class="s-row"><div><strong>'+esc(BYID[r.id]?.title||r.id)+'</strong><div class="tiny muted">'+r.kind+' · '+(r.reviewed?Math.round(r.score)+'% self-marked':'Awaiting review')+'</div></div><button data-sim-action="review-record" data-uid="'+r.uid+'" class="secondary">Review</button></div>').join('')+(history.length?'':'<p class="muted small">No unlocked simulation results yet.</p>')+(active&&s.completed.length?'<p class="muted small">Feedback for this mock remains locked until all units are completed or the session is discarded.</p>':"")+'</div>'+
  '<div class="warning">Format reference: <a href="https://cmathai.org/news/practical/512" target="_blank" rel="noopener">CMA OSCE instructions</a> · <a href="https://cmathai.org/news/detail/580" target="_blank" rel="noopener">CMA MEQ duration</a>. Cases, practice mark allocations and standardized-patient scripts are original educational simulations, not official exam papers. Patient responses use independently authored case facts, dialogue context and local clinical-intent recognition (optional multilingual semantic matching). Scores are educational estimates, not official NL3 marks.</div>';
 }
 function simFrame(body,top=""){
- return '<div class="simframe"><header class="simtop">'+brand+'<div class="simtop-right">'+top+'<button class="secondary sim-exit" data-sim-action="leave">Exit room</button></div></header><main class="simmain">'+body+'</main></div>';
+ return '<div class="simframe"><header class="simtop">'+brand+'<div class="simtop-right">'+top+'<button class="secondary sim-exit" data-sim-action="leave">Exit room</button></div></header><main class="simmain">'+storageStatus()+body+'</main></div>';
 }
 function simReady(s){
  let c=eCase(s),n=s.queue.length,isBetween=s.phase==="between";
@@ -180,24 +193,26 @@ function simReviewRecord(r,inline=false){
  '<div class="card review-question"><h3>High-yield recap</h3><ul>'+c.summary.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><div class="pitfall"><strong>Watch out</strong>'+esc(c.pitfall)+'</div>'+refLinks(c.refs)+'</div><button class="primary full" data-sim-action="score" data-uid="'+r.uid+'">Save self-assessment</button></div>';
 }
 function simReview(s){
- let list=s.completed.map(simRecord).filter(Boolean),r=simRecord(simViewRecord)||list[0];
+ let list=s.completed.map(simRecord).filter(Boolean),r=list.find(x=>x.uid===simViewRecord)||list[0];
  return simFrame('<div class="review-header"><div class="eyebrow">Examination completed</div><h1>Debrief & model answers</h1><p class="muted">'+list.length+' '+(s.kind==="MEQ"?"cases":"stations")+' completed. Feedback is now unlocked.</p></div><div class="review-selector">'+list.map((rec,i)=>'<button class="secondary '+(r?.uid===rec.uid?"chosen":"")+'" data-sim-action="pick-review" data-uid="'+rec.uid+'">'+(s.kind==="MEQ"?"Case ":"Station ")+(i+1)+(rec.reviewed?' ✓':'')+'</button>').join("")+'</div>'+(r?simReviewRecord(r):'<div class="empty">No completed units.</div>')+'<button class="secondary full" data-sim-action="done">Return to exam centre</button>','<span class="pill">Feedback unlocked</span>');
 }
 function scoreRecord(uid){
- let r=simRecord(uid),c=r&&BYID[r.id];if(!r||!c)return;let score=0;
+ let r=simRecord(uid),c=r&&BYID[r.id];if(!r||!c||feedbackLocked(uid))return;let score=0;
  if(r.rubricVersion===2){const m=r.kind==="OSCE"?StrictRubric.measure(r):StrictRubric.meqMeasure(r);score=m.percent;}
  else if(r.kind==="MEQ"){MEQ_EXAM[c.id].forEach((p,pi)=>p.questions.forEach((q,qi)=>{let n=q.points.reduce((a,_,i)=>a+(r.checked?.[pi+"-"+qi+":"+i]?1:0),0);score+=q.marks*n/q.points.length;}));}
  else score=100*c.points.reduce((a,_,i)=>a+(r.checked?.["station:"+i]?1:0),0)/c.points.length;
  r.score=score;r.reviewed=true;
- if(r.kind==="MEQ"&&PilotMEQ[c.id]){
+ if(r.kind==="MEQ"&&r.rubricVersion===2){
   for(const [pi,p] of MEQ_EXAM[c.id].entries()){
+   // Older five-page cases prepend history/exam practice; only pages 3–5 map to guided questions.
+   const index=PilotMEQ[c.id]?pi:pi-2;if(index<0||index>=c.qs.length)continue;
    const pts=StrictRubric.meqPoints(c.id,pi+"-0",p.questions[0]),total=pts.reduce((n,x)=>n+x.weight,0),earned=pts.reduce((n,x)=>n+(r.checked?.["meq2:"+x.id]?x.weight:0),0),ratio=earned/total;
-   const old=state.results[keyFor(c.id,pi)];
-   if(!old||old.at<=r.at)state.results[keyFor(c.id,pi)]={id:c.id,index:pi,rating:ratio>=.8?"confident":ratio>=.5?"building":"again",score:ratio,points:earned,total,due:sNow()+(ratio>=.8?72:ratio>=.5?24:6)*3600000,at:r.at,answer:r.answers?.[pi+"-0"]||""};
+   const old=state.results[keyFor(c.id,index)];
+   if(!old||old.at<=r.at)state.results[keyFor(c.id,index)]={id:c.id,index,rating:ratio>=.8?"confident":ratio>=.5?"building":"again",score:ratio,points:earned,total,due:sNow()+(ratio>=.8?72:ratio>=.5?24:6)*3600000,at:r.at,answer:r.answers?.[pi+"-0"]||""};
   }
  }
 
- if(r.kind==="OSCE"){state.results[keyFor(c.id,0)]={id:c.id,index:0,rating:score>=80?"confident":score>=50?"building":"again",score:score/100,points:r.rubricVersion===2?StrictRubric.measure(r).earned:Math.round(score*c.points.length/100),total:r.rubricVersion===2?StrictRubric.measure(r).total:c.points.length,due:sNow()+(score>=80?72:score>=50?24:6)*3600000,at:sNow(),answer:r.report||""};}
+ if(r.kind==="OSCE"&&(!state.results[keyFor(c.id,0)]||state.results[keyFor(c.id,0)].at<=r.at)){state.results[keyFor(c.id,0)]={id:c.id,index:0,rating:score>=80?"confident":score>=50?"building":"again",score:score/100,points:r.rubricVersion===2?StrictRubric.measure(r).earned:Math.round(score*c.points.length/100),total:r.rubricVersion===2?StrictRubric.measure(r).total:c.points.length,due:sNow()+(score>=80?72:score>=50?24:6)*3600000,at:r.at,answer:r.report||""};}
  save();render();notify("Reviewed practice score saved: "+Math.round(score)+"%");
 }
 const originalRender=render;
@@ -210,7 +225,7 @@ render=function(){
   else if(s.phase==="ready"||s.phase==="between")root.innerHTML=simReady(s);
   else if(s.phase==="review")root.innerHTML=simReview(s);
   else{root.innerHTML=s.kind==="MEQ"?renderMEQExam(s):renderOSCEExam(s);if(s.kind==="OSCE")requestAnimationFrame(()=>{let log=document.getElementById("simLog");if(log)log.scrollTop=log.scrollHeight;});}
- }else if(tab==="sim-record"){let r=simRecord(simViewRecord);root.innerHTML=wrap(header("Simulation debrief","Exam history",'<button class="secondary" data-sim-action="history-back">Back</button>')+(r?simReviewRecord(r):'<div class="empty">Record not found.</div>'));}
+ }else if(tab==="sim-record"){let r=simRecord(simViewRecord);root.innerHTML=wrap(header("Simulation debrief","Exam history",'<button class="secondary" data-sim-action="history-back">Back</button>')+(r&&!feedbackLocked(r.uid)?simReviewRecord(r):'<div class="empty">Feedback is not available yet.</div>'));}
  else originalRender();
  if(sim()?.phase==="running"&&!sim().guided)simInterval=setInterval(tickExam,250);
 };
@@ -221,24 +236,24 @@ document.addEventListener("click",e=>{
  else if(a==="start"){startSim(el.dataset.kind,Number(el.dataset.n)||1,el.dataset.id||"");}
  else if(a==="semantic-enable"){SemanticLocal.enable();}
  else if(a==="guided"){startSim("OSCE",1,el.dataset.id||"",true);}
- else if(a==="hint"&&s?.guided&&s.phase==="running"){chatDraft=document.getElementById("simInput")?.value||"";const r={id:eCase(s).id,transcript:s.transcript,kind:"OSCE"},list=StrictRubric.prepare(r)||[];const next=list.find(x=>!x.evidence&&x.label!==s.hint)||list[0];s.hint=next?.label||"Review your history and examination";save();render();}
+ else if(a==="hint"&&s?.guided&&s.phase==="running"){chatDraft=document.getElementById("simInput")?.value||"";persistComposer();const r={id:eCase(s).id,transcript:s.transcript,kind:"OSCE"},list=StrictRubric.prepare(r)||[];const next=list.find(x=>!x.evidence&&x.label!==s.hint)||list[0];s.hint=next?.label||"Review your history and examination";save();render();}
  else if(a==="resume"){tab="sim";tickExam();render();window.scrollTo(0,0);}
  else if(a==="begin"){launchUnit();}
  else if(a==="leave"){tab="exam";save();render();window.scrollTo(0,0);}
- else if(a==="seal"&&s?.phase==="running"&&s.kind==="MEQ"&&!s.sealed){s.sealed=true;save();render();}
- else if(a==="role"&&s?.phase==="running"){chatDraft=document.getElementById("simInput")?.value||"";activeRole=el.dataset.role;render();}
+ else if(a==="seal"&&s?.phase==="running"&&s.kind==="MEQ"&&!s.sealed){if(remained(s)<=0){tickExam();return;}s.sealed=true;save();render();}
+ else if(a==="role"&&s?.phase==="running"){chatDraft=document.getElementById("simInput")?.value||"";activeRole=el.dataset.role;persistComposer();render();}
  else if(a==="send"){sendSimText();}
  else if(a==="speak"&&s?.kind==="OSCE"){try{let m=s.transcript[Number(el.dataset.index)];if(!m||!window.speechSynthesis)throw Error();window.speechSynthesis.cancel();let utter=new SpeechSynthesisUtterance(m.text);utter.lang="th-TH";window.speechSynthesis.speak(utter);}catch(e){notify("Read-aloud isn't available in this browser.");}}
- else if(a==="end-station"&&s?.phase==="running"&&s.kind==="OSCE"){if(confirm("Finish this station now? You won't be able to edit your encounter afterwards."))settleUnit(true);}
+ else if(a==="end-station"&&s?.phase==="running"&&s.kind==="OSCE"){if(confirm("Finish this station now? You won't be able to edit your encounter afterwards.")){if(!s.guided&&remained(s)<=0)tickExam();else settleUnit(true);}}
  else if(a==="pick-review"){simViewRecord=el.dataset.uid;render();window.scrollTo(0,0);}
  else if(a==="score"){scoreRecord(el.dataset.uid);}
- else if(a==="review-record"){simViewRecord=el.dataset.uid;tab="sim-record";render();window.scrollTo(0,0);}
+ else if(a==="review-record"&&!feedbackLocked(el.dataset.uid)){simViewRecord=el.dataset.uid;tab="sim-record";render();window.scrollTo(0,0);}
  else if(a==="history-back"){tab="exam";render();window.scrollTo(0,0);}
- else if(a==="done"){state.simSession=null;simViewRecord="";save();tab="exam";render();window.scrollTo(0,0);}
+ else if(a==="done"&&s?.phase==="review"){state.simSession=null;simViewRecord="";save();tab="exam";render();window.scrollTo(0,0);}
 });
-document.addEventListener("input",e=>{if(e.target.matches("[data-examanswer]"))saveAnswer(Number(e.target.dataset.examanswer),e.target.value);if(e.target.id==="simInput")chatDraft=e.target.value;});
-document.addEventListener("change",e=>{if(e.target.matches("[data-reviewkey]")){let r=simRecord(e.target.dataset.reviewuid);if(r){r.checked??={};r.checked[e.target.dataset.reviewkey]=e.target.checked;r.reviewed=false;save();updateStrictScore(r);}}});
-document.addEventListener("keydown",e=>{if(e.target?.id==="simInput"&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendSimText();}});
+document.addEventListener("input",e=>{if(e.target.matches("[data-examanswer]"))saveAnswer(Number(e.target.dataset.examanswer),e.target.value);if(e.target.id==="simInput"){chatDraft=e.target.value;persistComposer();}});
+document.addEventListener("change",e=>{if(e.target.matches("[data-reviewkey]")){let r=simRecord(e.target.dataset.reviewuid);if(r&&!feedbackLocked(r.uid)){r.checked??={};r.checked[e.target.dataset.reviewkey]=e.target.checked;r.reviewed=false;save();updateStrictScore(r);}}});
+document.addEventListener("keydown",e=>{if(e.target?.id==="simInput"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendSimText();}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sim()?.phase==="running")tickExam();});
 save();render();tickExam();
 

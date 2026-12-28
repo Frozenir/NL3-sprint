@@ -42,3 +42,7 @@ Current recommendation: pause new cases, use the 73-case pilot and resolve valid
 ## Phase 9 follow-up
 
 The content freeze remains unchanged. See [CLINICAL-VALIDATION.md](CLINICAL-VALIDATION.md) for the 73-case desk review, focused guideline corrections and explicit source-review levels. The prior 311 checks are now **320 passing** (146 clinical engine, 85 upgrade, 89 quality checkpoint). Nine focused checks cover denied requests, staged diagnoses, safe disclosure, seizure counseling, resuscitation dosing, neonatal jaundice, and references. Independent clinician review, real-device pilot and stable release remain open.
+
+## Phase 10 follow-up
+
+[Functional mock and QA checkpoint](FUNCTIONAL-MOCK-QA.md) documents 94 additional controlled-clock regression checks and isolated real-browser workflows, including all 73 cases, full 8-case/10-station mock circuits, feedback locking, recovery, backup and score handling. **414 total automated passes**. Live Mac browser smoke and phone-sized viewport test completed; physical device, optional model, human mock timing and independent clinician sign-off remain open. Bank and coverage unchanged.

@@ -1,0 +1,174 @@
+/* Phase 10: controlled-clock workflow regressions. This is not clinical sign-off
+ * and does not replace the separate real-browser/device checks. */
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
+const scripts=[...fs.readFileSync("index.html","utf8").matchAll(/<script src="([^"]+)"><\/script>/g)].map(x=>x[1]);
+const key="nl3-sprint-v1";
+let clock=Date.parse("2026-12-28T20:00:00+07:00");
+class TestDate extends Date{constructor(...args){super(...(args.length?args:[clock]));}static now(){return clock;}}
+function harness(storage={}){
+ let root={innerHTML:""},listeners={},field={value:""},status={textContent:"",hidden:true},failWrites=false;
+ const doc={hidden:false,getElementById:id=>id==="app"?root:id==="simInput"?field:id==="storageStatus"?status:null,querySelector:()=>null,addEventListener:(k,f)=>(listeners[k]??=[]).push(f),createElement:()=>({remove(){}}),body:{appendChild(){}}};
+ let decision=true;
+ const ctx=vm.createContext({console,Intl,Date:TestDate,document:doc,window:{scrollTo(){}},navigator:{},localStorage:{getItem:k=>storage[k]??null,setItem:(k,v)=>{if(failWrites)throw Error("Quota");storage[k]=v;}},location:{protocol:"file:",hostname:""},setInterval:()=>1,clearInterval(){},setTimeout:()=>1,clearTimeout(){},requestAnimationFrame(){},confirm:()=>decision});
+ for(const f of scripts)vm.runInContext(fs.readFileSync(f,"utf8"),ctx,{filename:f});
+ const run=x=>vm.runInContext(x,ctx);
+ const event=(name,target,extra={})=>Promise.all((listeners[name]||[]).map(f=>f({target,...extra})));
+ const click=(a,attrs={})=>event("click",{closest:s=>s==="[data-sim-action]"?{dataset:{simAction:a,...attrs}}:null});
+ const input=value=>{field.value=value;event("input",{id:"simInput",value,matches:()=>false})};
+ const send=value=>{input(value);click("send")};
+ return {run,root,storage,click,input,send,event,status,failWrites:v=>failWrites=v,confirm:v=>decision=v,advance:ms=>{clock+=ms;run("tickExam()")}};
+}
+let n=0;const check=(name,fn)=>{fn();console.log("PASS "+name);n++};
+let boot=harness();let ids=JSON.parse(boot.run("JSON.stringify(BANK.map(c=>[c.id,c.kind]))"));
+for(const [id,kind] of ids){
+ check(id+" complete timed encounter, saved review, and reload",()=>{
+  let h=harness();const run=h.run;
+  run("startSim("+JSON.stringify(kind)+",1,"+JSON.stringify(id)+");launchUnit()");
+  assert.equal(run("sim().phase"),"running");
+  if(kind==="MEQ"){
+   const pages=run("MEQ_EXAM."+id+".length");
+   for(let p=0;p<pages;p++){
+    assert.equal(run("sim().page"),p);assert.doesNotMatch(h.root.innerHTML,/Exam-ready model answer|Debrief &amp; model answers|Performance by clinical skill/);
+    const count=run("MEQ_EXAM."+id+"["+p+"].questions.length");
+    for(let q=0;q<count;q++)run("saveAnswer("+q+","+JSON.stringify("คำตอบ "+p+"-"+q)+")");
+    h.click("seal");run('saveAnswer(0,"late attempt")');
+    assert.equal(run("sim().answers["+JSON.stringify(p+"-0")+"]"),"คำตอบ "+p+"-0");
+    h.advance(run("sim().deadline-Date.now()"));
+   }
+  }else{
+   assert.doesNotMatch(h.root.innerHTML,/Exam-ready station approach|Performance by clinical skill|Critical criteria not yet credited/);
+   if(!run("ClinicalProfiles.cases."+id+".manikin"))h.send("สวัสดีครับ ขออนุญาตซักประวัติ");
+   else {h.click("role",{role:"exam"});h.send("ขอประเมินสัญญาณชีพ");}
+   assert.equal(run('sim().transcript.filter(m=>m.role==="candidate").length'),1);
+   h.advance(600000);
+  }
+  assert.equal(run("sim().phase"),"review");assert.equal(run("state.simHistory.length"),1);
+  assert.equal(run("state.simHistory[0].id"),id);
+  run("scoreRecord(sim().completed[0])");
+  assert.equal(run("state.simHistory[0].reviewed"),true);
+  assert.ok(run("Number.isFinite(state.simHistory[0].score)"));
+  assert.ok(run("Object.keys(state.results).length")>=1);
+  // Full saved progress must survive actual new JS context initialization.
+  let h2=harness(h.storage);
+  assert.equal(h2.run("storageReadBlocked"),false);
+  assert.equal(h2.run("state.simHistory[0].id"),id);assert.equal(h2.run("state.simHistory[0].reviewed"),true);
+  h2.click("resume");assert.match(h2.root.innerHTML,/Debrief & model answers/);
+ });
+}
+function mixedMock(kind,nCases){
+ let h=harness();const run=h.run;
+ run("startSim("+JSON.stringify(kind)+","+nCases+")");
+ assert.equal(run("new Set(sim().queue).size"),nCases);
+ for(let i=0;i<nCases;i++){
+  assert.equal(run("sim().unit"),i);h.click("begin");
+  if(kind==="MEQ"){
+   run('saveAnswer(0,"mock response")');
+   const ms=run("MEQ_EXAM[eCase().id].reduce((n,p)=>n+p.minutes,0)*60000");
+   h.advance(ms);
+  }else{h.advance(600000);}
+  assert.equal(run("state.simHistory.length"),i+1);
+  if(i<nCases-1){
+   assert.equal(run("sim().phase"),"between");assert.doesNotMatch(h.root.innerHTML,/Model answers|Performance by clinical skill/);
+   const done=run("sim().completed.at(-1)");
+   h.click("leave");
+   assert.equal(run("visibleExamHistory().length"),0);assert.match(h.root.innerHTML,/Feedback for this mock remains locked/);
+   h.click("review-record",{uid:done});assert.equal(run("tab"),"exam");
+   run("scoreRecord("+JSON.stringify(done)+")");assert.equal(run("simRecord("+JSON.stringify(done)+").reviewed"),false);
+   h.click("resume");assert.equal(run("sim().phase"),"between");
+  }
+ }
+ assert.equal(run("sim().phase"),"review");assert.equal(run("visibleExamHistory().length"),nCases);
+ for(let i=0;i<nCases;i++){const uid=run("sim().completed["+i+"]");h.click("pick-review",{uid});assert.match(h.root.innerHTML,/Performance by clinical skill/);h.click("score",{uid});}
+ assert.equal(run("state.simHistory.filter(r=>r.reviewed).length"),nCases);
+ let restored=harness(h.storage);assert.equal(restored.run("storageReadBlocked"),false);assert.equal(restored.run("state.simHistory.length"),nCases);
+}
+check("Full 8-case MEQ mock, feedback locked until all 8, review all after",()=>mixedMock("MEQ",8));
+check("Full 10-station OSCE circuit, feedback locked until all 10",()=>mixedMock("OSCE",10));
+check("Mini mock with a previous completed attempt still keeps new debrief locked",()=>{
+ let h=harness();h.run('startSim("OSCE",1,"o01");launchUnit()');h.advance(600000);h.click("score",{uid:h.run("sim().completed[0]")});
+ h.run('startSim("OSCE",3);launchUnit()');h.advance(600000);h.click("leave");assert.equal(h.run("visibleExamHistory().length"),1);assert.equal(h.run("feedbackLocked(sim().completed[0])"),true);
+});
+check("OSCE unsent bilingual draft, mode and transcript survive reload",()=>{
+ let h=harness();h.run('startSim("OSCE",1,"o22");launchUnit()');h.send("เจ็บร้าวไปไหนไหม");h.click("role",{role:"test"});h.input("ขอผล ECG");
+ let h2=harness(h.storage);h2.click("resume");
+ assert.equal(h2.run("activeRole"),"test");assert.match(h2.root.innerHTML,/ขอผล ECG/);assert.match(h2.root.innerHTML,/แขนซ้ายและกราม/);
+ h2.send("ขอผล ECG");assert.match(h2.root.innerHTML,/ST depression/);assert.equal(h2.run("sim().chatDraft"),"");
+});
+check("Reload of an older manikin session defaults to exam, preserving instructor context",()=>{
+ let h=harness();h.run('startSim("OSCE",1,"o30",true);launchUnit();sim().patientContext.nrpStage=2;delete sim().activeRole;save()');
+ let h2=harness(h.storage);h2.click("resume");assert.equal(h2.run("activeRole"),"exam");assert.equal(h2.run("sim().patientContext.nrpStage"),2);
+});
+check("MEQ sealed draft persists across reload and overdue timer advances correct pages",()=>{
+ let h=harness();h.run('startSim("MEQ",1,"m23");launchUnit();saveAnswer(0,"คำตอบแรก")');h.click("seal");
+ let h2=harness(h.storage);h2.click("resume");assert.equal(h2.run("sim().sealed"),true);assert.match(h2.root.innerHTML,/คำตอบแรก/);
+ h2.advance(h2.run("sim().deadline-Date.now()")+MEQPageMs(h2,1));
+ assert.equal(h2.run("sim().page"),2);assert.equal(h2.run("sim().answers['0-0']"),"คำตอบแรก");
+ function MEQPageMs(h,p){return h.run("MEQ_EXAM.m23["+p+"].minutes*60000");}
+});
+check("Elapsed time during reload finishes expired OSCE once, XP not duplicated",()=>{
+ let h=harness();h.run('startSim("OSCE",1,"o22");launchUnit();save()');let before=h.run("sim().deadline");
+ clock=before+10;let h2=harness(h.storage);assert.equal(h2.run("sim().phase"),"review");assert.equal(h2.run("state.xp"),20);h2.run("tickExam();tickExam();save()");assert.equal(h2.run("state.simHistory.length"),1);assert.equal(h2.run("state.xp"),20);
+});
+check("Expired page seal cannot lock newly revealed page",()=>{
+ let h=harness();h.run('startSim("MEQ",1,"m23");launchUnit()');clock=h.run("sim().deadline");h.click("seal");assert.equal(h.run("sim().page"),1);assert.equal(h.run("sim().sealed"),false);
+});
+check("Late semantic callbacks cannot contaminate the next station",()=>{
+ let h=harness();h.run('startSim("OSCE",3);launchUnit();sim().transcript.push({role:"candidate",text:"old request",mode:"patient"});var old=sim(),oldUnit=sim().unit,oldAt=sim().startedAt;settleUnit(true);launchUnit();sim().transcript.push({role:"candidate",text:"new request",mode:"patient"});postSimResponse(old,"old request",{mode:"test",facts:["t0"],text:"old station result"},1,oldUnit,oldAt)');
+ assert.doesNotMatch(h.root.innerHTML,/old station result/);assert.equal(h.run("sim().transcript.length"),2);
+});
+check("Legacy timed MEQ creates only guided results for the three corresponding questions",()=>{
+ let h=harness();h.run('startSim("MEQ",1,"m01");launchUnit()');h.advance(22*60000);h.run("scoreRecord(sim().completed[0])");
+ assert.equal(h.run('Object.keys(state.results).sort().join(",")'),"m01:0,m01:1,m01:2");
+});
+check("Reviewing an older OSCE does not overwrite newer attempt's revision score",()=>{
+ let h=harness();h.run('startSim("OSCE",1,"o22");launchUnit();settleUnit(true);var oldUid=sim().completed[0]');h.advance(1000);
+ h.run('startSim("OSCE",1,"o22");launchUnit();settleUnit(true);var newUid=sim().completed[0];var newer=simRecord(newUid);newer.checked["strict:intro"]=true;scoreRecord(newUid);var resultAt=state.results["o22:0"].at;scoreRecord(oldUid)');
+ assert.equal(h.run('state.results["o22:0"].at'),h.run("resultAt"));assert.equal(h.run("simRecord(oldUid).reviewed"),true);
+});
+check("Unreviewed completed mock can be resumed on dashboard after reload",()=>{
+ let h=harness();h.run('startSim("OSCE",1,"o22");launchUnit();settleUnit(true)');
+ const h2=harness(h.storage);assert.match(h2.root.innerHTML,/Resume debrief/);h2.click("resume");assert.match(h2.root.innerHTML,/Debrief & model answers/);
+});
+check("Backup validation accepts complete serialised progress and older baseline format",()=>{
+ let h=harness();h.run('startSim("OSCE",1,"o22");launchUnit();settleUnit(true);scoreRecord(sim().completed[0])');
+ assert.equal(h.run("validateBackup(JSON.parse(localStorage.getItem(STORAGE))).simHistory.length"),1);
+ assert.equal(h.run("validateBackup({results:{},daily:{},xp:0}).simHistory.length"),0);
+});
+check("Malformed backups are rejected without altering stored progress",()=>{
+ let h=harness();const old=h.storage[key];
+ for(const bad of ['{results:[],daily:{},xp:0}','{results:{},daily:{},xp:-5}','{results:{},daily:{},xp:0,simHistory:[{uid:"bad",id:"fake"}]}','{results:{},daily:{},xp:0,simSession:{uid:"x",kind:"MEQ",phase:"running",queue:["fake"],unit:0}}']){
+  assert.throws(()=>h.run("validateBackup("+bad+")"),/Invalid/);
+ }
+ assert.equal(h.storage[key],old);
+});
+check("Unreadable saved data is not overwritten on boot",()=>{
+ const storage={[key]:"{broken-json"};let h=harness(storage);
+ assert.equal(h.run("storageReadBlocked"),true);assert.equal(storage[key],"{broken-json");assert.match(h.root.innerHTML,/Existing browser data was not overwritten/);
+});
+check("Storage quota failure is visible; subsequent successful write clears warning",()=>{
+ let h=harness();h.run('startSim("MEQ",1,"m23");launchUnit()');h.failWrites(true);h.run('saveAnswer(0,"in memory")');
+ assert.match(h.status.textContent,/only in this tab/);assert.equal(h.status.hidden,false);
+ h.failWrites(false);h.run("save()");assert.equal(h.status.hidden,true);assert.equal(JSON.parse(h.storage[key]).simSession.answers["0-0"],"in memory");
+});
+check("IME composition Enter is not sent as a candidate turn",()=>{
+ let h=harness();h.run('startSim("OSCE",1,"o22");launchUnit()');h.input("ทดสอบ");let prevented=false;
+ h.event("keydown",{id:"simInput"},{key:"Enter",isComposing:true,preventDefault(){prevented=true}});
+ assert.equal(prevented,false);assert.equal(h.run('sim().transcript.filter(r=>r.role==="candidate").length'),0);
+});
+async function importChecks(){
+ const source=harness();source.run('startSim("OSCE",1,"o22");launchUnit()');source.click("role",{role:"test"});source.input("ขอผล ECG");
+ const backup=source.storage[key],target=harness();target.run("state.xp=99;save()");
+ const makeInput=text=>({id:"importFile",files:[{text:async()=>text}],value:"chosen.json",matches:()=>false});
+ const prior=target.storage[key];
+ await target.event("change",makeInput("{bad-json"));assert.equal(target.storage[key],prior);
+ console.log("PASS Invalid import event preserves existing progress");n++;
+ target.confirm(false);await target.event("change",makeInput(backup));assert.equal(target.storage[key],prior);
+ console.log("PASS Cancel import preserves existing progress");n++;
+ target.confirm(true);await target.event("change",makeInput(backup));assert.equal(target.run("state.xp"),0);target.click("resume");
+ assert.equal(target.run("sim().phase"),"running");assert.equal(target.run("activeRole"),"test");assert.match(target.root.innerHTML,/ขอผล ECG/);
+ console.log("PASS Valid import replaces progress only after confirmation and restores active draft");n++;
+ const reloaded=harness(target.storage);assert.equal(reloaded.run("storageReadBlocked"),false);assert.equal(reloaded.run("sim().chatDraft"),"ขอผล ECG");
+ console.log("PASS Imported progress persists across a fresh context");n++;
+ console.log(n+" functional mock checks passed");
+}
+importChecks().catch(e=>{console.error(e);process.exitCode=1;});

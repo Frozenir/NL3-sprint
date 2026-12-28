@@ -113,3 +113,9 @@ node upgrade.test.cjs
 - Frozen at 40 MEQ + 33 OSCE = 73. See the [case-by-case clinical review ledger](CLINICAL-VALIDATION.md) for clinical corrections, source provenance and remaining uncertainties. Independent clinician sign-off remains outstanding.
 - Thai-context and safety corrections, selected stricter evidence-based station scoring, and a complete reference-shelf index. No UX/UI redesign or stable deployment.
 - All three suites pass: 146 + 85 + 89 = 320 automated checks. Next gates: clinician review and timed real-device mock sessions, then full UX/UI revision.
+
+## Clinical pilot phase 10 — functional mock and recovery checkpoint (2026-12-28)
+
+- Frozen at 40 MEQ + 33 OSCE = 73. [Functional/mock QA report](FUNCTIONAL-MOCK-QA.md) documents live browser checks, issues corrected, controlled-clock full mock testing and remaining physical-device/clinical validation gates.
+- Fixed premature mock debrief exposure, OSCE draft/role reload recovery, stale events, legacy MEQ revision-score integration, older OSCE score overwrite, completed debrief resumption, and validated / explicit restore of local backup. Warn on storage read/write problems instead of silently claiming progress is saved.
+- 146 + 85 + 89 + 94 = **414 automated checks**. Live Mac browser verified a real three-minute MEQ page transition, OSCE bilingual interaction and saved evidence review, 390 × 844 responsive checks, corrected mock lock and draft restore, actual JSON export and cached reload with local server stopped. Physical iPhone Safari, real learner trial, optional model and independent clinician sign-off remain pending. No stable deployment or full redesign.
