@@ -123,3 +123,7 @@ node upgrade.test.cjs
 ## Phase 10.5 reliability checkpoint
 
 The pilot remains frozen at 40 MEQ and 33 OSCE cases. See [RELIABILITY-QA.md](RELIABILITY-QA.md) for corrective work, test instructions, and unresolved release gates. Stable deployment is not part of this checkpoint.
+
+### Phase 10.5b — marker re-check
+
+Following the independent re-check, concept-local Thai/English polarity and review-state handling were refined. The nine quoted failures are covered by actual tick-state regression tests, with a separate rendered-debrief/reload test. The bank and stable branch remain unchanged; see [the reliability QA report](RELIABILITY-QA.md#phase-105b--external-re-check-of-the-marker-28-december).

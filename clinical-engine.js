@@ -5,6 +5,25 @@ const ClinicalEngine=(()=>{
  function splitTerms(p){let out=[],start=0,depth=0,bracket=false,escape=false;for(let i=0;i<p.length;i++){let ch=p[i];if(escape){escape=false;continue}if(ch==="\\"){escape=true;continue}if(ch==="[")bracket=true;else if(ch==="]")bracket=false;else if(!bracket){if(ch==="(")depth++;else if(ch===")")depth--;else if(ch==="|"&&depth===0){out.push(p.slice(start,i));start=i+1}}}out.push(p.slice(start));return out.filter(Boolean)}
  function hit(t,p){try{return new RegExp(/^[a-z0-9/]{1,4}$/.test(p)?"(^|[^a-z0-9])"+p+"(?=$|[^a-z0-9])":p,"i").test(t)}catch{return false}}
  const any=(t,p)=>splitTerms(p||"").some(x=>hit(t,x));
+ // Expose exact match locations using the same term/boundary semantics as any().
+ // The rubric uses these offsets to distinguish the named clinical concept from
+ // an unrelated negative finding in the same candidate statement.
+ function matchSpans(t,p){
+   const spans=[];
+   for(const term of splitTerms(p||"")){
+     try{
+       const short=/^[a-z0-9/]{1,4}$/.test(term),re=new RegExp(short?"(^|[^a-z0-9])("+term+")(?=$|[^a-z0-9])":term,"gi");
+       for(const m of t.matchAll(re)){
+         const start=m.index+(short?m[1].length:0),end=start+(short?m[2].length:m[0].length);
+         if(end>start)spans.push({start,end});
+       }
+     }catch{}
+   }
+   // A shorter alternative nested within a longer match is the same evidence,
+   // not an independent affirmation of a negated multiword term.
+   return spans.filter((x,i)=>!spans.some((y,j)=>j!==i&&y.start<=x.start&&y.end>=x.end&&(y.start<x.start||y.end>x.end||j<i)));
+ }
+
  const clean=t=>norm(t).replace(/(?:ครับ|คะ|ค่ะ|นะคะ|นะครับ|รึเปล่า|หรือเปล่า|หรือไม่|ไหม|นะ|please|could you|can you|do you|have you|tell me|คุณหมอ|คุณแม่|คนไข้|ผู้ป่วย|คุณ|น้อง)/g,"").replace(/[\s\p{P}\p{S}]/gu,"");
  const patterns=new WeakMap, exampleCache=new WeakMap;
  const exactPatterns=f=>{if(!patterns.has(f))patterns.set(f,splitTerms(f.pattern||""));return patterns.get(f)};
@@ -319,6 +338,9 @@ const ClinicalEngine=(()=>{
  // or award an unrelated history mark. Unavailable contextual details bypass embeddings.
  function scopedHistory(p,t,ctx){
    const routes=[
+    [/(?:ปวด|เจ็บ).{0,28}(?:รุนแรงที่สุด|หนักที่สุด|ที่สุดในชีวิต|ระเบิด).{0,18}(?:ทันที|ฉับพลัน)|ปวด (?:ทันที|ที่สุด)|ปวด.{0,12}แบบระเบิด|thunderclap|worst headache|sudden severe headache/,["thunder"]],
+    [/(?:ตรวจ|คัดกรอง).{0,18}(?:มะเร็งปากมดลูก|ปากมดลูก)|pap smear|cervical (?:cancer )?screening|hpv (?:test|screen)/,["cervical_screen","pap_smear"]],
+    [/ยาคุม|คุมกำเนิด|contracep|birth control|oral contracept|condom/,["contracep"]],
     [/(?:ประจำเดือน|รอบเดือน).*(?:ครั้งสุดท้าย|ครั้งล่าสุด|เมื่อไร|วันไหน)|(?:ครั้งสุดท้าย|ครั้งล่าสุด).*ประจำเดือน|\blast menstrual period\b|\blast period\b|\blmp\b/,["lmp","period"]],
     [/ยาละลายลิ่มเลือด|ยาต้านการแข็งตัว|ยาต้านเกล็ดเลือด|anticoagulant|antiplatelet|blood thinner|warfarin|apixaban|rivaroxaban/,["anticoag","anticoagulant","meds"]],
     [/(?:ตอนนี้|ขณะนี้|ยัง).{0,12}(?:เจ็บ|ปวด|แน่นอก).{0,6}(?:อยู่|ไหม|หรือไม่)|ยัง(?:เจ็บ|ปวด).{0,6}อยู่|still (?:in pain|hurts?|having pain)|pain (?:now|currently)|does it still hurt/,["current_pain","duration","course"]],
@@ -372,7 +394,7 @@ const ClinicalEngine=(()=>{
    }
    const pol=polite(p);
    if(role==="exam"||role==="test"){
-     if(role==="exam"&&/^(?:ขอ)?ตรวจร่างกาย(?:ทั้งหมด)?(?:ครับ|ค่ะ|คะ)?$|^(?:physical examination|general examination|examine patient)$/i.test(t))return make("Examiner: Please specify the examination or system you wish to assess (e.g. vital signs, general appearance, or focused examination).","exam",[],{examiner:true});
+     if(role==="exam"&&/^(?:ขอ)?ตรวจร่างกาย(?:ทั้งหมด)?(?:ครับ|ค่ะ|คะ)?$|^(?:physical exam(?:ination)?|general exam(?:ination)?|examine (?:the )?patient)$/i.test(t))return make("Examiner: Please specify the examination or system you wish to assess (e.g. vital signs, general appearance, or focused examination).","exam",[],{examiner:true});
      return examiner(c,t,role,ctx);
    }
    if(role==="report")return report(c,t,ctx,p);
@@ -432,6 +454,6 @@ const ClinicalEngine=(()=>{
      return respondFacts(p,[f],ctx,"semantic",{confidence:"review",semanticScore:result.score});
    }catch{return initial;}
  }
- return {resolve,resolveAsync,norm,examples,rankHistory,lexical,any,hit,semanticExamples,declinedRequest};
+ return {resolve,resolveAsync,norm,examples,rankHistory,lexical,any,hit,matchSpans,semanticExamples,declinedRequest};
 })();
 

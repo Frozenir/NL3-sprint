@@ -187,6 +187,35 @@ check("Editing a saved review clears dependent current score before re-save",()=
  const uid=h.run("sim().completed[0]");h.event("change",{matches:s=>s==="[data-reviewkey]",dataset:{reviewuid:uid,reviewkey:"strict:intro"},checked:true});
  assert.equal(h.run("simRecord(sim().completed[0]).score"),null);assert.equal(h.run("simRecord(sim().completed[0]).reviewed"),false);assert.equal(h.run("Object.keys(state.results).length"),0);
 });
+
+check("Re-check exact rendered OSCE checkboxes on positive, rejected and safety-critical answers",()=>{
+ const examples=[
+  ["o05","bppv","BPPV ไม่มี central sign",true],
+  ["o08","cts","CTS ไม่มี thenar wasting",true],
+  ["o01","dissection","need to rule out aortic dissection",true],
+  ["o01","troponin","ขอ troponin ไม่ต้องรอผลก่อนส่ง PCI",true],
+  ["o08","cts","ไม่น่าใช่ CTS",false],
+  ["o12","ida","ไม่เหมือน IDA",false],
+  ["o13","uti","UTI is excluded",false],
+  ["o05","bppv","BPPV ruled out",false],
+  ["o12","diet","ให้กินนมเพิ่ม ลดเนื้อสัตว์",false],
+  ["o01","acs","DDx ACS",false],
+  ["o05","bppv","rule out BPPV",false]
+ ];
+ for(const [id,k,answer,tick] of examples){
+  const h=harness(),run=h.run;run('startSim("OSCE",1,'+JSON.stringify(id)+');launchUnit()');
+  h.click("role",{role:"report"});h.send(answer);
+  run("settleUnit(true)");
+  const input=h.root.innerHTML.match(new RegExp('<input[^>]*data-reviewkey="strict:'+k+'"[^>]*>'))?.[0];
+  assert.ok(input,id+":"+k+" missing rendered checkbox");
+  assert.equal(/\schecked(?:\s|>)/.test(input),tick,id+":"+k+" tick for "+answer);
+  assert.equal(run('!!simRecord(sim().completed[0]).checked["strict:'+k+'"]'),tick);
+  const reload=harness(h.storage);reload.click("resume");
+  const again=reload.root.innerHTML.match(new RegExp('<input[^>]*data-reviewkey="strict:'+k+'"[^>]*>'))?.[0];
+  assert.ok(again);assert.equal(/\schecked(?:\s|>)/.test(again),tick);
+ }
+});
+
 async function importChecks(){
  const source=harness();source.run('startSim("OSCE",1,"o22");launchUnit()');source.click("role",{role:"test"});source.input("ขอผล ECG");
  const backup=source.storage[key],target=harness();target.run("state.xp=99;save()");

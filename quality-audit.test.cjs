@@ -157,9 +157,63 @@ check("Explicit history stays within the authored scenario, and generic examinat
  const d=E.resolve(BYID.o06,"ตรวจร่างกาย","exam",{});assert.equal(d.facts.length,0);assert.match(d.text,/specify/i);
 });
 check("Relevant clinical safety evidence remains provisional until a human confirms it",()=>{
- const r=rec("o01",[{mode:"test",text:"ECG"}]);R.init(r);assert.equal(r.markingPolicy,3);
+ const r=rec("o01",[{mode:"test",text:"ECG"}]);R.init(r);assert.equal(r.markingPolicy,4);
  const item=R.prepare(r).find(x=>x.id==="urgent_ecg");assert.equal(item.evidence.status,"recognized");assert.ok(item.evidence.suggested);assert.ok(!r.checked["strict:urgent_ecg"]);
  r.checked["strict:urgent_ecg"]=true;assert.ok(R.measure(r).earned>=item.weight);
+});
+
+
+// Independent re-check (56aa132): named external reviewer examples, plus
+// paired controls. Assert both evidence state AND the actual persisted tick.
+const reviewPairs=[
+ ["o05","bppv","BPPV ไม่มี central sign","report","recognized",true],
+ ["o08","cts","CTS ไม่มี thenar wasting","report","recognized",true],
+ ["o01","dissection","need to rule out aortic dissection","report","recognized",true],
+ ["o01","troponin","ขอ troponin ไม่ต้องรอผลก่อนส่ง PCI","report","recognized",true],
+ ["o08","cts","ไม่น่าใช่ CTS","report","contradicted",false],
+ ["o12","ida","ไม่เหมือน IDA","report","contradicted",false],
+ ["o13","uti","UTI is excluded","report","contradicted",false],
+ ["o05","bppv","BPPV ruled out","report","contradicted",false],
+ ["o12","diet","ให้กินนมเพิ่ม ลดเนื้อสัตว์","report","contradicted",false],
+ ["o08","cts","CTS is likely, no thenar wasting","report","recognized",true],
+ ["o05","bppv","BPPV without central neurological signs","report","recognized",true],
+ ["o12","ida","IDA ไม่มี jaundice","report","recognized",true],
+ ["o13","uti","UTI without flank pain","report","recognized",true],
+ ["o01","troponin","Order troponin without delaying reperfusion","report","recognized",true],
+ ["o01","acs","DDx ACS, no tearing back pain","report","recognized",false],
+ ["o01","pe","DDx PE without chest wall tenderness","report","recognized",true],
+ ["o12","diet","ลดนม เพิ่มเนื้อสัตว์","report","recognized",true],
+ ["o12","diet","increase milk","report","contradicted",false],
+ ["o12","diet","reduce meat","report","contradicted",false],
+ ["o12","diet","do not increase milk","report","needs-review",false],
+ ["o12","diet","ไม่ควรเพิ่มนม","report","needs-review",false],
+ ["o05","bppv","BPPV is not the diagnosis","report","contradicted",false],
+ ["o13","uti","Ruled out UTI","report","contradicted",false],
+ ["o01","dissection","no need to rule out aortic dissection","report","contradicted",false],
+ ["o01","dissection","do not consider aortic dissection","report","contradicted",false],
+ ["o01","pe","no ACS, PE","report","needs-review",false],
+ ["o05","bppv","rule out BPPV","report","needs-review",false],
+ ["o05","bppv","BPPV is not excluded","report","needs-review",false],
+ ["o05","bppv","BPPV but BPPV ruled out","report","needs-review",false],
+ ["o01","urgent_ecg","ECG not necessary","test","contradicted",false],
+ ["o01","urgent_ecg","Order ECG, don't wait for troponin","test","recognized",false],
+ ["o03","urgent","not urgent, go home","report","contradicted",false],
+ ["o15","side","ไม่ต้องตะแคงตัว","report","contradicted",false],
+ ["o05","bppv","maybe BPPV","report","needs-review",false],
+];
+for(const [id,criterion,text,mode,status,tick] of reviewPairs)check("Scoped marker "+id+":"+criterion+" — "+text,()=>{
+ const r=rec(id,[{text,mode}]);R.init(r);const item=R.prepare(r).find(x=>x.id===criterion);
+ assert.equal(item.evidence?.status,status);
+ assert.equal(!!r.checked["strict:"+criterion],tick);
+});
+check("Earlier policy keeps explicitly reviewed selections instead of silently regrading",()=>{
+ const r=rec("o05",[{text:"BPPV ไม่มี central sign",mode:"report"}]);r.strictInitialized=true;r.markingPolicy=3;r.checked["strict:bppv"]=false;r.reviewed=true;R.init(r);assert.equal(r.markingPolicy,3);assert.equal(r.checked["strict:bppv"],false);assert.equal(R.prepare(r).find(x=>x.id==="bppv").evidence.status,"recognized");
+});
+check("Focused patient questions do not return unrelated facts",()=>{
+ const q=E.resolve(BYID.o04,"เคยปวดรุนแรงที่สุดในชีวิตแบบทันทีไหม","patient",{});assert.deepEqual(Array.from(q.facts),["thunder"]);assert.match(q.text,/ไม่เคยปวด/);
+ const contraception=E.resolve(BYID.o10,"กินยาคุมอยู่ไหม","patient",{});assert.deepEqual(Array.from(contraception.facts),["contracep"]);assert.match(contraception.text,/ถุงยาง/);
+ const screen=E.resolve(BYID.o10,"เคยตรวจมะเร็งปากมดลูกไหม","patient",{});assert.equal(screen.unavailable,true);assert.equal(screen.facts.length,0);
+ const exam=E.resolve(BYID.o06,"physical exam","exam",{});assert.match(exam.text,/specify the examination/);assert.equal(exam.facts.length,0);
 });
 
 console.log(n+" quality checkpoint checks passed");

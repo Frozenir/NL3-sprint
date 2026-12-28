@@ -3,7 +3,7 @@
    until explicitly verified. Patient/examiner volunteered content is never credited. */
 const StrictRubric=(()=>{
  const C=ClinicalProfiles.cases, R={};
- const I=(id,label,patterns,opts={})=>({id,label,patterns:Array.isArray(patterns)?patterns:[patterns],weight:opts.weight||1,critical:!!opts.critical,mode:opts.mode||"any",allowNeg:!!opts.allowNeg,explain:opts.explain||"",category:opts.category||"Assessment",requireFacts:opts.requireFacts||[],afterFacts:opts.afterFacts||[],rejectPatterns:opts.rejectPatterns||[]});
+ const I=(id,label,patterns,opts={})=>({id,label,patterns:Array.isArray(patterns)?patterns:[patterns],weight:opts.weight||1,critical:!!opts.critical,mode:opts.mode||"any",allowNeg:!!opts.allowNeg,explain:opts.explain||"",category:opts.category||"Assessment",requireFacts:opts.requireFacts||[],afterFacts:opts.afterFacts||[],rejectPatterns:opts.rejectPatterns||[],rejectStandalone:!!opts.rejectStandalone});
  const P=(id,label,p,opts={})=>I(id,label,p,{category:"Communication",...opts});
  const E=(id,label,p,opts={})=>I(id,label,p,{mode:"exam",category:"Physical examination",...opts});
  const T=(id,label,p,opts={})=>I(id,label,p,{mode:"test",category:"Investigations",...opts});
@@ -92,7 +92,7 @@ const StrictRubric=(()=>{
  set("o10",allH("o10"),[vital,E("pallor","Assess pallor","pallor|ตรวจซีด|ดูซีด|conjunctiva"),E("abd","Abdominal examination","ตรวจท้อง|คลำท้อง|abdominal exam"),P("chaperone","Consent and chaperone for pelvic exam","chaperone|ผู้ช่วย|ขออนุญาตตรวจภายใน"),E("pelvic","Appropriate pelvic examination","pelvic|speculum|bimanual|ตรวจภายใน"),T("preg","Pregnancy test","pregnancy test|hcg|upt|ตรวจการตั้งครรภ์|ตรวจครรภ์",{critical:true}),T("cbc","CBC / Hb","cbc|hb|hemoglobin|haemoglobin|ตรวจเลือด"),T("us","Pelvic ultrasound","ultrasound|อัลตราซาว|u/s"),A("palm","Consider structural/nonstructural causes","palm|leiomyoma|myoma|fibroid|เนื้องอกมดลูก|polyp|coagulopathy"),A("referral","Risk-based follow-up/endometrial evaluation","endometrial|biopsy|เยื่อบุโพรงมดลูก|ส่งต่อ|refer"),safety]);
  set("o11",allH("o11"),[
  E("weight","Measure weight","weight|ชั่งน้ำหนัก|น้ำหนัก"),E("length","Measure length","length|วัดความยาว|วัดส่วนสูง"),E("head","Measure head circumference","head circumference|รอบศีรษะ"),E("growth","Plot growth trajectory","growth chart|กราฟการเจริญเติบโต|กราฟน้ำหนัก"),E("development","Age-appropriate developmental assessment","development|ตรวจพัฒนาการ"),A("breast","Discuss continued breastfeeding","นมแม่|breastfeed"),A("complementary","Explain age-appropriate complementary feeding from 6 months","อาหารเสริม|อาหารตามวัย|complementary|solid food",{rejectPatterns:["(?:wait|delay).*until.*(?:9|12)\\s*months|งด.*อาหารเสริม.*(?:9|12).*เดือน"]}),A("iron","Iron-rich foods","ธาตุเหล็ก|iron|อาหาร.*เนื้อ"),A("sleep","Safe sleep","นอนหงาย|safe sleep|back to sleep"),A("injury","Injury prevention / safety","ป้องกัน.*อุบัติเหตุ|injury|safety|สำลัก"),A("oral","Oral health","ฟัน|ช่องปาก|oral health"),follow,invite,safety]);
- set("o12",allH("o12"),[vital,E("pallor","Assess pallor","pallor|ซีด"),E("jaundice","Assess jaundice","jaundice|เหลือง"),E("abd","Assess liver/spleen","ตับ|ม้าม|liver|spleen|hepatosplen"),E("growth","Assess growth","growth|ชั่งน้ำหนัก|วัดส่วนสูง"),A("ida","Recognise possible iron deficiency anaemia","iron deficiency|\\bida\\b|โลหิตจาง.*ขาดธาตุเหล็ก"),A("thal","Consider thalassaemia","thalass|ธาลัส"),T("cbc","Interpret CBC/indices","cbc|mcv|hb|เม็ดเลือด"),T("ferritin","Ferritin / iron profile","ferritin|iron stud|เฟอร์ริติน"),T("film","Peripheral smear","smear|film|pbs|สเมียร์"),A("iron","Discuss indicated oral iron","oral iron|ธาตุเหล็ก.*กิน|ยาธาตุเหล็ก"),A("diet","Discuss milk reduction and iron-rich diets","ลด.*นม|เนื้อสัตว์|อาหาร.*ธาตุเหล็ก|iron rich|milk.*reduce"),follow,safety]);
+ set("o12",allH("o12"),[vital,E("pallor","Assess pallor","pallor|ซีด"),E("jaundice","Assess jaundice","jaundice|เหลือง"),E("abd","Assess liver/spleen","ตับ|ม้าม|liver|spleen|hepatosplen"),E("growth","Assess growth","growth|ชั่งน้ำหนัก|วัดส่วนสูง"),A("ida","Recognise possible iron deficiency anaemia","iron deficiency|\\bida\\b|โลหิตจาง.*ขาดธาตุเหล็ก"),A("thal","Consider thalassaemia","thalass|ธาลัส"),T("cbc","Interpret CBC/indices","cbc|mcv|hb|เม็ดเลือด"),T("ferritin","Ferritin / iron profile","ferritin|iron stud|เฟอร์ริติน"),T("film","Peripheral smear","smear|film|pbs|สเมียร์"),A("iron","Discuss indicated oral iron","oral iron|ธาตุเหล็ก.*กิน|ยาธาตุเหล็ก"),A("diet","Discuss milk reduction and iron-rich diets","ลด(?:ปริมาณ|การดื่ม|การกิน)?\\s*(?:นม|การให้นม)|(?:เพิ่ม|แนะนำ|ให้กิน|ให้รับประทาน).*?(?:เนื้อสัตว์|เนื้อแดง|อาหาร.*ธาตุเหล็ก)|อาหาร.*ธาตุเหล็ก|iron.rich|(?:reduce|limit|decrease).*milk|milk.*(?:reduce|limit|decrease)",{rejectStandalone:true,rejectPatterns:["(?:เพิ่ม|ให้กินเพิ่ม|ให้ดื่มเพิ่ม)(?:ปริมาณ|การดื่ม|การกิน)?\\s*นม|(?:กิน|ดื่ม|ให้)นม(?:วัว)?\\s*เพิ่ม|ลด(?:ปริมาณ|การกิน|การรับประทาน)?\\s*(?:เนื้อสัตว์|เนื้อแดง|อาหารที่มีธาตุเหล็ก)|(?:increase|more)(?:\\s+(?:the|amount of|cow.s|cow|whole)){0,3}\\s+milk|(?:reduce|avoid|decrease|less)(?:\\s+(?:the|amount of|intake of|red)){0,3}\\s+(?:meat|iron.rich|iron intake)"]}),follow,safety]);
  set("o13",allH("o13"),[vital,E("hydration","Assess perfusion and hydration","hydration|ขาดน้ำ|capillary|perfusion"),E("ent","ENT examination","หู|คอ|ent|otoscop"),E("lungs","Respiratory examination","ฟังปอด|auscult|lung"),E("abd","Abdominal/flank examination","คลำท้อง|ตรวจท้อง|flank|cva"),E("skin_neuro","Skin/neurological red flags","ตรวจผื่น|คอแข็ง|neuro|mening|skin"),A("uti","Consider UTI","\\buti\\b|urinary tract infection|ติดเชื้อ.*ปัสสาวะ"),A("urine","Obtain suitable urine sample","ตรวจปัสสาวะ|urinalysis|urine sample|เก็บปัสสาวะ",{mode:"any",critical:true}),A("culture","Obtain urine culture before antibiotics when indicated","urine culture|เพาะเชื้อ.*ปัสสาวะ|culture.*ก่อน.*ยา",{mode:"any",critical:true}),A("guided","Testing/treatment guided by clinical condition","clinical appearance|age|ตามอาการ|ตามความรุนแรง|ตามผลตรวจ|antibiotic"),follow,safety]);
  set("o14","perception invitation support concern",[
  P("privacy","Ensure privacy / appropriate setting","ส่วนตัว|เป็นส่วนตัว|ห้องเงียบ|privacy|private room|quiet room"),
@@ -541,12 +541,63 @@ const StrictRubric=(()=>{
   A("family","Communicate with family and document","family|parents|ครอบครัว|บิดามารดา|ผู้ปกครอง|บันทึก|document")
  ],{common:false,notes:"Fixed instructor-led newborn resuscitation sequence; stage findings/decisions only. Simulation transitions do not certify actual technique. Epinephrine is not indicated for the supplied HR recovery; conditional escalation knowledge is separately reviewed."});
  function statement(t){return !(/^(?:คุณ|คนไข้|น้อง|ผู้ป่วยมี|มี|เคย|ถาม|ขอถาม|ถามว่า|do you|does|have you|has|did you|what|when|how|is it|is this|could this be|could it be|are you)/i.test(t.trim())&&/[?]|ไหม|หรือเปล่า|หรือไม่/.test(t));}
- // A keyword is only a potential match. Check the action's polarity and contradictions
- // in its clause; correct negative recommendations must explicitly opt in (allowNeg).
- const negation=/(?:\b(?:not|never|no|no need|no indication|no evidence of|negative for|without|unlikely|rule out|skip|avoid|defer|withhold|stop|decline|refuse|don['’]?t|do not|cannot|can['’]?t)\b|ไม่(?:ต้อง|ควร|จำเป็น|ให้|ทำ|ตรวจ|ขอ|ส่ง|ใช้|รีบ|ฉุกเฉิน|ใช่|คิดว่า|ได้|พบ|มี|สามารถ|เอา|ตะแคง|สั่ง|แนะนำ|รักษา|เลือก|รับ|ทราบ|ตรวจพบ)|งด|ห้าม|หยุด|รอไปก่อน)/i;
+ // Match polarity around the exact concept. A distant negative in another
+ // finding is not evidence that this concept was rejected. This remains a
+ // conservative bilingual heuristic, not a clinical-language model.
+ const negation=/(?:\b(?:not|never|no|no need|no indication|no evidence of|negative for|without|unlikely|rule out|ruled out|excluded|skip|avoid|defer|withhold|stop|decline|refuse|don['’]?t|do not|cannot|can['’]?t)\b|ไม่(?:น่า(?:จะ)?ใช่|เหมือน|ค่อย|ต้อง|ควร|จำเป็น|ให้|ทำ|ตรวจ|ขอ|ส่ง|ใช้|รีบ|ฉุกเฉิน|ใช่|คิดว่า|ได้|พบ|มี|สามารถ|เอา|ตะแคง|สั่ง|แนะนำ|รักษา|เลือก|รับ|ทราบ|ตรวจพบ|น่าเป็น|น่าจะเป็น)|งด|ห้าม|หยุด|รอไปก่อน)/i;
  const clauses=t=>t.split(/\s*[,;!?\n]\s*|(?<!\d)\.\s+|\s+\b(?:but|however|instead|and then)\b\s+|แต่|อย่างไรก็ตาม/).map(x=>x.trim()).filter(Boolean);
  const rejection=(it,t)=>it.rejectPatterns?.some(p=>ClinicalEngine.any(t,p));
- const dia=/^(?:dx(?:_|$)|stroke$|migraine$|acs$|pe$|cts$|bppv$|ida$|uti$|localization$|radiculopathy$|et$|why$)/;
+ const dia=/^(?:dx(?:_|$)|stroke$|migraine$|acs$|pe$|dissection$|cts$|bppv$|ida$|uti$|localization$|radiculopathy$|et$|why$)/;
+ const differential=item=>/^differential:|^consider\b/i.test(item.label);
+ // These modifiers must be immediately attached to the matched term, with only
+ // a short list of action verbs/qualifiers allowed in between.
+ const beforeNegative=/(?:\b(?:not|never|no|unlikely|negative for|no evidence of|no indication for|no need (?:to|for)|does not|do not|don['’]?t|will not|won['’]?t|skip|avoid|defer|withhold|stop|decline|refuse|cannot|can['’]?t|exclude|excluded|ruled out|disproved|rejected)(?:\s+(?:to|for|be|have|order|request|obtain|check|perform|assess|do|give|start|administer|send|arrange|need|require|suspect|consider|think|diagnose|prioritize|an?|the|any|further|urgent|immediate|likely|possible|routine|now)){0,6}\s*$|(?:ไม่(?:น่า(?:จะ)?ใช่|น่าจะเป็น|เหมือน|คิดว่า(?:เป็น)?|ใช่|พบ|มี|ได้(?:เป็น|ให้|ทำ|ตรวจ)?|ต้อง(?:การ)?|ควร|จำเป็น(?:ต้อง)?|ขอ|ให้|ทำ|ตรวจ|ส่ง|รีบ|สามารถ|สั่ง|แนะนำ|รักษา|เลือก|รับ|ทราบ|ตะแคง)|งด|ห้าม|หยุด)(?:\s*(?:ขอ|ทำ|ตรวจ|ส่ง|ให้|ไป|สั่ง|ประเมิน|เริ่ม|รีบ|กิน|ใช้|รักษา|เป็น|ต้อง|การ|ยา|ทันที|อีก)){0,5}\s*$)/i;
+ const afterNegative=/^\s*(?:(?:is|are|was|were|has been|have been|can be|should be)\s+)?(?:ruled out|excluded|unlikely|negative|not\s+(?:needed|indicated|required|necessary|present|suspected|likely|urgent|appropriate|recommended|the diagnosis|a diagnosis|the cause|the problem)|absent|disproved|rejected|no longer\s+(?:suspected|indicated|needed))\b|^\s*(?:ถูกตัดออก|ตัดออกแล้ว|ไม่น่าใช่|ไม่จำเป็น(?:ต้อง)?|ไม่ต้อง(?:ทำ|ตรวจ|ให้|ส่ง|รักษา)|ไม่ควร(?:ทำ|ตรวจ|ให้|ส่ง|รักษา)|ไม่ได้เป็น|ไม่พบโรค)/i;
+ const ruleOutBefore=/(?:\b(?:rule out|r\/o|exclude|cannot exclude|can['’]?t exclude|cannot rule out)(?:\s+(?:an?|the|possible)){0,2}\s*|(?:แยกโรค|ต้องแยก|ต้องนึกถึง|ยังตัดไม่ได้|ไม่สามารถตัด)(?:\s*โรค)?\s*)$/i;
+ const unresolvedAfter=/^\s*(?:(?:is|was|has been|can be)\s+)?(?:not (?:ruled out|excluded)|cannot be excluded|cannot be ruled out|to be ruled out)\b|^\s*(?:ยังตัดออกไม่ได้|ยังแยกไม่ได้)/i;
+ const tentative=/\b(?:maybe|perhaps|possibly|cannot exclude)\b|อาจจะ|ไม่แน่ใจ|สงสัยว่า/;
+ function polarity(item,clause,span){
+   const before=clause.slice(0,span.start),matched=clause.slice(span.start,span.end),after=clause.slice(span.end);
+   if(/\b(?:no need to|do not|don['’]?t|never|should not|not necessary to|won['’]?t)\s+(?:rule out|exclude)\s+(?:(?:an?|the|possible)\s+)?$|ไม่(?:ต้อง|ควร|จำเป็นต้อง)\s*(?:แยกโรค|แยก|นึกถึง|ตรวจหา)\s*$/.test(before))return "contradicted";
+   if(ruleOutBefore.test(before)||unresolvedAfter.test(after)){
+     // A plan to rule out a disease is valid evidence for a differential,
+     // but is not proof that a diagnosis is established.
+     return differential(item)?"recognized":"needs-review";
+   }
+   if(beforeNegative.test(before)||afterNegative.test(after))return "contradicted";
+   // Negation caught inside a broad regex span is ambiguous unless an authored
+   // explicit reject rule establishes the opposite clinical action.
+   const inner=item.id==="dx_nstemi"?matched.replace(/(?:ไม่มี|ไม่).*?st\s*elevation/g,"non-st elevation"):item.id==="migraine"?matched.replace(/without aura|ไม่มีออร่า/g,"non-aura"):matched;
+   if(negation.test(inner))return "needs-review";
+   // Do not precheck an unclear list of excluded targets (e.g. no X or Y).
+   // A new positive request/assertion after the negative starts a new intent.
+   if(negation.test(before)&&!/(?:\b(?:suspect|likely|consider|diagnose|order|request|obtain|perform|give|start|check|ddx|differential|consistent with|therefore|thus)\s+(?:an?\s+|the\s+)?|(?:สงสัย|นึกถึง|วินิจฉัย|คิดว่า|ขอ|ตรวจ|ส่ง|เริ่ม|ให้|ควร)\s*)$/i.test(before))
+     return "needs-review";
+   return "recognized";
+ }
+ function evidencePolarity(item,t){
+   const segments=clauses(t);
+   const all=segments.flatMap((c,i)=>item.patterns.flatMap(p=>ClinicalEngine.matchSpans(c,p).map(span=>({c,i,span,p}))));
+   const statuses=[];
+   for(const p of item.patterns){
+     let matches=all.filter(m=>m.p===p);
+     if(!matches.length)matches=ClinicalEngine.matchSpans(t,p).map(span=>({c:t,i:0,span,p}));
+     const results=matches.map(m=>{
+       let status=polarity(item,m.c,m.span);
+       // A comma-separated list can inherit a preceding negation. Leave later
+       // bare list members for review unless a fresh positive action is clear.
+       if(status==="recognized"&&m.i>0&&m.span.start===0&&negation.test(segments[m.i-1])&&!/\b(?:but|however|instead)\b|แต่/.test(t))status="needs-review";
+       return status;
+     });
+     if(results.includes("contradicted")&&results.includes("recognized"))statuses.push("needs-review");
+     else if(results.includes("contradicted"))statuses.push("contradicted");
+     else if(results.includes("needs-review")||!results.length)statuses.push("needs-review");
+     else statuses.push("recognized");
+   }
+   if(statuses.includes("contradicted"))return "contradicted";
+   if(statuses.includes("needs-review"))return "needs-review";
+   return "recognized";
+ }
  function candidateEvidence(item,msgs){
    let positive=null,negative=null,uncertain=null;
    const found=(i,m,status,kind="explicit",reason="")=>({index:i,text:m.text,kind,status,reason,suggested:status!=="recognized"||!!item.critical});
@@ -566,19 +617,25 @@ const StrictRubric=(()=>{
      if(item.mode==="investigation"&&m.mode!=="test"&&!(m.mode==="report"&&statement(t)&&/ขอ|ส่ง|ตรวจ|order|request|obtain|perform|arrange|check|measure|urgent|immediate|ไม่ต้อง|ไม่ควร|no need|do not/.test(t)))continue;
      if(item.mode==="statement"&&(!statement(t)||/^(?:should i|should we|shall i|can i give|could i give|would i|do i need to|is it appropriate to|is this|could this be|is it possible that|ควร.*ไหม|ควร.*หรือไม่|ต้อง.*ไหม|ให้.*ดีไหม|ใช่.*ไหม$)/.test(t)))continue;
      if(item.mode==="statement"&&m.mode==="test")continue;
-     if(!item.patterns.every(p=>ClinicalEngine.any(t,p)))continue;
-     const relevant=clauses(t).filter(c=>item.patterns.some(p=>ClinicalEngine.any(c,p)));
-     // Never let a declined investigation, negated action, or explicitly rejected
-     // contraindicated statement silently become automatic credit.
-     const declined=(["exam","test","report"].includes(m.mode)&&ClinicalEngine.declinedRequest(t)&&!item.allowNeg);
-     const rejected=relevant.some(c=>rejection(item,c))||rejection(item,t);
-     const contradicted=declined||rejected||(!item.allowNeg&&relevant.some(c=>negation.test(item.id==="dx_nstemi"?c.replace(/(?:ไม่มี|ไม่).*?st\s*elevation/g,"non-st elevation"):item.id==="migraine"?c.replace(/without aura|ไม่มีออร่า/g,"non-aura"):c)));
-     if(contradicted){negative=found(i,m,"contradicted","explicit","The matched phrase is negated or conflicts with the criterion.");continue;}
+     const matches=item.patterns.every(p=>ClinicalEngine.any(t,p));
+     const rejects=clauses(t).flatMap(c=>item.rejectPatterns.flatMap(p=>ClinicalEngine.matchSpans(c,p).map(span=>({c,span}))));
+     // For explicit opposite-action patterns (diet), "do not increase milk"
+     // is not the same advice as "increase milk". If this is the only evidence,
+     // flag it for review instead of awarding an incomplete plan automatically.
+     const rejected=(matches||item.rejectStandalone)&&rejects.some(m=>!item.rejectStandalone||polarity(item,m.c,m.span)==="recognized");
+     const reversalReview=item.rejectStandalone&&rejects.length>0&&!rejected&&!matches;
+     if(!matches&&!rejected&&!reversalReview)continue;
+     const scoped=reversalReview?"needs-review":item.allowNeg?"recognized":evidencePolarity(item,t);
+     // Explicit authored contraindications and direct negations never preselect.
+     // Diagnosis-specific broad reject patterns may capture unrelated findings:
+     // if the exact term is not negated, route to human review rather than label
+     // the entire answer contradicted.
+     const status=rejected?(dia.test(item.id)&&scoped!=="contradicted"&&!item.rejectStandalone?"needs-review":"contradicted"):scoped;
+     if(status==="contradicted"){negative=found(i,m,"contradicted","explicit","The matched concept is directly rejected or conflicts with the criterion.");continue;}
      if(item.requireFacts?.length&&!item.requireFacts.every(f=>m.facts?.includes(f)))continue;
      if(item.afterFacts?.length&&!item.afterFacts.every(f=>msgs.slice(0,i).some(prior=>prior.role==="candidate"&&prior.facts?.includes(f))))continue;
-     // A bare keyword is not enough where the statement is phrased as uncertainty.
-     const doubtful=(!item.allowNeg&&dia.test(item.id)&&/\b(?:maybe|perhaps|possibly|cannot exclude)\b|อาจจะ|ไม่แน่ใจ|สงสัยว่า/.test(t)&&!/^ddx\b|differential/.test(t));
-     const e=found(i,m,doubtful?"needs-review":"recognized","explicit",doubtful?"Tentative wording — verify the clinical intent.":"");
+     const doubtful=status==="needs-review"||(!item.allowNeg&&dia.test(item.id)&&tentative.test(t)&&!differential(item)&&!/^ddx\b|differential/.test(t));
+     const e=found(i,m,doubtful?"needs-review":"recognized","explicit",doubtful?"Scope, uncertainty or combined clinical concepts need verification.":"");
      if(doubtful)uncertain=e;else positive=e;
    }
    if(negative&&positive)return {...negative,status:"needs-review",suggested:true,reason:"Conflicting candidate statements — verify the full transcript.",otherText:positive.text};
@@ -593,7 +650,7 @@ const StrictRubric=(()=>{
    if(record.rubricVersion!==2||record.kind!=="OSCE")return;
    if(record.strictInitialized)return;
    record.checked??={};for(let item of prepare(record)||[]){if(item.evidence?.status==="recognized"&&!item.evidence.suggested&&!item.critical)record.checked["strict:"+item.id]=true;}
-   record.strictInitialized=true;record.markingPolicy=3;
+   record.strictInitialized=true;record.markingPolicy=4;
  }
  function measure(record){const list=prepare(record)||[];let total=list.reduce((n,x)=>n+x.weight,0),earned=list.reduce((n,x)=>n+(record.checked?.["strict:"+x.id]?x.weight:0),0);return {total,earned,percent:total?100*earned/total:0,list};}
  // MEQ pilot: independently assess explicit components; each allocation adds up exactly
