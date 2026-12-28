@@ -69,6 +69,10 @@ const ClinicalEngine=(()=>{
  const histQuestion=t=>/(?:เคย|ประวัติ|ก่อนหน้า|ครั้งก่อน|previous|have you|has (?:he|she)|did you)/i.test(t);
  const testRequest=t=>/(?:ขอ(?:ดู|ทราบ)?ผล|ส่งตรวจ|สั่งตรวจ|ขอส่ง|ขอทำ|ขอ(?:ดู)?(?:ekg|ecg|cbc|x-ray|xray|ct|mri|us|ultrasound)|ขออัลตรา|order|request|obtain|investigat|result of|lab result)/i.test(t);
  const examRequest=t=>/(?:ขอตรวจ|ขออนุญาตตรวจ|ขอฟัง|ขอคลำ|ขอวัด|ขอทดสอบ|^ตรวจ|^ทำ (?:finger|heel)|ฟังเสียง|คลำชีพจร|คลำท้อง|วัดความดัน|วัดชีพจร|perform|examin|auscultate|palpate|inspect|measure)/i.test(t);
+ // An explicitly declined test/examination is not a request. Keep this anchored so
+ // genuine history questions such as "ไม่มีไข้ใช่ไหม" still work.
+ const declinedRequest=t=>/^(?:(?:i\s+)?(?:do not|don't|dont|will not|won't|no need to|skip|avoid)\s+(?:(?:request|order|check|obtain|perform|examine|assess|measure|simulate|do|inspect|auscultate|palpate|get|test|ct|ecg|x.ray|cbc|lp)\b)|(?:ไม่ขอ(?:ตรวจ|ดู|ทราบ|ส่ง|ทำ|ฟัง|คลำ|วัด)|ไม่(?:ต้อง|จำเป็นต้อง)?(?:ส่งตรวจ|ตรวจ|สั่งตรวจ|ฟัง|คลำ|วัด|จำลอง|ทำ(?:\s*(?:ecg|ekg|cbc|ct|mri|lp)|การตรวจ|หัตถการ))|งด(?:ตรวจ|ส่งตรวจ|ทำ)))/i.test(t);
+
  const assoc=t=>/(?:อาการอื่น|อาการร่วม|มีอาการอะไรอีก|มีอะไรอีก|อย่างอื่นร่วม|อย่างอื่นอีก|นอกจาก(?:นี้|อาการ)|มีอะไรผิดปกติอีก|anything else|other symptoms|associated symptoms|accompanying|along with)/i.test(t);
  const opening=t=>/(?:มาด้วยอะไร|มาด้วยเรื่องอะไร|มาวันนี้ด้วยอะไร|วันนี้มาเรื่องอะไร|วันนี้มาทำอะไร|มาหาหมอ(?:เพราะ|ด้วย|เรื่อง)?อะไร|มาโรงพยาบาลทำไม|มาหาหมอทำไม|อาการอะไร|เป็นอะไรมา|ช่วยเล่า(?:อาการ|ให้ฟัง)|เล่าอาการ|อาการเป็นยังไงบ้าง|chief complaint|what brings|what happened|what.s wrong|how can i help|what is the problem|tell me about (?:your|the) symptoms)/i.test(t);
  const greeting=t=>/(?:สวัสดี|hello|^hi[ .!,]|good morning|good afternoon)/i.test(t);
@@ -106,7 +110,7 @@ const ClinicalEngine=(()=>{
    }
    if(c.id==="o14"){
      const disclose=/(?:ผล(?:ตรวจ|ชิ้นเนื้อ).*?(?:มะเร็ง|เนื้อร้าย)|(?:ยืนยัน|พบ)ว่า.*(?:มะเร็ง|เนื้อร้าย)|เป็นมะเร็ง(?:จริง|เต้านม)|you have (?:breast )?cancer|biopsy (?:shows|confirms).*(?:cancer|carcinoma)|invasive carcinoma)/i.test(t);
-     if(disclose&&!ctx.disclosed&&!isQuestion(t)){ctx.disclosed=true;return make(a.history[4].t,"report",["disclosure"])}
+     if(disclose&&!/(?:ไม่(?:ได้|ใช่|พบ|เป็น|มี|ยืนยัน)|ไม่.*(?:มะเร็ง|เนื้อร้าย)|\b(?:no|not|negative for|benign)\b.*(?:cancer|carcinoma))/.test(t)&&!ctx.disclosed&&!isQuestion(t)){ctx.disclosed=true;return make(a.history[4].t,"report",["disclosure"])}
      if(/ทวน|สรุป|เข้าใจไหม|มีอะไรสงสัย|มีคำถามไหม|teach.?back|any questions|tell me what you understand/.test(t)&&ctx.disclosed)return make(a.history[6].t,"report",["teachback"]);
      if(/เสียใจ|ขอโทษ|เข้าใจ.*ความรู้สึก|ยาก.*รับ|take your time|i am sorry|must be difficult|empath/.test(t))return make(ctx.disclosed?"(น้ำตาคลอ) ขอบคุณค่ะ ขอเวลาทำใจสักครู่นะคะ":"ขอบคุณค่ะ ดิฉันพร้อมฟังผลแล้วค่ะ","report");
      if(/ขั้นตอน|แผน|รักษา|ส่งต่อ|next step|treat|plan/.test(t)&&ctx.disclosed)return make(a.history[5].t,"report");
@@ -312,6 +316,7 @@ const ClinicalEngine=(()=>{
  }
  function resolve(c,input,role="patient",ctx={}){
    const p=ClinicalProfiles.cases[c.id],a=actors[c.id],t=norm(input);
+   if((role==="exam"||role==="test"||(role==="patient"&&!histQuestion(t)))&&declinedRequest(t))return make("Examiner: No examination or investigation was requested.",role,[],{examiner:true});
    if(!p)return {...ClinicalLanguage.resolve(c,t,role,ctx),facts:[],method:"legacy"};
    if(c.id==="o27")return cprScenario(t,role,ctx);
    if(c.id==="o30")return newbornScenario(t,role,ctx);
@@ -399,6 +404,6 @@ const ClinicalEngine=(()=>{
      return respondFacts(p,[f],ctx,"semantic",{confidence:"review",semanticScore:result.score});
    }catch{return initial;}
  }
- return {resolve,resolveAsync,norm,examples,rankHistory,lexical,any,hit,semanticExamples};
+ return {resolve,resolveAsync,norm,examples,rankHistory,lexical,any,hit,semanticExamples,declinedRequest};
 })();
 

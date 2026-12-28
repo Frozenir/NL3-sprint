@@ -38,3 +38,7 @@ Run from the app directory:
 4. **Resume focused expansion:** prioritize gaps exposed by actual mock performance and clinically reviewed Council/recall mappings, not raw case count. Keep total expansion small and repeat this freeze/checkpoint each batch.
 
 Current recommendation: pause new cases, use the 73-case pilot and resolve validation defects before broadening it further.
+
+## Phase 9 follow-up
+
+The content freeze remains unchanged. See [CLINICAL-VALIDATION.md](CLINICAL-VALIDATION.md) for the 73-case desk review, focused guideline corrections and explicit source-review levels. The prior 311 checks are now **320 passing** (146 clinical engine, 85 upgrade, 89 quality checkpoint). Nine focused checks cover denied requests, staged diagnoses, safe disclosure, seizure counseling, resuscitation dosing, neonatal jaundice, and references. Independent clinician review, real-device pilot and stable release remain open.

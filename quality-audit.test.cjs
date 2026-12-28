@@ -70,4 +70,66 @@ check("Mixed-page domains reflect what is actually asked, not generic page numbe
  assert.equal(x["Examination"].total,15);assert.equal(x["Investigations"].total,15);assert.equal(x["Safety counselling"].total,10);
  const y=StudyUpgrade.domains({id:"m31",kind:"MEQ",checked:{}});assert.equal(y.Management.total,65);assert.equal(y.Differential,undefined);
 });
+
+// Phase 9: regression checks for substantive clinical and scoring corrections.
+check("Declined clinical requests return no observations or automatic marks",()=>{
+ const rows=replay("o22",[["do not order ECG","test"],["ไม่ขอตรวจ troponin","test"]]);
+ for(const row of rows){assert.equal(row.r.facts.length,0);assert.match(row.r.text,/No examination or investigation/);}
+ assert.equal(mark(rec("o22",rows),"ecg"),false);assert.equal(mark(rec("o22",rows),"troponin"),false);
+});
+check("ACS diagnosis and interpretation require staged clinical evidence",()=>{
+ const report={mode:"report",text:"NSTEMI with ST depression and rising troponin"};
+ assert.equal(mark(rec("o22",[report]),"dx_nstemi"),false);
+ const rows=replay("o22",[["ECG","test"],["troponin","test"]]);
+ assert.equal(mark(rec("o22",[...rows,report]),"dx_nstemi"),true);
+ assert.equal(mark(rec("o22",[...rows,{mode:"report",text:"no ST depression"}]),"ecg_interpret"),false);
+ assert.equal(mark(rec("o22",[{mode:"report",text:"ECG now"}]),"ecg_time"),false);
+ assert.equal(mark(rec("o22",[{mode:"report",text:"ECG within 10 minutes"}]),"ecg_time"),true);
+});
+check("Thyrotoxic periodic paralysis requires retrieved potassium and thyroid findings",()=>{
+ const report={mode:"report",text:"Thyrotoxic periodic paralysis"};
+ const rows=replay("o23",[["potassium","test"],["TSH","test"]]);
+ assert.equal(mark(rec("o23",[report]),"dx_tpp"),false);
+ assert.equal(mark(rec("o23",[rows[0],report]),"dx_tpp"),false);
+ assert.equal(mark(rec("o23",[...rows,report]),"dx_tpp"),true);
+});
+check("Cancer disclosure does not award false reassurance or trigger distress on negated diagnoses",()=>{
+ const ctx={};
+ const bad=E.resolve(BYID.o14,"ผลตรวจไม่พบมะเร็ง","report",ctx);
+ assert.ok(!bad.facts.includes("disclosure"));assert.ok(!ctx.disclosed);
+ assert.equal(mark(rec("o14",[{mode:"report",text:"ผลตรวจไม่พบมะเร็ง"}]),"disclose"),false);
+ const good=E.resolve(BYID.o14,"ผลชิ้นเนื้อพบว่าเป็นมะเร็งเต้านม","report",ctx);
+ assert.ok(good.facts.includes("disclosure"));assert.ok(ctx.disclosed);
+ assert.equal(mark(rec("o14",[{mode:"report",text:"ผลชิ้นเนื้อพบว่าเป็นมะเร็งเต้านม"}]),"disclose"),true);
+});
+check("Febrile seizure safety counselling requires the actual emergency action",()=>{
+ assert.equal(mark(rec("o15",[{mode:"report",text:"5 minutes"}]),"emergency"),false);
+ assert.equal(mark(rec("o15",[{mode:"report",text:"If seizure lasts 5 minutes call emergency services"}]),"emergency"),true);
+});
+check("Adult arrest epinephrine is a fixed IV/IO dose, not IM or weight based",()=>{
+ const rows=[{role:"candidate",mode:"exam",text:"pulse and rhythm",facts:["pulse0","rhythm0"]}];
+ function score(text){const r=rec("o27",[]);r.transcript=[...rows,{role:"candidate",mode:"report",text}];return mark(r,"epi");}
+ assert.equal(score("Give epinephrine 1 mg IV immediately"),true);
+ assert.equal(score("Give epinephrine 1 mg IM immediately"),false);
+ assert.equal(score("Give epinephrine 1 mg/kg IV immediately"),false);
+});
+check("Neonatal epinephrine requires weight-based IV/IO dose and prior ventilation/compressions",()=>{
+ function score(text){const r=rec("o30",[]);r.transcript=[{role:"candidate",mode:"exam",text:"heart rate",facts:["hr4"]},{role:"candidate",mode:"report",text}];return mark(r,"epi_conditional");}
+ assert.equal(score("If HR <60 after 60 seconds of coordinated compressions and ventilation, give epinephrine 0.01–0.03 mg/kg IV"),true);
+ assert.equal(score("If HR <60 after 60 seconds of coordinated compressions and ventilation, give epinephrine 0.01–0.03 mg IV"),false);
+ assert.equal(score("If HR <60 after 60 seconds of ventilation, give epinephrine 0.01–0.03 mg/kg IV"),false);
+});
+check("Jaundice chart and source context are case-specific; routine phototherapy does not score",()=>{
+ const rows=replay("o20",[["TSB","test"],["phototherapy chart","test"]]);
+ assert.match(rows[0].r.text,/17.0 mg\/dL at 94 hours/);assert.match(rows[1].r.text,/21.3 mg\/dL/);
+ assert.equal(mark(rec("o20",[...rows,{mode:"report",text:"Start phototherapy now"}]),"photo"),false);
+ assert.equal(mark(rec("o20",[...rows,{mode:"report",text:"Phototherapy not indicated now, below threshold"}]),"photo"),true);
+});
+check("Thai guideline anchors, age-specific vaccine booklet, and reference shelf remain coherent",()=>{
+ assert.ok(BYID.m09.refs.includes("pidThai2024"));assert.ok(BYID.m05.refs.includes("dkaThai2023"));
+ assert.ok(BYID.m26.refs.includes("dengueThai2023"));assert.ok(BYID.o11.refs.includes("vaccineThai2026"));
+ assert.ok(BYID.o20.refs.includes("biliTable"));
+ assert.ok(run("Object.values(REF).every(r=>SOURCES.some(s=>s[1]===r[1]))"));
+ const r=E.resolve(BYID.o11,"ขอดูสมุดวัคซีน","patient",{});assert.match(r.text,/IPV|ไอพีวี|โปลิโอ/i);
+});
 console.log(n+" quality checkpoint checks passed");

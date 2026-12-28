@@ -199,7 +199,7 @@ const ClinicalProfiles=(()=>{
  p("o11","6 เดือน","f","คุณแม่ของน้องอิง",[
  f("birth",0,"Birth history","คลอดครบกำหนด น้ำหนักแรกเกิด 3.1 กิโลกรัม ไม่มีภาวะแทรกซ้อนค่ะ"),f("milk",1,"Milk feeding","กินนมแม่เป็นหลักค่ะ","นมแม่|นมผง|กินนม|ให้นม|milk|breastfeed|formula"),f("diet",1,"Complementary feeding","ยังไม่ได้เริ่มอาหารเสริมจริงจังค่ะ","อาหารเสริม|อาหารตามวัย|solid food|complementary"),f("urine",2,"Urine output","ปัสสาวะวันละหลายครั้งค่ะ","ผ้าอ้อมเปียก"),f("stool",2,"Stools","อุจจาระปกติค่ะ"),
  f("gross",3,"Gross motor milestones","พลิกคว่ำหงายได้ นั่งโดยมีคนช่วยค่ะ","คว่ำ|พลิก|นั่ง|ชันคอ|ยืน|gross motor"),f("fine",3,"Fine motor milestones","พยายามเอื้อมหยิบของค่ะ","หยิบ|จับของ|เอื้อม|fine motor"),f("language",3,"Language milestones","ส่งเสียงอ้อแอ้ค่ะ","เสียง|อ้อแอ้|พูด|ภาษา|language|babbl"),f("social",3,"Social milestones","ยิ้มตอบและมองตามค่ะ","ยิ้ม|สบตา|มองตาม|social smile|social milestone"),
- f("vaccine",4,"Immunisation history","นำสมุดวัคซีนมาด้วย ได้ตามนัดก่อนหน้านี้ค่ะ"),f("pmh",5,"Previous illness","ที่ผ่านมาแข็งแรง ไม่มีโรคประจำตัวค่ะ","เจ็บป่วย|ป่วยบ่อย"),f("allergy",5,"Allergy","ไม่เคยแพ้ยาหรืออาหารที่ทราบค่ะ"),f("sleep",6,"Sleep position","นอนหงายในเตียงเด็กค่ะ","นอน|เตียง|sleep"),f("caregiver",6,"Primary caregiver / safety","แม่เป็นผู้ดูแลหลักค่ะ","ใครเลี้ยง|ใครดูแล|อยู่กับใคร|caregiver|support"),f("concern",7,"Caregiver concerns","อยากเริ่มอาหารเสริม แต่ยังไม่รู้เริ่มอะไรและให้เท่าไรค่ะ")
+ f("vaccine",4,"Immunisation history","นำสมุดวัคซีนมาด้วยค่ะ แรกเกิดได้ BCG และ HB ตามนัด; 2 และ 4 เดือนได้ DTP-HB-Hib 1–2, IPV 1–2 และ Rotarix ครบสองครั้ง ยังไม่ได้ฉีดของวันนี้ค่ะ"),f("pmh",5,"Previous illness","ที่ผ่านมาแข็งแรง ไม่มีโรคประจำตัวค่ะ","เจ็บป่วย|ป่วยบ่อย"),f("allergy",5,"Allergy","ไม่เคยแพ้ยาหรืออาหารที่ทราบค่ะ"),f("sleep",6,"Sleep position","นอนหงายในเตียงเด็กค่ะ","นอน|เตียง|sleep"),f("caregiver",6,"Primary caregiver / safety","แม่เป็นผู้ดูแลหลักค่ะ","ใครเลี้ยง|ใครดูแล|อยู่กับใคร|caregiver|support"),f("concern",7,"Caregiver concerns","อยากเริ่มอาหารเสริม แต่ยังไม่รู้เริ่มอะไรและให้เท่าไรค่ะ")
  ],{parent:true,development:["gross","fine","language","social"],associated:["concern"]});
  p("o12","2 ปี","f","คุณแม่ของน้องต้น",[
  f("onset",0,"Onset of pallor","สังเกตว่าซีดมาสองเดือนค่ะ"),f("duration",0,"Duration","ซีดมาประมาณสองเดือนค่ะ"),f("course",0,"Progression","ค่อย ๆ ซีดลงค่ะ"),
@@ -228,3 +228,4 @@ const ClinicalProfiles=(()=>{
  ],{associated:["fever","sweat","weight"],communication:true});
  return {cases:C,base};
 })();
+

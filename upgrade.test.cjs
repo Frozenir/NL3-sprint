@@ -268,8 +268,10 @@ check("Candidate-only marks: premature capnography, negated diagnosis and examin
  assert.equal(mark("o24",[{role:"examiner",mode:"test",text:"capnography",facts:["t0"]}],"waveform"),false);
  assert.equal(mark("o24",[{role:"candidate",mode:"test",text:"capnography",facts:["t0"]}],"waveform"),true);
  assert.equal(mark("o22",[{role:"candidate",mode:"report",text:"ไม่ใช่ NSTEMI"}],"dx_nstemi"),false);
- assert.equal(mark("o22",[{role:"candidate",mode:"report",text:"NSTEMI"}],"dx_nstemi"),true);
- assert.equal(mark("o23",[{role:"candidate",mode:"report",text:"thyrotoxic periodic paralysis"}],"dx_tpp"),true);
+ assert.equal(mark("o22",[{role:"candidate",mode:"report",text:"NSTEMI"}],"dx_nstemi"),false);
+ assert.equal(mark("o22",[{role:"candidate",mode:"test",text:"ECG",facts:["t0"]},{role:"candidate",mode:"test",text:"troponin",facts:["t1"]},{role:"candidate",mode:"report",text:"NSTEMI"}],"dx_nstemi"),true);
+ assert.equal(mark("o23",[{role:"candidate",mode:"report",text:"thyrotoxic periodic paralysis"}],"dx_tpp"),false);
+ assert.equal(mark("o23",[{role:"candidate",mode:"test",text:"potassium",facts:["t0"]},{role:"candidate",mode:"test",text:"TSH",facts:["t2"]},{role:"candidate",mode:"report",text:"thyrotoxic periodic paralysis"}],"dx_tpp"),true);
 });
 check("Manikin UI, staged transcript, strict review and persisted station score",()=>{
  run('startSim("OSCE",1,"o24",true);launchUnit()');

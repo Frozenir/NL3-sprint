@@ -107,3 +107,9 @@ node upgrade.test.cjs
 - Three new OSCEs: adhesive small bowel obstruction (o31), severe acute asthma (o32), adult diagnostic LP as a staged verbal supervised-manikin station (o33). The latter uses case-specific safety observations before releasing LP findings; does not infer real technical performance.
 - 40 MEQs + 33 OSCEs = 73; 113 confirmed historical topic-format gaps; 132 of 597 numbered Council rows with partial targeted practice; 939 Council row-format gaps. The full UI revision and stable deployment remain deferred.
 - Expansion paused for the [quality checkpoint and outstanding release gates](QUALITY-AUDIT.md). Run all three suites including node quality-audit.test.cjs. 311 automated checks pass; independent clinical and real-device validation are outstanding. GINA 2026 acute adult asthma oxygen target and inaccurate page-position domain grouping were clarified during the audit.
+
+## Clinical pilot phase 9 — clinical desk review (2026-12-28)
+
+- Frozen at 40 MEQ + 33 OSCE = 73. See the [case-by-case clinical review ledger](CLINICAL-VALIDATION.md) for clinical corrections, source provenance and remaining uncertainties. Independent clinician sign-off remains outstanding.
+- Thai-context and safety corrections, selected stricter evidence-based station scoring, and a complete reference-shelf index. No UX/UI redesign or stable deployment.
+- All three suites pass: 146 + 85 + 89 = 320 automated checks. Next gates: clinician review and timed real-device mock sessions, then full UX/UI revision.
