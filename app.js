@@ -21,7 +21,7 @@ const possible=kind=>BANK.filter(c=>c.kind===kind).reduce((a,c)=>a+totalQ(c),0);
 function dueItems(){return Object.values(state.results).filter(r=>r.due<=Date.now()&&BYID[r.id]).sort((a,b)=>a.score-b.score||a.due-b.due)}
 function selectCase(kind,quick=false){
  const due=dueItems().filter(r=>BYID[r.id].kind===kind);if(due.length)return {c:BYID[due[0].id],i:quick?due[0].index:0};
- let pool=BANK.filter(c=>c.kind===kind).sort((a,b)=>{let ap=itemCount(a)/totalQ(a),bp=itemCount(b)/totalQ(b);return (ap===1)-(bp===1)||(a.priority==="Core"?0:1)-(b.priority==="Core"?0:1)||ap-bp});
+ let pool=BANK.filter(c=>c.kind===kind).sort((a,b)=>{let ap=itemCount(a)/totalQ(a),bp=itemCount(b)/totalQ(b);return (ap===1)-(bp===1)||(a.priority==="Core"?0:1)-(b.priority==="Core"?0:1)||ap-bp||HistoryModel.bonus(b.id,kind)-HistoryModel.bonus(a.id,kind)});
  let c=pool[0];let i=quick?Array.from({length:totalQ(c)},(_,i)=>i).find(i=>!state.results[keyFor(c.id,i)])??0:0;return {c,i};
 }
 function recommend(){const m=daysTo(state.meqDate),o=daysTo(state.osceDate);if(m>=0&&o>=0)return m<=o?"MEQ":"OSCE";if(m>=0)return "MEQ";if(o>=0)return "OSCE";return "MEQ"}
@@ -62,7 +62,7 @@ function practice(){
 function bankCards(arr){return arr.length?arr.map(c=>'<button class="bankitem" data-action="case" data-id="'+c.id+'"><div><span class="pill '+(c.priority==="Core"?'':'lav')+'">'+c.system+'</span> <span class="level">'+c.priority+'</span><h3>'+esc(c.title)+'</h3><p>'+itemCount(c)+'/'+totalQ(c)+' completed · '+(c.kind==="MEQ"?'3 steps':'5-min station')+'</p></div><span class="go">›</span></button>').join(""):'<div class="empty">No matching topics.</div>'}
 function library(){
  let arr=BANK.filter(c=>(libraryKind==="All"||c.kind===libraryKind)&&(!librarySearch||[c.title,c.system,...c.summary].join(" ").toLowerCase().includes(librarySearch.toLowerCase())));
- return header("Knowledge library","Concise exam-focused notes")+
+ return header("Knowledge library","Concise exam-focused notes",'<button class="secondary" data-action="nav" data-tab="history">Exam intelligence</button>')+
  '<div class="segment">'+["All","MEQ","OSCE"].map(k=>'<button data-action="libkind" data-kind="'+k+'" class="'+(libraryKind===k?'active':'')+'">'+k+'</button>').join("")+'</div>'+
  '<input class="search" id="libsearch" placeholder="Find a topic or key concept" value="'+esc(librarySearch)+'" style="width:100%;margin-bottom:14px"><div id="liblist">'+libCards(arr)+'</div>'+
  '<div class="section"><div class="sectionhead"><h2>Reference shelf</h2></div><div class="card">'+SOURCES.map(r=>'<div class="source-item"><a href="'+esc(r[1])+'" target="_blank" rel="noopener"><strong>'+esc(r[0])+'</strong></a><p>'+esc(r[2])+'</p></div>').join("")+'</div></div><p class="warning">Study explanations and original marking rubrics are condensed educational aids. For bedside care, confirm Thai/national guidance, institution protocols and patient factors. International guidelines may differ from local ones.</p>';

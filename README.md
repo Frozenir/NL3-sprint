@@ -47,3 +47,11 @@ Run both automated suites from the repository root:
 node clinical-engine.test.cjs
 node upgrade.test.cjs
 ```
+
+## Clinical pilot phase 2 — exam intelligence and broader coverage
+
+- 28 MEQ cases and 21 OSCE stations, including new eight-stage cases on dengue, systemic UTI with obstruction, and upper GI bleeding; new HIV exposure counselling, Parkinsonism examination, neonatal jaundice, and knee OA stations.
+- Learn → Exam intelligence: 426 normalized recall slots (196 MEQ, 230 OSCE), from a previously reconciled 2019–2026 study archive. Filter by format/year/topic/family, inspect uncertain records, and view format-specific recurrence heatmaps. Counts are evidence of documented recalls, not probabilities or official questions.
+- A separate condensed 537-entry MCT 2567 competency reference includes approximate family mappings, source-page links, and local self-review checkboxes. Confirm which competency standard applies to your cohort.
+- Family-level practice-gap views and a modest recall-based tie-breaker in case recommendations. Reviewed weaknesses and recent attempts remain the primary learning signal. No personal performance data or source document contents are included in the published dataset.
+- Retains the existing visual design, storage key and original case IDs. A full UX/UI revision, clinician-led content validation, and real browser/offline/mobility testing remain later work.

@@ -15,3 +15,11 @@
 .result-table{width:100%;border-collapse:collapse;text-align:left;font-size:.9rem;margin-top:.6rem}
 .result-table th,.result-table td{padding:.55rem .4rem;border-bottom:1px solid var(--line,#dce4e5);vertical-align:top}
 .result-table th{font-weight:650}
+.history-controls{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;align-items:end}
+.history-filter{display:flex;flex-direction:column;gap:5px;min-width:135px;flex:1;font-size:.85rem}
+.history-filter .search{width:100%;min-width:0;margin:0}
+.history-tabs{flex-wrap:wrap}.history-tabs button{flex:1;min-width:100px}
+.history-scroll{overflow-x:auto}.history-table{border-collapse:collapse;width:100%;min-width:680px;font-size:.85rem}
+.history-table td,.history-table th{text-align:left;padding:9px;border-bottom:1px solid #e3e7e6;vertical-align:top}
+.history-table th{font-weight:600}.history-table td.history-hit{background:rgba(54,166,156,var(--strength,.3));text-align:center;font-variant-numeric:tabular-nums}
+.history-table td:not(.history-hit){font-variant-numeric:tabular-nums}.history-page{display:flex;gap:8px}.history-table .buttonlink{text-align:left}

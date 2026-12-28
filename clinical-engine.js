@@ -108,6 +108,15 @@ const ClinicalEngine=(()=>{
      if(/ตรวจ|เสมหะ|ติดเชื้อ|แพร่เชื้อ|sputum|infection/.test(t))return make("เข้าใจครับ แล้วคนที่บ้านต้องมาตรวจด้วยไหมครับ?","report");
      return make("ขอบคุณที่ช่วยอธิบายครับ","report");
    }
+   if(c.id==="o18"||c.id==="o20"||c.id==="o21"){
+     if(/ทวน|สรุปให้|เข้าใจไหม|teach.?back|any questions/.test(t)){
+       if(!ctx.reportConcern){ctx.reportConcern=true;return make(a.concern,"report")}
+       return make("ขอให้คุณหมอสรุปขั้นตอนที่ต้องทำและเวลานัดอีกครั้งได้ไหม"+pol,"report");
+     }
+     if(c.id==="o18"&&/pep|ผลตรวจ|hiv|เอชไอวี|ยาป้องกัน/.test(t)&&!ctx.reportConcern){ctx.reportConcern=true;return make(a.concern,"report")}
+     if(c.id==="o20"&&/เหลือง|bilirubin|นมแม่|phototherapy|ส่องไฟ/.test(t)&&!ctx.reportConcern){ctx.reportConcern=true;return make(a.concern,"report")}
+     if(c.id==="o21"&&/ข้อเข่าเสื่อม|osteoarthritis|exercise|ออกกำลัง|รักษา/.test(t)&&!ctx.reportConcern){ctx.reportConcern=true;return make(a.concern,"report")}
+   }
    if(/ขอบคุณ|thank you|ลาก่อน/.test(t))return make("ขอบคุณคุณหมอ"+pol,"report");
    if(/อธิบาย|แนะนำ|คุณจะ|เราจะ|เราควร|follow.up|explain|counsel/i.test(t)){if(!ctx.reportConcern){ctx.reportConcern=true;return make(a.concern,"report")}return make("เข้าใจมากขึ้นแล้ว"+pol,"report")}
    return make("Examiner: Your stated findings and assessment are recorded.","report",[],{examiner:true});
@@ -211,3 +220,4 @@ const ClinicalEngine=(()=>{
  }
  return {resolve,resolveAsync,norm,examples,rankHistory,lexical,any,hit,semanticExamples};
 })();
+

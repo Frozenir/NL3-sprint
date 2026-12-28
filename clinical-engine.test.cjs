@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const ctx=vm.createContext({console,Intl});
-for(let f of ['data','simdata','pilot-meq','patient-language','clinical-profiles','pilot-osce','clinical-engine','strict-rubric'])vm.runInContext(fs.readFileSync(f+'.js','utf8'),ctx,{filename:f+'.js'});
+for(let f of ['data','simdata','pilot-meq','expansion-meq','patient-language','clinical-profiles','pilot-osce','expansion-osce','clinical-engine','strict-rubric'])vm.runInContext(fs.readFileSync(f+'.js','utf8'),ctx,{filename:f+'.js'});
 const app=vm.runInContext('({OSCE,MEQ,MEQ_EXAM,ClinicalEngine,ClinicalProfiles,StrictRubric})',ctx);
 const {ClinicalEngine:E,StrictRubric:R,OSCE,MEQ,MEQ_EXAM}=app; const c=id=>OSCE.find(x=>x.id===id);
 let passed=0,failed=0;

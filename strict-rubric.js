@@ -132,6 +132,76 @@ const StrictRubric=(()=>{
  A("redflag","Warn about inability to drink, lethargy or reduced urine","ดื่มไม่ได้|ซึม|ฉี่น้อย|ปัสสาวะน้อย|unable to drink|letharg|reduced urine",{critical:true}),
  safety,teach,invite
  ]);
+ set("o18",allH("o18"),[
+ P("privacy","Ensure privacy and confidentiality","ความลับ|ส่วนตัว|privacy|confidential", {critical:true}),P("nonjudgment","Use nonjudgmental supportive language","ไม่ตัดสิน|ไม่ตำหนิ|เข้าใจ.*กังวล|nonjudgment|non.judgment|support"),
+ T("baseline","Baseline HIV Ag/Ab test","hiv|เอชไอวี",{critical:true}),
+ A("window","Explain negative baseline does not exclude recent acquisition","window period|ยัง.*(?:ตัด|ยืนยัน)|ผลลบ.*(?:ยัง|ไม่ได้)|negative.*(?:not exclude|not rule out)|ระยะฟักตัว",{allowNeg:true,critical:true}),
+ A("indication","Recognize indication for urgent PEP","(?:เริ่ม|ให้|start|initiate|indicated).*pep|pep.*(?:โดยเร็ว|ทันที|urgently|now)",{critical:true,weight:2}),
+ A("timing","Start within 72 hours","72.*(?:h|ชั่วโมง|ชม)|สามวัน|three days",{critical:true}),
+ A("duration","28-day PEP course","28.*(?:วัน|day)|สี่สัปดาห์|4 weeks",{critical:true}),
+ A("notdelay","Do not delay indicated PEP for pending tests","ไม่.*รอ.*ผล|without waiting|do not delay|not delay",{allowNeg:true,critical:true}),
+ A("labs","Assess baseline renal/liver tests","renal|creatinine|ตับ|ไต|liver",{mode:"any"}),
+ A("sti","Offer other STI/HBV/HCV assessment","sti|syphilis|ซิฟิลิส|hbv|hcv|ตับอักเสบ|หนองใน",{mode:"any"}),
+ A("hbvplan","Address HBV immunization/prophylaxis as indicated","(?:hepatitis b|hbv|ตับอักเสบบี).*(?:vaccin|วัคซีน|prophylaxis)|(?:วัคซีน|vaccin).*บี"),
+ A("adherence","Discuss adherence and adverse effects","กินยา.*ครบ|สม่ำเสมอ|adher|side effect|ผลข้างเคียง"),
+ A("repeat","Arrange repeat HIV testing per protocol","ตรวจ.*(?:hiv|เอชไอวี).*ซ้ำ|repeat.*hiv|follow.up.*hiv",{critical:true}),
+ A("prevention","Discuss condoms and future PrEP","ถุงยาง|condom|prep"),
+ follow,teach,invite
+ ]);
+ set("o19",allH("o19"),[
+ E("appearance","Observe facial expression and blinking","face|facial|สีหน้า|blink|appearance"),
+ E("speech","Assess speech","speech|voice|เสียงพูด|hypophonia"),
+ E("rest","Observe hands at rest","rest|วางมือ|ขณะพัก"),
+ E("action","Compare action or postural tremor","postur|action|outstretch|ยื่นมือ|เหยียดแขน|finger.to.nose"),
+ E("tapping","Assess repetitive finger tapping for decrement","finger tap|rapid alternating|hand opening|แตะนิ้ว|เปิดปิดมือ",{critical:true,weight:2}),
+ E("tone","Assess passive tone for rigidity","tone|rigid|cogwheel|ความตึงตัว|แรงต้าน|ขยับ.*ข้อ",{critical:true}),
+ E("gait","Observe gait and arm swing","gait|walking|เดิน|arm swing",{critical:true}),
+ E("balance","Assess posture / turning / balance","posture|turn|balance|กลับตัว|ทรงตัว|pull test"),safeGait,
+ E("power","Assess limb strength","power|strength|กำลัง|แรงกล้ามเนื้อ"),
+ E("gaze","Assess eye movements","eye movement|ocular|กลอกตา|vertical gaze"),
+ A("syndrome","Recognize parkinsonism","parkinsonism|parkinson.s disease|พาร์กินสัน",{critical:true}),
+ A("brady","Report bradykinesia with decrement","bradykinesia|decrement|ช้าลง.*(?:ขนาด|ความกว้าง)|ช้าลง.*ลดลง"),
+ A("asym","Report asymmetry, resting tremor or rigidity","asymmetr|rest.*tremor|rigidity|สั่น.*พัก|แข็งเกร็ง"),
+ A("refer","Specialist assessment for suspected Parkinson disease","ส่ง.*(?:ประสาท|ผู้เชี่ยวชาญ)|neurology|specialist|refer"),
+ follow,invite
+ ]);
+ set("o20",allH("o20"),[
+ vital,E("weight","Measure current weight and assess loss","weight|ชั่ง|น้ำหนัก",{critical:true}),
+ E("appearance","Assess jaundice / sclera","jaundice|เหลือง|sclera"),
+ E("hydration","Assess hydration","hydration|dehydrat|กระหม่อม|mucosa|ปาก"),
+ E("neuro","Assess tone, suck, alertness","tone|suck|neuro|alert|ดูด|เกร็ง|ระบบประสาท",{critical:true}),
+ E("abdomen","Assess hepatosplenomegaly","abdomen|ตับ|ม้าม|liver|spleen"),
+ E("bruise","Assess scalp bruising","bruise|scalp|ช้ำ|ศีรษะ|cephalhematoma"),
+ E("feed","Observe feed and latch","observ.*feed|latch|เข้าเต้า|สังเกต.*ดูด"),
+ T("tsb","Obtain total serum bilirubin","bilirubin|บิลิรูบิน|tsb",{critical:true,weight:2}),
+ T("hemolysis","Consider hemolysis workup","blood group|กรุ๊ปเลือด|dat|coombs|g6pd|reticulocyte"),
+ A("chart","Use gestation, age in hours and applicable risk-adjusted treatment chart",["chart|กราฟ|nomogram|threshold","age|อายุ|ชั่วโมง|gestation"],{critical:true,weight:2}),
+ A("feedingplan","Support feeding and latch","lactation|เข้าเต้า|นมแม่|breastfeed|feeding support"),
+ A("repeat","Plan repeat bilirubin based on threshold and clinical course","repeat.*bilirubin|ตรวจ.*(?:บิลิรูบิน|bilirubin).*ซ้ำ|reassess.*bilirubin",{critical:true}),
+ A("photo","Escalate to phototherapy if threshold met","phototherapy|ส่องไฟ"),
+ A("danger","Warn about poor feeding, lethargy or abnormal cry","ซึม|ดูด.*ไม่|ร้อง.*ผิดปกติ|poor feeding|letharg|abnormal cry",{critical:true}),
+ A("nosun","Avoid sunlight as treatment","ไม่.*ตากแดด|ไม่.*แดด|avoid.*sunlight|no sunlight",{allowNeg:true}),
+ safety,teach,invite
+ ]);
+ set("o21",allH("o21"),[
+ E("gait","Observe gait","gait|walking|เดิน"),
+ E("inspect","Inspect knee alignment and appearance","inspect|alignment|varus|ดูข้อ|ลักษณะ"),
+ E("palpation","Palpate joint line and warmth","palpat|tender|joint line|warmth|คลำ|กดเจ็บ"),
+ E("effusion","Assess effusion","effusion|bulge|patellar tap|น้ำในข้อ|บวม"),
+ E("rom","Assess knee range of motion and crepitus","range|rom|flexion|extension|crepitus|งอเข่า|เหยียดเข่า"),
+ E("stability","Assess ligament stability","stability|ligament|drawer|valgus|varus stress|เอ็น"),
+ E("hip","Assess hip as relevant","hip|สะโพก"),
+ A("dx","Identify typical knee osteoarthritis","osteoarthritis|ข้อเข่าเสื่อม|knee oa",{critical:true,weight:2}),
+ A("imaging","Explain imaging not routinely required for typical OA","ไม่.*(?:เอกซเรย์|เอ็กซเรย์)|ไม่จำเป็น.*ตรวจ.*ภาพ|imaging.*not routine|no routine imaging",{allowNeg:true}),
+ A("exercise","Offer tailored therapeutic exercise / strengthening","ออกกำลัง|บริหาร.*เข่า|strengthen|exercise",{critical:true}),
+ A("activity","Activity modification or physiotherapy","ปรับกิจกรรม|กายภาพ|activity modification|physiotherap"),
+ A("weight","Discuss weight management if appropriate","น้ำหนัก|weight management"),
+ A("topical","Discuss topical NSAID if appropriate","topical nsaid|ยา.*ทา|ยาทา"),
+ A("risks","Consider medication risks / renal, GI, cardiovascular","contraindication|renal|ไต|กระเพาะ|cardiovascular|ความเสี่ยง"),
+ A("refer","Refer if persistent disabling symptoms despite appropriate nonsurgical care","ส่งต่อ|refer|ปรึกษา.*ออร์โธ"),
+ A("danger","Safety-net acute hot swollen joint or fever","ข้อ.*(?:แดง|ร้อน)|ไข้|hot.*joint|fever",{critical:true}),
+ follow,teach,invite
+ ]);
  function statement(t){return !(/^(?:คุณ|คนไข้|น้อง|ผู้ป่วยมี|มี|เคย|ถาม|ขอถาม|ถามว่า|do you|does|have you|has|did you|what|when|how|is it|are you)/i.test(t.trim())&&/[?]|ไหม|หรือเปล่า|หรือไม่/.test(t));}
  function candidateEvidence(item,msgs){
    for(let i=0;i<msgs.length;i++){let m=msgs[i];if(m.role!=="candidate")continue;
