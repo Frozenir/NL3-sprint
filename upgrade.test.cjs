@@ -149,4 +149,91 @@ check("Council reference view, filters and saved progress remain compatible",()=
  assert.equal(data.officialChecked["P-031"],true);
  assert.ok(fs.readFileSync("sw.js","utf8").includes('"./council-data.js"'));
 });
+check("Expansion map explicitly covers every distinct recall label",()=>{
+ assert.equal(run('Object.keys(ExpansionMap).length'),145);
+ assert.equal(run('new Set(HistoryModel.records.map(r=>r.topic)).size'),145);
+ assert.ok(run('HistoryModel.records.every(r=>!!ExpansionMap[r.topic])'));
+ assert.ok(run('Object.values(ExpansionMap).every(m=>m.rows.every(id=>!!CouncilData.byId[id])&&[...m.targeted,...m.related].every(id=>!!BYID[id]))'));
+});
+check("Expansion plans count each recall slot once by topic and format",()=>{
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.length'),177);
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.reduce((n,p)=>n+p.evidence.count+p.evidence.uncertain,0)'),426);
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.reduce((n,p)=>n+p.evidence.uncertain,0)'),7);
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.filter(p=>p.status!=="Targeted"&&p.evidence.count>0).length'),129);
+});
+check("Format-aware matching leaves subtype and cross-format gaps intact",()=>{
+ assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).topics.find(p=>p.topic==="Acute coronary syndrome / MI").status'),"Targeted");
+ assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).topics.find(p=>p.topic==="Acute coronary syndrome / MI").status'),"Related only");
+ assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).topics.find(p=>p.topic==="Essential tremor").direct.join(",")'),"o02");
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.filter(p=>p.topic==="Thalassemia / HbH disease").some(p=>p.status==="Targeted")'),false);
+ assert.ok(run('ExpansionPlanner.prepare("OSCE",{}).topics.find(p=>p.topic==="HSIL / cervical cancer disclosure").related.includes("o14")'));
+});
+check("Council plans represent each clinical row twice and procedures once",()=>{
+ assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).council.length'),511);
+ assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.length'),597);
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).council.length'),1108);
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).council.filter(p=>p.status!=="Targeted").length'),1012);
+ assert.ok(run('ExpansionPlanner.prepare("All",{}).council.every(p=>p.rows.every(id=>CouncilData.byId[id].verified))'));
+ assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.filter(p=>p.rows[0]==="S-085")[0].status'),"Related only");
+});
+check("Uncertain-only evidence does not earn recurrence or appear in recall batch",()=>{
+ assert.ok(run('ExpansionPlanner.prepare("All",{}).topics.filter(p=>!p.evidence.count&&p.evidence.uncertain).every(p=>p.points.recurrence===0&&p.points.recent===0)'));
+ assert.ok(run('ExpansionPlanner.batch(ExpansionPlanner.prepare("All",{})).filter(p=>p.origin==="Recall topic").every(p=>p.evidence.count>0)'));
+});
+check("Personalized priority uses only reviewed current-rubric results",()=>{
+ const key="OSCE|Essential tremor";
+ const score=st=>run('ExpansionPlanner.prepare("OSCE",'+JSON.stringify(st)+').topics.find(p=>p.key==='+JSON.stringify(key)+').points.performance');
+ assert.equal(score({}),0);
+ assert.equal(score({simHistory:[{id:"o02",score:0,reviewed:false,rubricVersion:2,at:1}]}),0);
+ assert.equal(score({simHistory:[{id:"o02",score:0,reviewed:true,rubricVersion:1,at:1}]}),0);
+ assert.equal(score({simHistory:[{id:"o02",score:20,reviewed:true,rubricVersion:2,at:1}]}),10);
+ assert.equal(score({simHistory:[{id:"o02",score:20,reviewed:true,rubricVersion:2,at:1},{id:"o02",score:100,reviewed:true,rubricVersion:2,at:2}]}),0);
+ assert.equal(run('ExpansionPlanner.prepare("OSCE",{simHistory:[{id:"o01",score:0,reviewed:true,rubricVersion:2,at:1}]}).topics.find(p=>p.topic==="Acute coronary syndrome / MI").points.performance'),6);
+});
+check("Checklist changes only review component; planner never mutates progress",()=>{
+ const before=run('JSON.stringify(state)');
+ assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).council.find(p=>p.key==="MEQ|S-087").points.review'),8);
+ assert.equal(run('ExpansionPlanner.prepare("MEQ",{officialChecked:{"S-087":true}}).council.find(p=>p.key==="MEQ|S-087").points.review'),0);
+ run('ExpansionPlanner.batch(ExpansionPlanner.prepare("All",state))');
+ assert.equal(run('JSON.stringify(state)'),before);
+});
+check("Build batch is deterministic, format-balanced and reserves Council-only topics",()=>{
+ const batch=JSON.parse(run('JSON.stringify(ExpansionPlanner.batch(ExpansionPlanner.prepare("All",{})))'));
+ assert.equal(batch.length,6);
+ assert.equal(new Set(batch.map(p=>p.key)).size,6);
+ for(const kind of ["MEQ","OSCE"]){
+  const p=batch.filter(p=>p.kind===kind);
+  assert.equal(p.length,3);
+  assert.equal(p.filter(x=>x.origin==="Council row"&&x.evidence.count===0).length,1);
+  assert.ok(p.every(x=>x.status!=="Targeted"));
+ }
+ assert.equal(run('ExpansionPlanner.batch(ExpansionPlanner.prepare("OSCE",{}),{kind:"OSCE",perFormat:5}).length'),5);
+ assert.ok(run('ExpansionPlanner.batch(ExpansionPlanner.prepare("OSCE",{}),{kind:"OSCE"}).some(p=>p.origin==="Council row"&&CouncilData.byId[p.verified[0]].category==="Procedure")'));
+ assert.equal(run('JSON.stringify(ExpansionPlanner.batch(ExpansionPlanner.prepare("All",{})))'),JSON.stringify(batch));
+});
+check("Planner source links, score decomposition, search and export",()=>{
+ assert.ok(run('ExpansionPlanner.prepare("All",{}).topics.every(p=>p.score===Object.values(p.points).reduce((a,b)=>a+b,0))'));
+ assert.equal(run('ExpansionPlanner.filter(ExpansionPlanner.prepare("All",{}),{source:"Council row",kind:"OSCE",category:"Procedure",status:"All"}).length'),86);
+ assert.equal(run('ExpansionPlanner.filter(ExpansionPlanner.prepare("All",{}),{source:"Recall topic",kind:"OSCE",status:"All",search:"essential tremor"}).length'),1);
+ const exported=JSON.parse(run('JSON.stringify(ExpansionPlanner.exportBriefs(ExpansionPlanner.batch(ExpansionPlanner.prepare("All",{}))))'));
+ assert.equal(exported.items.length,6);
+ assert.ok(exported.items.every(p=>p.authoring.length&&p.validation.length&&p.council.length));
+ assert.ok(exported.items.some(p=>p.council.some(r=>r.link.includes("MCACNL2012-2-2563.pdf"))));
+ assert.ok(exported.items.every(x=>!["score","weak","points","simHistory","checked","transcript"].some(k=>Object.hasOwn(x,k))));
+});
+check("Planner UI uses existing navigation, real filters, and offline assets",()=>{
+ run('plannerKind="All";plannerOrigin="Recall topic";plannerStatus="Gap";plannerCategory="All";plannerSearch="";plannerBatchSize="3";historyView="planner";historyPage=0;tab="history";render()');
+ assert.match(html.innerHTML,/Next case build batch/);assert.match(html.innerHTML,/Ranked backlog/);assert.match(html.innerHTML,/Export build brief/);assert.match(html.innerHTML,/Functional \/ uninvestigated dyspepsia/);
+ run('plannerKind="OSCE";plannerOrigin="Council row";plannerStatus="All";plannerCategory="Procedure";plannerSearch="lumbar puncture";historyPage=0;render()');
+ assert.match(html.innerHTML,/Adult lumbar puncture/);assert.match(html.innerHTML,/Pediatric lumbar puncture/);
+ assert.ok(fs.readFileSync("sw.js","utf8").includes('"./expansion-map.js"'));
+ assert.ok(fs.readFileSync("sw.js","utf8").includes('"./expansion-planner.js"'));
+});
+check("Existing case selection uses a bounded exact-topic recall signal",()=>{
+ assert.ok(run('BANK.every(c=>ExpansionPlanner.caseBonus(c.id,c.kind,{})>=0&&ExpansionPlanner.caseBonus(c.id,c.kind,{})<=14)'));
+ assert.ok(run('ExpansionPlanner.caseBonus("m23","MEQ",{})>ExpansionPlanner.caseBonus("o01","OSCE",{})'));
+ assert.equal(run('ExpansionPlanner.caseBonus("o14","OSCE",{})'),0);
+ assert.equal(run('makeQueue("OSCE",1,"o19")[0]'),"o19");
+ assert.equal(run('new Set(makeQueue("MEQ",5,"")).size'),5);
+});
 console.log(n+" upgrade checks passed");

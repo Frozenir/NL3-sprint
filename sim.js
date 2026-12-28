@@ -17,7 +17,7 @@ const domainReview=r=>'<div id="domainReview" class="card review-question"><h3>P
 function makeQueue(kind,n,id){
  if(id&&n===1)return [id];
  const recent=new Set(state.simHistory.filter(r=>r.kind===kind).slice(-Math.max(4,n)).map(r=>r.id));
- const candidates=idsFor(kind).map(id=>({id,rank:-StudyUpgrade.priority(id,state.simHistory)-HistoryModel.bonus(id,kind)-HistoryModel.councilBonus(id,state.officialChecked)+(recent.has(id)?20:0)+(BYID[id].priority==="Core"?0:5)+Math.random()})).sort((a,b)=>a.rank-b.rank).map(p=>p.id);
+ const candidates=idsFor(kind).map(id=>({id,rank:-StudyUpgrade.priority(id,state.simHistory)-ExpansionPlanner.caseBonus(id,kind,state.officialChecked)+(recent.has(id)?20:0)+(BYID[id].priority==="Core"?0:5)+Math.random()})).sort((a,b)=>a.rank-b.rank).map(p=>p.id);
  return candidates.slice(0,n);
 }
 function startSim(kind,n,id="",guided=false){
