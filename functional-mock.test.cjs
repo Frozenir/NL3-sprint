@@ -78,6 +78,7 @@ function mixedMock(kind,nCases){
   }
  }
  assert.equal(run("sim().phase"),"review");assert.equal(run("visibleExamHistory().length"),nCases);
+ if(kind==="OSCE"){assert.match(h.root.innerHTML,/Time is up/);h.click("walk");}
  for(let i=0;i<nCases;i++){const uid=run("sim().completed["+i+"]");h.click("pick-review",{uid});assert.match(h.root.innerHTML,/Performance by clinical skill/);h.click("score",{uid});}
  assert.equal(run("state.simHistory.filter(r=>r.reviewed).length"),nCases);
  let restored=harness(h.storage);assert.equal(restored.run("storageReadBlocked"),false);assert.equal(restored.run("state.simHistory.length"),nCases);
@@ -92,7 +93,7 @@ check("OSCE unsent bilingual draft, mode and transcript survive reload",()=>{
  let h=harness();h.run('startSim("OSCE",1,"o22");launchUnit()');h.send("เจ็บร้าวไปไหนไหม");h.click("role",{role:"test"});h.input("ขอผล ECG");
  let h2=harness(h.storage);h2.click("resume");
  assert.equal(h2.run("activeRole"),"test");assert.match(h2.root.innerHTML,/ขอผล ECG/);assert.match(h2.root.innerHTML,/แขนซ้ายและกราม/);
- h2.send("ขอผล ECG");assert.match(h2.root.innerHTML,/ST depression/);assert.equal(h2.run("sim().chatDraft"),"");
+ h2.send("ขอผล ECG");assert.match(h2.run("sim().transcript.at(-1).text"),/ST depression/);assert.match(h2.root.innerHTML,/class="result-card/);assert.equal(h2.run("sim().chatDraft"),"");
 });
 check("Reload of an older manikin session defaults to exam, preserving instructor context",()=>{
  let h=harness();h.run('startSim("OSCE",1,"o30",true);launchUnit();sim().patientContext.nrpStage=2;delete sim().activeRole;save()');

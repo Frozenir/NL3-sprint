@@ -46,6 +46,7 @@ function saveAnswer(i,value){let s=sim();if(!s||s.kind!=="MEQ"||s.phase!=="runni
 const hasCandidate=r=>(r.transcript||[]).some(m=>m.role==="candidate"&&m.text.trim());
 const answeredQuestion=(r,pi,qi)=>!!r.answers?.[pi+"-"+qi]?.trim();
 function settleUnit(early=false){
+ const timeUp=!early&&sim()?.phase==="running"&&examDay(sim()),late=timeUp?sNow()-sim().deadline:0;
  let s=sim(),c=eCase(s);if(!s||s.phase!=="running"||!c)return;
  let uid=s.uid+"-"+s.unit;if(simRecord(uid))return;
  let r={uid,id:c.id,kind:c.kind,at:sNow(),answers:{...s.answers},transcript:[...s.transcript],report:s.report||"",checked:{...s.checked},reviewed:false,early,score:null,rubricVersion:2,guided:!!s.guided};
@@ -57,6 +58,7 @@ function settleUnit(early=false){
  if(attempted){const xp=s.kind==="MEQ"?Math.round(30*attempted/total):20;state.xp+=xp;let dt=today();state.daily[dt]??={meq:0,osce:0,xp:0};state.daily[dt][s.kind==="MEQ"?"meq":"osce"]+=attempted;state.daily[dt].xp+=xp;}
  if(s.unit+1<s.queue.length){s.unit++;s.phase="between";s.deadline=0;warmSemanticStation();}
  else{s.phase="review";s.deadline=0;simViewRecord=s.completed[0];}
+ leaveRoom(s,timeUp);if(timeUp&&late<5000)Bells.ring("end");
  save();if(tab==="sim"){render();window.scrollTo(0,0);}else notify("Exam unit finished. Your marks are ready on Today.");
 }
 function turnPage(){
@@ -74,7 +76,7 @@ function tickExam(){
  let warning=document.getElementById("simWarning");if(warning){const note=s.kind==="OSCE"?OSCE_WARNING:MEQ_WARNING;warning.hidden=t>60;if(t<=60&&warning.textContent!==note)warning.textContent=note;}
  document.getElementById("room")?.classList.toggle("last",t<=60);
  let progress=document.getElementById("simTimebar");if(progress){let length=s.kind==="OSCE"?600:MEQ_EXAM[eCase(s).id][s.page].minutes*60;progress.style.width=(100*t/length)+"%";}
- if(s.kind==="OSCE"&&t<=60&&!s.alerted){s.alerted=true;save();try{if(navigator.vibrate)navigator.vibrate(100)}catch(e){}}
+ if(s.kind==="OSCE"&&t<=60&&!s.alerted){s.alerted=true;save();try{if(navigator.vibrate)navigator.vibrate(100)}catch(e){}if(t>=55)Bells.ring("warn");}
 }
 function patientReply(c,text,role,context={}){return ClinicalEngine.resolve(c,text,role,context).text;}
 const semanticLabel=st=>({off:"Download it",loading:"Preparing…",ready:"Ready",error:"Try again"})[st.status];
@@ -139,6 +141,7 @@ render=function(){
  else if(tab==="exam"){root.innerHTML=wrap(renderExamLobby());}
  else if(tab==="sim"){
   const s=sim();if(!s){tab="exam";root.innerHTML=wrap(renderExamLobby());}
+  else if(inCorridor(s))root.innerHTML=corridorView(s);
   else if(s.phase==="ready"||s.phase==="between")root.innerHTML=simReady(s);
   else if(s.phase==="review")root.innerHTML=reviewPage(simRecord(s.completed.includes(simViewRecord)?simViewRecord:s.completed[0]));
   else{if(s.kind==="MEQ")root.innerHTML=renderMEQExam(s);else if(!patchRoom(s))root.innerHTML=renderOSCEExam(s);if(s.kind==="OSCE")requestAnimationFrame(()=>{let log=document.getElementById("simLog");if(log)log.scrollTop=log.scrollHeight;});}
@@ -157,7 +160,8 @@ document.addEventListener("click",e=>{
  else if(a==="guided"){startSim(el.dataset.kind||BYID[el.dataset.id]?.kind||"OSCE",1,el.dataset.id||"",true);}
  else if(a==="hint"&&s?.guided&&s.phase==="running"){chatDraft=document.getElementById("simInput")?.value||"";persistComposer();const r={id:eCase(s).id,transcript:s.transcript,kind:"OSCE"},list=StrictRubric.prepare(r)||[];const next=list.find(x=>!x.evidence&&x.label!==s.hint)||list[0];s.hint=next?.label||"Review your history and examination";save();render();}
  else if(a==="resume"){tab="sim";tickExam();render();window.scrollTo(0,0);}
- else if(a==="begin"){launchUnit();}
+ else if(a==="begin"){if(examDay(s)&&["ready","between"].includes(s.phase))withMotion(()=>{launchUnit();Bells.ring("start");});else launchUnit();}
+ else if(a==="walk"){corridor=null;render();window.scrollTo(0,0);}
  else if(a==="leave"){tab="exam";save();render();window.scrollTo(0,0);}
  else if(a==="seal"&&s?.phase==="running"&&s.kind==="MEQ"&&!s.sealed){if(remained(s)<=0){tickExam();return;}s.sealed=true;save();render();}
  // Practice pages turn when asked. In a timed case a page that is handed in can skip the rest of its wait.

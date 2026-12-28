@@ -196,6 +196,7 @@ function packPage(){
 function settings(){
  return '<button class="back" data-action="nav" data-tab="today">'+BACK+'Today</button>'+header("Settings")+
   '<section class="box"><h2>Exam dates</h2><div class="settingsrow"><label class="field">OSCE<input class="search" type="date" id="osceDate" value="'+esc(state.osceDate)+'"></label><label class="field">MEQ<input class="search" type="date" id="meqDate" value="'+esc(state.meqDate)+'"></label></div><button class="room-primary" data-action="save-dates">Save dates</button></section>'+
+  '<section class="box"><h2>OSCE room</h2><div class="room-settings">'+bellSwitch()+pictureSwitch()+'</div>'+ResultPictures.credits()+'</section>'+
   '<section class="box"><h2>Backup</h2><p>'+backupText()+' Progress stays in this browser on this device. It does not sync, so save a copy now and then.</p><div class="submitrow"><button class="room-primary" data-action="export">Save a copy</button><button class="secondary" data-action="import">Restore a copy</button><button class="secondary" data-action="exportprevious">Save the version before my last restore</button><label class="hide" for="importFile">Backup file</label><input class="hide" type="file" id="importFile" accept="application/json"></div></section>'+
   semanticCard()+
   '<section class="box"><h2>Put it on your home screen</h2><p>On iPhone, open this page in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. It also works offline.</p></section>';

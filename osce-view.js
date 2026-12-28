@@ -23,14 +23,16 @@ const SPEAK_ICON=svg('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8
 const flowAt=c=>{const m=roomModes(c),i=Math.max(0,m.indexOf(activeRole));return ["--at:"+(100*(i+.5)/m.length)+"%","--at-n:"+i];};
 const roomKey=s=>s.uid+"-"+s.unit;
 
-function roomTurn(m,i,c){
- const text=esc(m.role==="examiner"?m.text.replace(/^Examiner:\s*/,""):m.text).replace(/\n/g,"<br>");
+function roomTurn(m,i,c,s){
+ const shown=m.role==="examiner"&&picturesOn()?ResultPictures.split(c,s?.transcript[i-1],m.text.replace(/^Examiner:\s*/,"")):null;
+ const cards=shown?.found.map(([key,t])=>ResultPictures.card(key,s.guided?t:"")).join("")||"";
+ const text=esc(cards?shown.text:m.role==="examiner"?m.text.replace(/^Examiner:\s*/,""):m.text).replace(/\n/g,"<br>");
  if(m.role==="candidate"){
   const label=m.mode&&m.mode!=="patient"&&ROOM_MODES[m.mode]?'<span class="turn-who">'+modeLabel(c,m.mode)+'</span>':'<span class="sr-only">You</span>';
   return '<div class="turn turn-you"><div class="bub">'+label+'<p>'+text+'</p></div></div>';
  }
  const patient=m.role==="patient";
- return '<div class="turn"><div class="bub"><span class="'+(patient?"sr-only":"turn-who")+'">'+(patient?"ผู้ป่วย":"Examiner")+'</span><p>'+text+'</p>'+
+ return '<div class="turn'+(cards?" turn-result":"")+'"><div class="bub"><span class="'+(patient?"sr-only":"turn-who")+'">'+(patient?"ผู้ป่วย":"Examiner")+'</span>'+cards+(text||!cards?'<p>'+text+'</p>':'')+
   (m.unavailable&&m.method==="unavailable"?'<p class="turn-note">Not recognised, or not in this case. Try other words.</p>':'')+'</div>'+
   (patient?'<button class="turn-speak" data-sim-action="speak" data-index="'+i+'" title="Read aloud">'+SPEAK_ICON+'<span class="sr-only">Read aloud reply '+(i+1)+'</span></button>':'')+'</div>';
 }
@@ -40,9 +42,9 @@ function roomHint(s){
 }
 function renderOSCEExam(s){
  const c=eCase(s),t=remained(s),last=!s.guided&&t<=60,n=s.queue.length;
- drawnTurns.length=0;s.transcript.forEach((m,i)=>drawnTurns.push(roomTurn(m,i,c)));
+ drawnTurns.length=0;s.transcript.forEach((m,i)=>drawnTurns.push(roomTurn(m,i,c,s)));
  return '<div class="room'+(last?" last":"")+'" id="room" data-room="'+esc(roomKey(s))+'"><header class="room-head"><div class="room-bar"><div class="room-clock" role="timer">'+
-  (s.guided?'<span class="room-time">Practice</span><span class="room-left">no clock</span>':'<span class="room-time" id="simClock">'+minutesText(t)+'</span><span class="room-left">left'+(n>1?', station '+(s.unit+1)+' of '+n:'<span class="room-total"> of 10:00</span>')+'</span>')+
+  (s.guided?'<span class="room-time">Practice</span><span class="room-left">no clock</span>':'<span class="room-time" id="simClock">'+minutesText(t)+'</span>'+sticker(s.unit+1,"sticker-given")+'<span class="room-left">left'+(n>1?'<span class="room-of">, station '+(s.unit+1)+' of '+n+'</span>':'<span class="room-total"> of 10:00</span>')+'</span>')+
   '</div><div class="room-exits"><button class="room-link" data-sim-action="leave">Leave</button><button class="room-link" data-sim-action="end-station">'+(s.guided?'Finish':'Finish early')+'</button></div></div>'+
   '<p class="room-warning" id="simWarning" role="status" '+(last?'':'hidden')+'>'+(last?OSCE_WARNING:'')+'</p>'+
   '<div class="room-case"><h1>'+esc(c.stem)+'</h1><div class="room-task" id="roomTask" '+(taskOpen?'':'hidden')+'><p>'+esc(c.task)+'</p>'+
@@ -52,12 +54,12 @@ function renderOSCEExam(s){
   '<footer class="room-compose"><div class="room-guide" id="roomGuide">'+roomHint(s)+'</div>'+
   '<div class="room-say"><label for="simInput" id="simInputLabel">'+modeHint(c,activeRole)+'</label><textarea id="simInput" rows="1" '+(simBusy?'readonly':'')+' placeholder="'+ROOM_MODES[activeRole].ph+'">'+esc(chatDraft)+'</textarea><button class="room-primary" id="simSend" data-sim-action="send" '+(simBusy?'aria-disabled="true"':'')+'>Send</button></div></footer></div>';
 }
-const OSCE_WARNING="Last minute. Sum up now.";
+const OSCE_WARNING="One minute left. Give your findings, diagnosis or plan now.";
 // Update an open room in place, so the keyboard, focus and screen reader position survive each turn.
 function patchRoom(s){
  const room=root.querySelector?.("#room[data-room]");if(!room||room.dataset.room!==roomKey(s))return false;
  const c=eCase(s),log=room.querySelector("#simLog"),input=room.querySelector("#simInput"),send=room.querySelector("#simSend");
- s.transcript.forEach((m,i)=>{const html=roomTurn(m,i,c);if(drawnTurns[i]===html)return;if(log.children[i])log.children[i].outerHTML=html;else log.insertAdjacentHTML("beforeend",html);drawnTurns[i]=html;});
+ s.transcript.forEach((m,i)=>{const html=roomTurn(m,i,c,s);if(drawnTurns[i]===html)return;if(log.children[i])log.children[i].outerHTML=html;else log.insertAdjacentHTML("beforeend",html);drawnTurns[i]=html;});
  room.querySelectorAll("[data-role]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.role===activeRole)));
  room.querySelector("#roomModes").setAttribute("style",flowAt(c).join(";"));
  room.querySelector("#simInputLabel").textContent=modeHint(c,activeRole);
@@ -92,6 +94,7 @@ function reviewTalk(r,list){
  return (r.transcript||[]).map((m,i)=>{
   const earned=m.role==="candidate"?list.filter(x=>x.evidence?.index===i&&(r.checked?.[strictKey(x)]||x.evidence.status!=="contradicted")):[];
   return '<li class="said '+(m.role==="candidate"?"said-you":"")+'"><span class="said-who">'+(m.role==="candidate"?"คุณ":m.role==="patient"?"ผู้ป่วย":"Examiner")+'</span><p>'+esc(m.text).replace(/\n/g,"<br>")+(m.unavailable?' <span class="mark-note">(not in this case, or not recognised)</span>':'')+'</p>'+
+   (m.role==="examiner"&&picturesOn()?ResultPictures.split(BYID[r.id],r.transcript[i-1],m.text).found.map(([key])=>ResultPictures.card(key)).join(""):'')+
    (earned.length?'<ul class="said-marks">'+earned.map(x=>r.checked?.[strictKey(x)]?'<li>'+esc(x.label)+' <strong>+'+x.weight+'</strong></li>':'<li class="open">'+esc(x.label)+' <strong>to check</strong></li>').join("")+'</ul>':'')+'</li>';
  }).join("");
 }

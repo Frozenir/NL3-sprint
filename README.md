@@ -145,3 +145,10 @@ Following the independent re-check, concept-local Thai/English polarity and revi
 - Practising an MEQ uses the real paper with no clock: write, check that page, tick what you had, move on. Ticks carry over to the review (`simSession.checked`). A timed MEQ page that is handed in can skip the rest of its wait.
 - Notes: a list with ward, To fix and Starred filters, and one page per case with the key points, the steps missed in the last saved review, every marked step, your own note (`state.myNotes`) and a mode that covers the steps to test yourself. Stars use `state.bookmarks`.
 - Older saves and backups without these fields still load.
+
+## Phase 13 — the exam-day room, and results you read yourself
+
+- `exam-day.js`, timed OSCE only: a bell at the start, one short bell at 9 minutes and three long bells at 10, as in the CMA instructions of 25 June 2023. You hand over one numbered sticker per station, and a corridor screen leads to the next one. The bells are made in the browser, with no sound file. The start bell and the corridor are our own touches; the instructions do not say how long the walk is, so no walking time is counted.
+- `result-pictures.js`: 13 OSCE results and one MEQ rhythm are shown as pictures. ECGs, monitor strips and the capnograph are drawn from numbers; seven photographs are in `media/`, with sources and licences in `media/CREDITS.md`. In practice the written report can be opened under the picture. In a timed station it appears only in the review.
+- Only the display changes. The transcript keeps the written result, so marking is the same. Results as pictures (`state.pictures`) and bells (`state.bells`) can be turned off at the door and in Settings.
+- Choosing a picture for a station is a content decision. A clinician should confirm the pictures and drawn traces before wider use.

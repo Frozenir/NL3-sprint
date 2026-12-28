@@ -502,4 +502,40 @@ check("My pack, wards and notes follow what has been tried",()=>{
  assert.equal(run('validateBackup({...JSON.parse(JSON.stringify(state)),toPop:["nope","m02","m02"],lastBackup:"x"}).toPop.join()'),"m02");
  context.__b=before;run('[state,session,tab]=JSON.parse(__b);render()');
 });
+check("Every result picture belongs to a real finding, is stored offline and is credited",()=>{
+ const sw=fs.readFileSync("sw.js","utf8");
+ for(const f of ["result-pictures.js","exam-day.js"])assert.ok(sw.includes('"./'+f+'"'),f);
+ const files=run('ResultPictures.CREDITS.map(c=>c[0]).join()').split(",");assert.equal(files.length,fs.readdirSync("media").filter(f=>f.endsWith(".jpg")).length);
+ for(const f of files){assert.ok(fs.existsSync("media/"+f+".jpg"),f);assert.ok(sw.includes('"./media/'+f+'.jpg"'),f);assert.ok(fs.readFileSync("media/CREDITS.md","utf8").includes("`"+f+".jpg`"),f);}
+ assert.equal(run('Object.keys(ResultPictures.MAP).filter(k=>k!=="m31:2"&&!ResultPictures.source(k)).join()'),"");
+ assert.equal(run('Object.values(ResultPictures.MAP).filter(p=>!/<(svg|img)/.test(p.art())||/NaN|undefined/.test(p.art())).length'),0);
+});
+check("Drawn ECGs carry the finding and the limb leads agree with each other",()=>{
+ // ST level measured 70 ms after the R peak against the level just before the P wave, in mV.
+ const st=(name,lead)=>run(`(()=>{const e=ResultPictures.ECG["${name}"],rr=60/e.rate;let r=0,best=-9;for(let t=3;t<3+rr;t+=.002){const v=ResultPictures.volt("V5",t,e);if(v>best){best=v;r=t;}}return ResultPictures.volt("${lead}",r+.075,e)-ResultPictures.volt("${lead}",r-.07,e);})()`);
+ for(const l of ["II","III","aVF"])assert.ok(st("inferior",l)>=.1,l+" "+st("inferior",l));
+ for(const l of ["I","aVL"])assert.ok(st("inferior",l)<=-.05,l+" "+st("inferior",l));
+ assert.ok(st("inferior","III")>st("inferior","II"));
+ for(const l of ["V4","V5","V6"])assert.ok(st("lateral",l)<=-.08&&st("lateral",l)>-.16,l+" "+st("lateral",l));
+ for(const l of ["I","II","III","aVF","V1","V2"])assert.ok(Math.abs(st("lateral",l))<.05,l);
+ for(const l of ["I","II","III","aVF"])assert.ok(Math.abs(st("uwave",l))<.05,l);
+});
+check("A result picture replaces only its own text, and only when pictures are on",()=>{
+ const before=run('JSON.stringify([state,session,tab])');
+ run('state={...fresh(),simHistory:[],simSession:null};startSim("OSCE",1,"o01");launchUnit();{const s=sim(),q="ขอ ECG และ troponin",r=ClinicalEngine.resolve(BYID.o01,q,"test",{});s.transcript.push({role:"candidate",mode:"test",text:q,at:sNow(),facts:r.facts});postSimResponse(s,q,r,s.transcript.length-1);}');
+ assert.match(html.innerHTML,/class="result-card/);assert.ok(!html.innerHTML.includes("Show the report"));
+ assert.ok(!html.innerHTML.includes(run('esc(actors.o01.tests[0].t)')));assert.match(html.innerHTML,/troponin is elevated/);
+ assert.ok(run('sim().transcript.at(-1).text.includes(actors.o01.tests[0].t)'));
+ run('state.pictures=false;render()');assert.ok(!html.innerHTML.includes("result-card"));
+ context.__b=before;run('[state,session,tab]=JSON.parse(__b);render()');
+});
+check("Timed OSCE ends in the corridor and practice does not",()=>{
+ const before=run('JSON.stringify([state,session,tab])');
+ run('state={...fresh(),simHistory:[],simSession:null};startSim("OSCE",2);launchUnit();sim().deadline=sNow()-1;settleUnit()');
+ assert.match(html.innerHTML,/Time is up/);assert.match(html.innerHTML,/Walk to station 2/);
+ run('corridor=null;render()');assert.match(html.innerHTML,/Hand over the sticker and go in/);
+ run('launchUnit();settleUnit(true)');assert.match(html.innerHTML,/class="room review/);
+ run('state.simSession=null;startSim("OSCE",2,"",true);launchUnit();settleUnit(true)');assert.ok(!html.innerHTML.includes("corridor"));
+ context.__b=before;run('[state,session,tab]=JSON.parse(__b);corridor=null;render()');
+});
 console.log(n+" upgrade checks passed");

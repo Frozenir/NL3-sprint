@@ -63,7 +63,7 @@ function validateBackup(data){
  // Pills waiting to be popped, and the last backup, are conveniences: drop bad values instead of refusing the file.
  d.toPop=Array.isArray(d.toPop)?[...new Set(d.toPop.filter(id=>!!BYID[id]))]:[];
  if(!nonneg(d.lastBackup))delete d.lastBackup;
- if(typeof d.timed!=="boolean")delete d.timed;
+ for(const k of ["timed","bells","pictures"])if(typeof d[k]!=="boolean")delete d[k];
  d.bookmarks=[...new Set(d.bookmarks.filter(id=>!!BYID[id]))];
  d.myNotes=Object.fromEntries(Object.entries(dict(d.myNotes)?d.myNotes:{}).filter(([id,x])=>!!BYID[id]&&typeof x==="string"&&x.trim()));
  return d;
