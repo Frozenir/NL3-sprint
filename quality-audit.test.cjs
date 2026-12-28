@@ -37,7 +37,7 @@ check("Every script and stylesheet in index is cached for offline replay",()=>{
 });
 const replay=(id,inputs,ctx={})=>inputs.map(([text,mode])=>({text,mode,r:E.resolve(BYID[id],text,mode,ctx)}));
 const rec=(id,rows)=>({id,kind:"OSCE",rubricVersion:2,checked:{},transcript:rows.map(x=>({role:"candidate",mode:x.mode,text:x.text,facts:x.r?.facts||[]}))});
-const mark=(record,id)=>{R.init(record);return !!record.checked["strict:"+id]};
+const mark=(record,id)=>{R.init(record);return R.prepare(record).find(x=>x.id===id)?.evidence?.status==="recognized"};
 check("SBO history, danger findings and CT stay scoped and coherent",()=>{
  const x=replay("o31",[["เคยผ่าตัดไหม","patient"],["ถ่ายครั้งสุดท้ายเมื่อไร ผายลมหรือยัง","patient"],["มีไข้ไหม","patient"],["ตรวจท้อง","exam"],["contrast CT","test"]]);
  assert.ok(x[0].r.facts.includes("surgery"));assert.ok(x[1].r.facts.includes("bowel"));assert.ok(x[2].r.facts.includes("danger"));
@@ -61,7 +61,8 @@ check("LP results locked until explicitly requested safety observations and proc
  assert.equal(mark(rec("o33",[{mode:"report",text:"Bacterial meningitis"}]),"interpret"),false);
  assert.equal(mark(rec("o33",[...x,{mode:"report",text:"Bacterial meningitis"}]),"interpret"),true);
  assert.equal(mark(rec("o33",[...x,{mode:"report",text:"Not bacterial meningitis"}]),"interpret"),false);
- assert.equal(mark(rec("o33",x),"simulation"),true);
+ assert.equal(mark(rec("o33",x),"simulation"),false);
+ assert.equal(mark(rec("o33",x.filter((_,i)=>i!==8)),"simulation"),true);
  assert.equal(mark(rec("o33",x.slice(0,2)),"simulation"),false);
  assert.match(E.resolve(BYID.o33,"CSF","test",{}).text,/No CSF findings/);
 });
@@ -132,4 +133,33 @@ check("Thai guideline anchors, age-specific vaccine booklet, and reference shelf
  assert.ok(run("Object.values(REF).every(r=>SOURCES.some(s=>s[1]===r[1]))"));
  const r=E.resolve(BYID.o11,"ขอดูสมุดวัคซีน","patient",{});assert.match(r.text,/IPV|ไอพีวี|โปลิโอ/i);
 });
+
+check("No authored rubric regex contains a literal backspace from an incorrectly escaped word boundary",()=>{
+ for(const c of OSCE)for(const i of R.station(c.id).items)for(const p of [...(i.patterns||[]),...(i.rejectPatterns||[])])assert.ok(!p.includes(String.fromCharCode(8)),c.id+":"+i.id);
+});
+check("Abbreviated assessments and investigations are recognized, not automatically credited if critical",()=>{
+ const cases=[["o01","acs","ACS","report"],["o01","pe","PE","report"],["o02","et","ET","report"],["o05","bppv","BPPV","report"],["o06","us","US","test"],["o08","cts","CTS","report"],["o09","bloodgroup","Rh","test"],["o09","cbc","CBC","test"],["o12","ida","IDA","report"],["o13","uti","UTI","report"],["o16","why","TB","report"]];
+ for(const [id,criterion,text,mode] of cases){
+   const r=rec(id,[{text,mode}]),item=R.prepare(r).find(x=>x.id===criterion);
+   assert.equal(item?.evidence?.status,"recognized",id+":"+criterion);
+   R.init(r);assert.equal(!!r.checked["strict:"+criterion],!item.critical);
+ }
+});
+check("Negated clinical advice and diagnoses cannot preselect the corresponding criterion",()=>{
+ const cases=[["o01","acs","not ACS","report"],["o03","urgent","not urgent, go home","report"],["o13","uti","ไม่ใช่ UTI","report"],["o09","cbc","do not order CBC","test"],["o15","side","ไม่ต้องตะแคงตัว","report"],["o01","urgent_ecg","ไม่ต้องทำ ECG","test"]];
+ for(const [id,criterion,text,mode] of cases){const r=rec(id,[{text,mode}]);R.init(r);assert.equal(R.prepare(r).find(x=>x.id===criterion)?.evidence?.status,"contradicted",id+":"+criterion);assert.ok(!r.checked["strict:"+criterion]);}
+ const r=rec("o01",[{mode:"report",text:"ACS"},{mode:"report",text:"not ACS"}]);R.init(r);assert.equal(R.prepare(r).find(x=>x.id==="acs").evidence.status,"needs-review");assert.ok(!r.checked["strict:acs"]);
+});
+check("Explicit history stays within the authored scenario, and generic examination needs clarification",()=>{
+ const a=E.resolve(BYID.o06,"LMP","patient",{});assert.equal(a.unavailable,true);assert.equal(a.facts.length,0);
+ const b=E.resolve(BYID.o10,"Do you take anticoagulants?","patient",{});assert.ok(b.facts.includes("meds"));assert.match(b.text,/ยาละลาย/);
+ const c=E.resolve(BYID.o10,"LMP","patient",{});assert.ok(c.facts.some(f=>["lmp","period"].includes(f)));
+ const d=E.resolve(BYID.o06,"ตรวจร่างกาย","exam",{});assert.equal(d.facts.length,0);assert.match(d.text,/specify/i);
+});
+check("Relevant clinical safety evidence remains provisional until a human confirms it",()=>{
+ const r=rec("o01",[{mode:"test",text:"ECG"}]);R.init(r);assert.equal(r.markingPolicy,3);
+ const item=R.prepare(r).find(x=>x.id==="urgent_ecg");assert.equal(item.evidence.status,"recognized");assert.ok(item.evidence.suggested);assert.ok(!r.checked["strict:urgent_ecg"]);
+ r.checked["strict:urgent_ecg"]=true;assert.ok(R.measure(r).earned>=item.weight);
+});
+
 console.log(n+" quality checkpoint checks passed");

@@ -105,9 +105,9 @@ check("MEQ sealed draft persists across reload and overdue timer advances correc
  assert.equal(h2.run("sim().page"),2);assert.equal(h2.run("sim().answers['0-0']"),"คำตอบแรก");
  function MEQPageMs(h,p){return h.run("MEQ_EXAM.m23["+p+"].minutes*60000");}
 });
-check("Elapsed time during reload finishes expired OSCE once, XP not duplicated",()=>{
+check("Elapsed time during reload finishes blank OSCE once, without XP",()=>{
  let h=harness();h.run('startSim("OSCE",1,"o22");launchUnit();save()');let before=h.run("sim().deadline");
- clock=before+10;let h2=harness(h.storage);assert.equal(h2.run("sim().phase"),"review");assert.equal(h2.run("state.xp"),20);h2.run("tickExam();tickExam();save()");assert.equal(h2.run("state.simHistory.length"),1);assert.equal(h2.run("state.xp"),20);
+ clock=before+10;let h2=harness(h.storage);assert.equal(h2.run("sim().phase"),"review");assert.equal(h2.run("state.xp"),0);h2.run("tickExam();tickExam();save()");assert.equal(h2.run("state.simHistory.length"),1);assert.equal(h2.run("state.xp"),0);
 });
 check("Expired page seal cannot lock newly revealed page",()=>{
  let h=harness();h.run('startSim("MEQ",1,"m23");launchUnit()');clock=h.run("sim().deadline");h.click("seal");assert.equal(h.run("sim().page"),1);assert.equal(h.run("sim().sealed"),false);
@@ -117,12 +117,12 @@ check("Late semantic callbacks cannot contaminate the next station",()=>{
  assert.doesNotMatch(h.root.innerHTML,/old station result/);assert.equal(h.run("sim().transcript.length"),2);
 });
 check("Legacy timed MEQ creates only guided results for the three corresponding questions",()=>{
- let h=harness();h.run('startSim("MEQ",1,"m01");launchUnit()');h.advance(22*60000);h.run("scoreRecord(sim().completed[0])");
+ let h=harness();h.run('startSim("MEQ",1,"m01");launchUnit();turnPage();turnPage();saveAnswer(0,"answer 1");turnPage();saveAnswer(0,"answer 2");turnPage();saveAnswer(0,"answer 3");settleUnit(true)');h.run("scoreRecord(sim().completed[0])");
  assert.equal(h.run('Object.keys(state.results).sort().join(",")'),"m01:0,m01:1,m01:2");
 });
 check("Reviewing an older OSCE does not overwrite newer attempt's revision score",()=>{
- let h=harness();h.run('startSim("OSCE",1,"o22");launchUnit();settleUnit(true);var oldUid=sim().completed[0]');h.advance(1000);
- h.run('startSim("OSCE",1,"o22");launchUnit();settleUnit(true);var newUid=sim().completed[0];var newer=simRecord(newUid);newer.checked["strict:intro"]=true;scoreRecord(newUid);var resultAt=state.results["o22:0"].at;scoreRecord(oldUid)');
+ let h=harness();h.run('startSim("OSCE",1,"o22");launchUnit();sim().transcript.push({role:"candidate",text:"Hello",mode:"patient"});settleUnit(true);var oldUid=sim().completed[0]');h.advance(1000);
+ h.run('startSim("OSCE",1,"o22");launchUnit();sim().transcript.push({role:"candidate",text:"Hello",mode:"patient"});settleUnit(true);var newUid=sim().completed[0];var newer=simRecord(newUid);newer.checked["strict:intro"]=true;scoreRecord(newUid);var resultAt=state.results["o22:0"].at;scoreRecord(oldUid)');
  assert.equal(h.run('state.results["o22:0"].at'),h.run("resultAt"));assert.equal(h.run("simRecord(oldUid).reviewed"),true);
 });
 check("Unreviewed completed mock can be resumed on dashboard after reload",()=>{
@@ -155,6 +155,38 @@ check("IME composition Enter is not sent as a candidate turn",()=>{
  h.event("keydown",{id:"simInput"},{key:"Enter",isComposing:true,preventDefault(){prevented=true}});
  assert.equal(prevented,false);assert.equal(h.run('sim().transcript.filter(r=>r.role==="candidate").length'),0);
 });
+check("Stale tab refuses to overwrite newer progress",()=>{
+ const shared={},a=harness(shared),b=harness(shared);a.run("state.xp=17;save()");
+ const prior=shared[key];b.run("state.xp=42;save()");assert.equal(shared[key],prior);assert.match(b.status.textContent,/another tab/);
+ assert.equal(b.run("state.xp"),42);
+});
+check("Guided draft is resumable and cannot be silently replaced",()=>{
+ const h=harness();h.run('begin(BYID.m01);session.answer="my draft";save();switchTab("today")');
+ assert.match(h.root.innerHTML,/Resume guided practice/);
+ h.confirm(false);h.run('begin(BYID.m02);begin(BYID.m01)');assert.equal(h.run("session.answer"),"my draft");
+});
+check("Blank timed units save history but no XP, steps or revision entries",()=>{
+ const h=harness();h.run('startSim("MEQ",1,"m23");launchUnit();saveAnswer(0,"   ");settleUnit(true);scoreRecord(sim().completed[0])');
+ assert.equal(h.run("state.xp"),0);assert.equal(h.run("Object.keys(state.daily).length"),0);assert.equal(h.run("Object.keys(state.results).length"),0);
+ h.run('startSim("OSCE",1,"o22");launchUnit();settleUnit(true);scoreRecord(sim().completed[0])');
+ assert.equal(h.run("state.simHistory.length"),2);assert.equal(h.run("Object.keys(state.results).length"),0);
+});
+check("Nonblank timed attempts count once; partial MEQ only counts answered questions",()=>{
+ const h=harness();h.run('startSim("MEQ",1,"m23");launchUnit();saveAnswer(0,"answer");settleUnit(true);scoreRecord(sim().completed[0])');
+ assert.equal(h.run("state.daily[today()].meq"),1);assert.ok(h.run("state.xp")>0&&h.run("state.xp")<30);
+ assert.equal(h.run("Object.keys(state.results).length"),1);
+ let xp=h.run("state.xp");h.run('startSim("OSCE",1,"o22");launchUnit()');h.send("Hello");h.run('settleUnit(true);settleUnit(true);scoreRecord(sim().completed[0])');
+ assert.equal(h.run("state.xp"),xp+20);assert.equal(h.run("state.daily[today()].osce"),1);
+});
+check("Background exam expiry preserves current guided UI and draft",()=>{
+ const h=harness();h.run('startSim("OSCE",1,"o22");launchUnit();begin(BYID.m01);session.answer="draft";save()');
+ const before=h.root.innerHTML;h.advance(600000);assert.equal(h.run("sim().phase"),"review");assert.equal(h.run("tab"),"quiz");assert.equal(h.root.innerHTML,before);assert.equal(h.run("session.answer"),"draft");
+});
+check("Editing a saved review clears dependent current score before re-save",()=>{
+ const h=harness();h.run('startSim("OSCE",1,"o22");launchUnit()');h.send("Hello");h.run('settleUnit(true);scoreRecord(sim().completed[0])');
+ const uid=h.run("sim().completed[0]");h.event("change",{matches:s=>s==="[data-reviewkey]",dataset:{reviewuid:uid,reviewkey:"strict:intro"},checked:true});
+ assert.equal(h.run("simRecord(sim().completed[0]).score"),null);assert.equal(h.run("simRecord(sim().completed[0]).reviewed"),false);assert.equal(h.run("Object.keys(state.results).length"),0);
+});
 async function importChecks(){
  const source=harness();source.run('startSim("OSCE",1,"o22");launchUnit()');source.click("role",{role:"test"});source.input("ขอผล ECG");
  const backup=source.storage[key],target=harness();target.run("state.xp=99;save()");
@@ -164,7 +196,9 @@ async function importChecks(){
  console.log("PASS Invalid import event preserves existing progress");n++;
  target.confirm(false);await target.event("change",makeInput(backup));assert.equal(target.storage[key],prior);
  console.log("PASS Cancel import preserves existing progress");n++;
- target.confirm(true);await target.event("change",makeInput(backup));assert.equal(target.run("state.xp"),0);target.click("resume");
+ target.confirm(true);target.failWrites(true);await target.event("change",makeInput(backup));assert.equal(target.storage[key],prior);assert.equal(target.run("state.xp"),99);target.failWrites(false);
+ console.log("PASS Import refuses replacement if recovery backup cannot be written");n++;
+ target.confirm(true);await target.event("change",makeInput(backup));assert.equal(target.storage[key+"-previous"],prior);assert.equal(target.run("state.xp"),0);target.click("resume");
  assert.equal(target.run("sim().phase"),"running");assert.equal(target.run("activeRole"),"test");assert.match(target.root.innerHTML,/ขอผล ECG/);
  console.log("PASS Valid import replaces progress only after confirmation and restores active draft");n++;
  const reloaded=harness(target.storage);assert.equal(reloaded.run("storageReadBlocked"),false);assert.equal(reloaded.run("sim().chatDraft"),"ขอผล ECG");

@@ -178,8 +178,6 @@ const OSCE=[
  O("o16","Counsel suspected pulmonary TB","Medicine","High","ชาย 36 ปี ไอเรื้อรัง น้ำหนักลด กังวลว่าการตรวจวัณโรคจะทำให้สูญเสียงาน.","Explain testing, infection control and next steps sensitively.",["Privacy, acknowledge concerns and avoid stigma","Explain why TB is suspected and possible tests: sputum molecular testing/culture and CXR","Explain airborne precautions and practical respiratory hygiene","Discuss HIV/comorbidity assessment with consent","If confirmed, treatment is guided by susceptibility/national programme and regular follow-up","Discuss close-contact evaluation and support for adherence","Check understanding, address work concerns and arrange follow-up"],["TB is treatable; confirm diagnosis and resistance status.","Use public health and infection-control support without stigma."],"Avoid guaranteeing a fixed treatment duration before susceptibility and clinical assessment.",["tb","tbDiagThai2025"])
 ];
 const SOURCES = [
- ["Past-topic map: MEQ TK collection 2562–2567","https://drive.google.com/file/d/1U9xdRkBN4c1HmSpq8XN44aH5zBkKcK8R/view?usp=sharing","Student-compiled historical themes, not an official answer key."],
- ["Preparation for NLE · source index","https://magnetic-goldenrod-4ca.notion.site/Preparation-for-NLE-21edaf20ee774c608fa0feca4926160b","User-provided resource index; reliability varies by resource."],
  ...Object.values(REF).map(r=>[...r,"Clinical reference; apply local Thai/hospital protocols where they differ."])
 ];
 

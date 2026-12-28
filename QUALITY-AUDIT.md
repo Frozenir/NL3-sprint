@@ -46,3 +46,7 @@ The content freeze remains unchanged. See [CLINICAL-VALIDATION.md](CLINICAL-VALI
 ## Phase 10 follow-up
 
 [Functional mock and QA checkpoint](FUNCTIONAL-MOCK-QA.md) documents 94 additional controlled-clock regression checks and isolated real-browser workflows, including all 73 cases, full 8-case/10-station mock circuits, feedback locking, recovery, backup and score handling. **414 total automated passes**. Live Mac browser smoke and phone-sized viewport test completed; physical device, optional model, human mock timing and independent clinician sign-off remain open. Bank and coverage unchanged.
+
+## Phase 10.5 follow-up
+
+The external review findings were addressed in a dedicated reliability checkpoint. See [RELIABILITY-QA.md](RELIABILITY-QA.md) for scope, automated checks, and limits. Independent clinical sign-off and real-device checks are still required.

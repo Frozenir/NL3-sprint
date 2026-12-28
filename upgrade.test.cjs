@@ -52,7 +52,7 @@ check("New station starts and saves with original scoring model",()=>{
  run('sim().transcript.push({role:"candidate",mode:"report",text:"some dehydration; ORS 75 mL/kg over 4 hours"});settleUnit(true)');
  assert.match(html.innerHTML,/Exam-ready station approach/);
  assert.match(html.innerHTML,/Clinical explanation/);
- assert.equal(run('simRecord(sim().completed[0]).checked["strict:classify"]'),true);
+ assert.equal(run('StrictRubric.prepare(simRecord(sim().completed[0])).find(x=>x.id==="classify").evidence?.status==="recognized"'),true);
 });
 check("Existing saved keys remain accessible",()=>{
  run('state.results["m21:0"]={id:"m21",index:0,score:.75,rating:"building",due:0,at:1};save()');
@@ -263,7 +263,7 @@ check("Manikin withholds post-attempt findings until explicit transition",()=>{
  assert.match(details[6].text,/some chest movement/);assert.ok(details[7].facts.includes("t0"));
 });
 check("Candidate-only marks: premature capnography, negated diagnosis and examiner results do not score",()=>{
- const mark=(id,transcript,key)=>run('(()=>{const r={id:'+JSON.stringify(id)+',kind:"OSCE",rubricVersion:2,checked:{},transcript:'+JSON.stringify(transcript)+'};StrictRubric.init(r);return !!r.checked["strict:"+ '+JSON.stringify(key)+']})()');
+ const mark=(id,transcript,key)=>run('(()=>{const r={id:'+JSON.stringify(id)+',kind:"OSCE",rubricVersion:2,checked:{},transcript:'+JSON.stringify(transcript)+'};StrictRubric.init(r);return StrictRubric.prepare(r).find(x=>x.id=== '+JSON.stringify(key)+')?.evidence?.status==="recognized"})()');
  assert.equal(mark("o24",[{role:"candidate",mode:"test",text:"check capnography",facts:[]}],"waveform"),false);
  assert.equal(mark("o24",[{role:"examiner",mode:"test",text:"capnography",facts:["t0"]}],"waveform"),false);
  assert.equal(mark("o24",[{role:"candidate",mode:"test",text:"capnography",facts:["t0"]}],"waveform"),true);
@@ -280,8 +280,8 @@ check("Manikin UI, staged transcript, strict review and persisted station score"
  assert.equal(run('sim().transcript[0].role'),"examiner");
  run('(()=>{const s=sim();for(const [text,role] of [["capnography","test"],["จำลองใส่ท่อ","exam"],["capnography","test"],["No sustained waveform means esophageal tube","report"],["call senior help immediately","report"],["remove tube","report"]]){const response=ClinicalEngine.resolve(BYID.o24,text,role,s.patientContext);s.transcript.push({role:"candidate",mode:response.mode,text,facts:response.facts||[]},{role:"examiner",text:response.text})}})();settleUnit(true)');
  assert.match(html.innerHTML,/Exam-ready station approach/);
- assert.equal(run('simRecord(sim().completed[0]).checked["strict:waveform"]'),true);
- assert.equal(run('simRecord(sim().completed[0]).checked["strict:interpret_absence"]'),true);
+ assert.equal(run('StrictRubric.prepare(simRecord(sim().completed[0])).find(x=>x.id==="waveform").evidence?.status==="recognized"'),true);
+ assert.equal(run('StrictRubric.prepare(simRecord(sim().completed[0])).find(x=>x.id==="interpret_absence").evidence?.status==="recognized"'),true);
  run('scoreRecord(sim().completed[0])');
  assert.ok(run('simRecord(sim().completed[0]).score')>0);
  assert.ok(JSON.parse(stored["nl3-sprint-v1"]).results["o24:0"]);
@@ -336,7 +336,7 @@ check("Adult CPR does not disclose future findings, accept negated commands or s
  assert.match(encounter("o27",[["check pulse","exam"]])[0].text,/No definite/);
 });
 check("Phase 6 strict scoring requires returned observations before interpretation",()=>{
- const mark=(id,records,key)=>run('(()=>{const r={id:'+JSON.stringify(id)+',kind:"OSCE",rubricVersion:2,checked:{},transcript:'+JSON.stringify(records)+'};StrictRubric.init(r);return !!r.checked["strict:"+'+JSON.stringify(key)+']})()');
+ const mark=(id,records,key)=>run('(()=>{const r={id:'+JSON.stringify(id)+',kind:"OSCE",rubricVersion:2,checked:{},transcript:'+JSON.stringify(records)+'};StrictRubric.init(r);return StrictRubric.prepare(r).find(x=>x.id==='+JSON.stringify(key)+')?.evidence?.status==="recognized"})()');
  const candidate=(text,mode="report",facts=[])=>({role:"candidate",text,mode,facts});
  assert.equal(mark("o25",[candidate("คุณติดเชื้อ HIV")],"dx_hiv"),false);
  assert.equal(mark("o25",[{role:"examiner",text:"positive",facts:["t1"]},candidate("คุณติดเชื้อ HIV")],"dx_hiv"),false);
@@ -435,7 +435,7 @@ check("Neonatal simulation accepts explicit Thai actions and staged assessment",
  assert.match(r[9].text,/HR 132/);
 });
 check("Phase 7 strict scoring needs actual retrieved evidence and correct timing",()=>{
- const mark=(id,records,key)=>run('(()=>{const r={id:'+JSON.stringify(id)+',kind:"OSCE",rubricVersion:2,checked:{},transcript:'+JSON.stringify(records)+'};StrictRubric.init(r);return !!r.checked["strict:"+'+JSON.stringify(key)+']})()');
+ const mark=(id,records,key)=>run('(()=>{const r={id:'+JSON.stringify(id)+',kind:"OSCE",rubricVersion:2,checked:{},transcript:'+JSON.stringify(records)+'};StrictRubric.init(r);return StrictRubric.prepare(r).find(x=>x.id==='+JSON.stringify(key)+')?.evidence?.status==="recognized"})()');
  const c=(text,mode="report",facts=[])=>({role:"candidate",text,mode,facts});
  assert.equal(mark("o28",[c("CKD G2 A2 with albuminuria")],"albumin_ckd"),false);
  assert.equal(mark("o28",[c("eGFR","test",["t2"]),c("UACR","test",["t3"]),c("CKD G2 A2 with albuminuria")],"albumin_ckd"),true);
@@ -461,7 +461,7 @@ check("Newborn manikin simulation launches, persists stage context, and saves di
  run('startSim("OSCE",1,"o30",true);launchUnit()');assert.match(html.innerHTML,/Manikin room/);
  run('(()=>{const s=sim();for(const [text,role] of [["simulate initial steps","exam"],["HR and breathing","exam"],["simulate ventilation 30 seconds","exam"]]){const r=ClinicalEngine.resolve(BYID.o30,text,role,s.patientContext);s.transcript.push({role:"candidate",mode:r.mode,text,facts:r.facts||[]},{role:"examiner",text:r.text})}})();save()');
  assert.equal(JSON.parse(stored["nl3-sprint-v1"]).simSession.patientContext.nrpStage,2);
- run('settleUnit(true)');assert.match(html.innerHTML,/Exam-ready station approach/);assert.ok(run('simRecord(sim().completed[0]).checked["strict:initial_ppv"]'));
+ run('settleUnit(true)');assert.match(html.innerHTML,/Exam-ready station approach/);assert.ok(run('StrictRubric.prepare(simRecord(sim().completed[0])).find(x=>x.id==="initial_ppv").evidence?.status==="recognized"'));
 });
 check("Phase 7 offline assets and reference links present",()=>{
  for(const f of ["batch3-meq.js","batch3-osce.js"]){assert.ok(scripts.includes(f));assert.ok(fs.readFileSync("sw.js","utf8").includes('"./'+f+'"'));}

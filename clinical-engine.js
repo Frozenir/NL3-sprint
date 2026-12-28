@@ -314,6 +314,30 @@ const ClinicalEngine=(()=>{
    }
    return lines.length?respond(lines.join("\n"),facts):respond("No additional result is provided. Request a specific pre-procedure or post-procedure finding.");
  }
+ // Route strongly identified history topics before generic timing or symptom words.
+ // If the authored profile has no requested detail, say so rather than invent a fact
+ // or award an unrelated history mark. Unavailable contextual details bypass embeddings.
+ function scopedHistory(p,t,ctx){
+   const routes=[
+    [/(?:ประจำเดือน|รอบเดือน).*(?:ครั้งสุดท้าย|ครั้งล่าสุด|เมื่อไร|วันไหน)|(?:ครั้งสุดท้าย|ครั้งล่าสุด).*ประจำเดือน|\blast menstrual period\b|\blast period\b|\blmp\b/,["lmp","period"]],
+    [/ยาละลายลิ่มเลือด|ยาต้านการแข็งตัว|ยาต้านเกล็ดเลือด|anticoagulant|antiplatelet|blood thinner|warfarin|apixaban|rivaroxaban/,["anticoag","anticoagulant","meds"]],
+    [/(?:ตอนนี้|ขณะนี้|ยัง).{0,12}(?:เจ็บ|ปวด|แน่นอก).{0,6}(?:อยู่|ไหม|หรือไม่)|ยัง(?:เจ็บ|ปวด).{0,6}อยู่|still (?:in pain|hurts?|having pain)|pain (?:now|currently)|does it still hurt/,["current_pain","duration","course"]],
+   ];
+   for(const [pattern,ids] of routes){
+     if(!pattern.test(t))continue;
+     // Medication and pain answers must relate to the specifically requested detail.
+     let f=ids.map(id=>p.facts.find(x=>x.id===id)).find(Boolean);
+     if(ids[0]==="anticoag"&&f?.id==="meds"&&!/ยาละลาย|ยาต้าน|anticoag|antiplatelet|blood thinner|warfarin|apixaban|rivaroxaban/i.test(f.answer+" "+f.label))f=null;
+     if(ids[0]==="current_pain"&&f?.id!=="current_pain"&&!/ยังไม่หาย|ไม่หาย|ยังปวด|ปวดต่อเนื่อง|เจ็บอยู่|still|persistent/i.test(f?.answer||""))f=null;
+     if(f)return respondFacts(p,[f],ctx,"direct",{confidence:"high"});
+     return make("รายละเอียดนี้ไม่ได้ระบุไว้ในสถานการณ์จำลองครับ/ค่ะ คุณสามารถระบุว่าต้องการซักเพิ่มเติมได้","patient",[],{unavailable:true,method:"context"});
+   }
+   // Avoid fuzzy matches for explicit topics entirely absent from an authored profile.
+   if((/ดื่มเหล้า|ดื่มสุรา|แอลกอฮอล์|alcohol|drink beer/.test(t)&&!p.facts.some(f=>f.id==="alcohol"))||
+      (/มีไข้ไหม|ตัวร้อนไหม|fever\b/.test(t)&&!p.facts.some(f=>/fever|ไข้/i.test(f.label+" "+f.pattern))&&!/และ|\band\b|หรือ/.test(t)))
+     return make("ข้อมูลนี้ไม่ได้ระบุไว้ในสถานการณ์จำลอง","patient",[],{unavailable:true,method:"context"});
+   return null;
+ }
  function resolve(c,input,role="patient",ctx={}){
    const p=ClinicalProfiles.cases[c.id],a=actors[c.id],t=norm(input);
    if((role==="exam"||role==="test"||(role==="patient"&&!histQuestion(t)))&&declinedRequest(t))return make("Examiner: No examination or investigation was requested.",role,[],{examiner:true});
@@ -347,8 +371,12 @@ const ClinicalEngine=(()=>{
      }
    }
    const pol=polite(p);
-   if(role==="exam"||role==="test")return examiner(c,t,role,ctx);
+   if(role==="exam"||role==="test"){
+     if(role==="exam"&&/^(?:ขอ)?ตรวจร่างกาย(?:ทั้งหมด)?(?:ครับ|ค่ะ|คะ)?$|^(?:physical examination|general examination|examine patient)$/i.test(t))return make("Examiner: Please specify the examination or system you wish to assess (e.g. vital signs, general appearance, or focused examination).","exam",[],{examiner:true});
+     return examiner(c,t,role,ctx);
+   }
    if(role==="report")return report(c,t,ctx,p);
+   const scoped=scopedHistory(p,t,ctx);if(scoped)return scoped;
    if(!histQuestion(t)){
      const tests=ClinicalLanguage.scores(c.id,t,"test"),exams=ClinicalLanguage.scores(c.id,t,"exam");
      if((testRequest(t)||/^ขอ(?:ทำ|ดู)?/.test(t))&&tests.length&&(!exams.length||tests[0].score>=exams[0].score))return examiner(c,t,"test",ctx);
