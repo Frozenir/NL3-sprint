@@ -11,18 +11,28 @@ const ROOM_MODES={
 const roomModes=c=>canTalk(c)?["patient","exam","test","report"]:["exam","test","report"];
 const modeLabel=(c,m)=>m==="report"&&!canTalk(c)?"Report":ROOM_MODES[m].tab;
 const modeHint=(c,m)=>canTalk(c)?ROOM_MODES[m].hint:({exam:"Say what you assess or do on the manikin",test:"Name the result you want",report:"Tell the examiner your assessment and safety plan"})[m];
+const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+const MODE_ICONS={
+ patient:svg('<path d="M4 5h16v11H10l-5 4v-4H4z"/>'),
+ exam:svg('<path d="M6 3v6a5 5 0 0 0 10 0V3M11 14v2a5 5 0 0 0 9 1v-3"/><circle cx="20" cy="12" r="2"/>'),
+ test:svg('<path d="M3 13h4l3-8 4 14 3-6h4"/>'),
+ report:svg('<path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h4"/>')
+};
+const SPEAK_ICON=svg('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>');
+// How far along the flow line the chosen stop is: a share of the width on a phone, a count of stops on a laptop.
+const flowAt=c=>{const m=roomModes(c),i=Math.max(0,m.indexOf(activeRole));return ["--at:"+(100*(i+.5)/m.length)+"%","--at-n:"+i];};
 const roomKey=s=>s.uid+"-"+s.unit;
 
 function roomTurn(m,i,c){
  const text=esc(m.role==="examiner"?m.text.replace(/^Examiner:\s*/,""):m.text).replace(/\n/g,"<br>");
  if(m.role==="candidate"){
   const label=m.mode&&m.mode!=="patient"&&ROOM_MODES[m.mode]?'<span class="turn-who">'+modeLabel(c,m.mode)+'</span>':'<span class="sr-only">You</span>';
-  return '<div class="turn turn-you">'+label+'<p>'+text+'</p></div>';
+  return '<div class="turn turn-you"><div class="bub">'+label+'<p>'+text+'</p></div></div>';
  }
  const patient=m.role==="patient";
- return '<div class="turn"><span class="turn-who">'+(patient?"ผู้ป่วย":"Examiner")+'</span><p>'+text+'</p>'+
-  (m.unavailable&&m.method==="unavailable"?'<p class="turn-note">Not recognised, or not in this case. Try other words.</p>':'')+
-  (patient?'<button class="room-link turn-speak" data-sim-action="speak" data-index="'+i+'">Read aloud<span class="sr-only"> reply '+(i+1)+'</span></button>':'')+'</div>';
+ return '<div class="turn"><div class="bub"><span class="'+(patient?"sr-only":"turn-who")+'">'+(patient?"ผู้ป่วย":"Examiner")+'</span><p>'+text+'</p>'+
+  (m.unavailable&&m.method==="unavailable"?'<p class="turn-note">Not recognised, or not in this case. Try other words.</p>':'')+'</div>'+
+  (patient?'<button class="turn-speak" data-sim-action="speak" data-index="'+i+'" title="Read aloud">'+SPEAK_ICON+'<span class="sr-only">Read aloud reply '+(i+1)+'</span></button>':'')+'</div>';
 }
 function roomHint(s){
  if(!s.guided)return "";
@@ -32,16 +42,14 @@ function renderOSCEExam(s){
  const c=eCase(s),t=remained(s),last=!s.guided&&t<=60,n=s.queue.length;
  drawnTurns.length=0;s.transcript.forEach((m,i)=>drawnTurns.push(roomTurn(m,i,c)));
  return '<div class="room'+(last?" last":"")+'" id="room" data-room="'+esc(roomKey(s))+'"><header class="room-head"><div class="room-bar"><div class="room-clock" role="timer">'+
-  (s.guided?'<span class="room-time">Untimed</span><span class="room-left">guided practice</span>':'<span class="room-time" id="simClock">'+minutesText(t)+'</span><span class="room-left">left'+(n>1?', station '+(s.unit+1)+' of '+n:' of 10:00')+'</span>')+
+  (s.guided?'<span class="room-time">Untimed</span><span class="room-left">guided practice</span>':'<span class="room-time" id="simClock">'+minutesText(t)+'</span><span class="room-left">left'+(n>1?', station '+(s.unit+1)+' of '+n:'<span class="room-total"> of 10:00</span>')+'</span>')+
   '</div><div class="room-exits"><button class="room-link" data-sim-action="leave">Leave</button><button class="room-link" data-sim-action="end-station">Finish early</button></div></div>'+
-  (s.guided?'':'<div class="room-timebar" aria-hidden="true"><div id="simTimebar" style="width:'+(100*t/600)+'%"></div></div>')+
   '<p class="room-warning" id="simWarning" role="status" '+(last?'':'hidden')+'>'+(last?OSCE_WARNING:'')+'</p>'+
   '<div class="room-case"><h1>'+esc(c.stem)+'</h1><div class="room-task" id="roomTask" '+(taskOpen?'':'hidden')+'><p>'+esc(c.task)+'</p>'+
   (canTalk(c)?'':'<p class="room-small"><strong>Manikin room.</strong> Supervised manikin scenario with fixed findings from the instructor. Your spoken reasoning and requests are assessed, not manual procedural competence.</p>')+
-  '</div><button class="room-link room-toggle" data-sim-action="task" aria-expanded="'+taskOpen+'" aria-controls="roomTask">'+(taskOpen?"Hide task":"Show task")+'</button></div>'+storageStatus()+'</header>'+
+  '</div><button class="room-link room-toggle" data-sim-action="task" aria-expanded="'+taskOpen+'" aria-controls="roomTask">'+(taskOpen?"Hide task":"Show task")+'</button></div>'+'<div class="room-modes" id="roomModes" role="group" aria-label="What are you doing?" style="'+flowAt(c).join(";")+'">'+roomModes(c).map(m=>'<button data-sim-action="role" data-role="'+m+'" aria-pressed="'+(activeRole===m)+'"><span class="stop">'+MODE_ICONS[m]+'</span>'+modeLabel(c,m)+'</button>').join("")+'</div>'+storageStatus()+'</header>'+
   '<main class="room-log" id="simLog" role="log" aria-label="Conversation" tabindex="0">'+drawnTurns.join("")+'</main>'+
-  '<footer class="room-compose"><div class="room-modes" role="group" aria-label="What are you doing?">'+roomModes(c).map(m=>'<button data-sim-action="role" data-role="'+m+'" aria-pressed="'+(activeRole===m)+'">'+modeLabel(c,m)+'</button>').join("")+'</div>'+
-  '<div class="room-guide" id="roomGuide">'+roomHint(s)+'</div>'+
+  '<footer class="room-compose"><div class="room-guide" id="roomGuide">'+roomHint(s)+'</div>'+
   '<div class="room-say"><label for="simInput" id="simInputLabel">'+modeHint(c,activeRole)+'</label><textarea id="simInput" rows="1" '+(simBusy?'readonly':'')+' placeholder="'+ROOM_MODES[activeRole].ph+'">'+esc(chatDraft)+'</textarea><button class="room-primary" id="simSend" data-sim-action="send" '+(simBusy?'aria-disabled="true"':'')+'>Send</button></div></footer></div>';
 }
 const OSCE_WARNING="Last minute. Sum up now.";
@@ -51,6 +59,7 @@ function patchRoom(s){
  const c=eCase(s),log=room.querySelector("#simLog"),input=room.querySelector("#simInput"),send=room.querySelector("#simSend");
  s.transcript.forEach((m,i)=>{const html=roomTurn(m,i,c);if(drawnTurns[i]===html)return;if(log.children[i])log.children[i].outerHTML=html;else log.insertAdjacentHTML("beforeend",html);drawnTurns[i]=html;});
  room.querySelectorAll("[data-role]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.role===activeRole)));
+ room.querySelector("#roomModes").setAttribute("style",flowAt(c).join(";"));
  room.querySelector("#simInputLabel").textContent=modeHint(c,activeRole);
  input.placeholder=ROOM_MODES[activeRole].ph;if(input.value!==chatDraft)input.value=chatDraft;input.readOnly=simBusy;
  if(simBusy)send.setAttribute("aria-disabled","true");else send.removeAttribute("aria-disabled");
@@ -66,14 +75,14 @@ const sayIt=(c,x)=>x.fact?OSCE_PHRASES[c.id]?.[x.label]||"":"";
 const evidenceNote=x=>({contradicted:"This may say the opposite. Count it only if you are sure.","needs-review":"Not certain. Check the wording."})[x.evidence.status]||(x.critical?"Safety step. Confirm that you did it.":"");
 function reviewMark(r,c,x,missed){
  const key=strictKey(x),on=!!r.checked?.[key],e=x.evidence,say=missed&&!e?sayIt(c,x):"";
- return '<li class="mark"><div class="mark-body"><strong>'+esc(x.label)+'</strong>'+
+ return '<li class="mark"><label class="mark-own"><input type="checkbox" data-reviewuid="'+r.uid+'" data-reviewkey="'+key+'" '+(on?'checked':'')+(!hasCandidate(r)?' disabled':'')+'><span class="sr-only">I did this: '+esc(x.label)+'</span></label>'+
+  '<div class="mark-row"><strong>'+esc(x.label)+'</strong><span class="mark-pts" data-markkey="'+key+'" data-weight="'+x.weight+'">'+markPoints(on,x.weight)+'</span></div><div class="mark-body">'+
   (e?'<p class="mark-quote"><span class="sr-only">You said: </span>“'+esc(e.text)+'”</p>'+(e.otherText?'<p class="mark-quote">“'+esc(e.otherText)+'”</p>':'')+(!on&&evidenceNote(x)?'<p class="mark-note">'+evidenceNote(x)+'</p>':''):'')+
-  (say?'<p class="mark-say"><span>You could ask: </span>“'+esc(say)+'”</p>':'')+
+  (say?'<p class="mark-say" lang="th"><span class="sr-only" lang="en">You could ask: </span>'+esc(say)+'</p>':'')+
   (x.explain?'<p class="mark-note">In this case: '+esc(x.explain)+'</p>':'')+
-  '<label class="mark-own"><input type="checkbox" data-reviewuid="'+r.uid+'" data-reviewkey="'+key+'" '+(on?'checked':'')+(!hasCandidate(r)?' disabled':'')+'><span>I did this<span class="sr-only">: '+esc(x.label)+'</span></span></label></div>'+
-  '<span class="mark-pts" data-markkey="'+key+'" data-weight="'+x.weight+'">'+markPoints(on,x.weight)+'</span></li>';
+  '</div></li>';
 }
-const markPoints=(on,w)=>on?'<span class="won">'+w+' / '+w+'</span>':'0 / '+w;
+const markPoints=(on,w)=>on?'+'+w:'0 of '+w;
 const markList=(r,c,items,missed)=>'<ul class="marks">'+items.map(x=>reviewMark(r,c,x,missed)).join("")+'</ul>';
 function fold(r,id,title,count,body,open=false){
  const key=r.uid+":"+id;if(open&&!reviewOpen.has(key+":seen"))reviewOpen.add(key);reviewOpen.add(key+":seen");
@@ -92,10 +101,18 @@ function reviewStatusText(r,m){
  const open=m.list.filter(x=>x.evidence&&!r.checked?.[strictKey(x)]).length;
  return r.reviewed?"Saved":open?open+(open===1?" step needs":" steps need")+" your check":"Not saved yet";
 }
+// Saving a station pops its pill. "Left" counts OSCE cases with no saved review yet.
+let unsavedReview="";
+const stationsLeft=()=>{const done=new Set(state.simHistory.filter(x=>x.kind==="OSCE"&&x.reviewed).map(x=>x.id));return OSCE.filter(c=>!done.has(c.id)).length;};
+function popStrip(r){
+ if(!r.reviewed){unsavedReview=r.uid;return "";}
+ const now=unsavedReview===r.uid,left=stationsLeft();unsavedReview="";
+ return '<div class="pop'+(now?" pop-now":"")+'"><span class="pack-cell" aria-hidden="true"><span class="capsule"></span></span><p><strong>Popped.</strong> '+(left?left+' OSCE '+(left===1?"station":"stations")+' left in your pack.':'Your OSCE pack is empty.')+'</p></div>';
+}
 function reviewFooter(r,m){
  const session=tab==="sim"&&sim()?.phase==="review",units=session?sim().completed:[],next=session?units.find(id=>id!==r.uid&&!simRecord(id)?.reviewed):"";
  const again=units.length>1?"":'<button class="room-secondary" data-sim-action="'+(r.guided?"guided":"start")+'" data-kind="OSCE" data-id="'+r.id+'" data-n="1">Try again</button>';
- return again+(!r.reviewed?'<button class="room-primary" data-sim-action="score" data-uid="'+r.uid+'">Save '+fmtMark(m.earned)+' of '+m.total+'</button>':
+ return popStrip(r)+again+(!r.reviewed?'<button class="room-primary" data-sim-action="score" data-uid="'+r.uid+'">Save and pop it</button>':
   next?'<button class="room-primary" data-sim-action="pick-review" data-uid="'+next+'">Review next station</button>':
   '<button class="room-primary" data-sim-action="'+(session?"done":"history-back")+'">Done</button>');
 }
@@ -106,10 +123,10 @@ function stationReview(r){
  const wide=!!window.matchMedia?.("(min-width:1000px)").matches,allDone=units.every(id=>simRecord(id)?.reviewed);
  return '<div class="room review" id="room"><header class="review-head"><button class="room-link" data-sim-action="'+(session?(allDone?"done":"leave"):"history-back")+'">Back to exams</button>'+
   (units.length>1?'<div class="review-units" role="group" aria-label="Stations">'+units.map((id,i)=>'<button data-sim-action="pick-review" data-uid="'+id+'" aria-pressed="'+(id===r.uid)+'"><span class="sr-only">Station </span>'+(i+1)+(simRecord(id)?.reviewed?'<span class="sr-only">, saved</span><span aria-hidden="true"> ✓</span>':'')+'</button>').join("")+'</div>':'')+
-  '<div class="review-title"><h1>'+esc(c.title)+'</h1><p id="strictMarks"><strong>'+fmtMark(m.earned)+'</strong> of '+m.total+' marks</p></div><p class="review-status" id="reviewStatus" role="status">'+reviewStatusText(r,m)+'</p>'+storageStatus()+'</header>'+
+  '<div class="review-title"><h1>'+esc(c.title)+'</h1><p id="strictMarks"><strong>'+fmtMark(m.earned)+'</strong> of '+m.total+' marks</p></div><div class="review-bar" aria-hidden="true"><div id="reviewBar" style="width:'+(100*m.earned/m.total)+'%"></div></div><p class="review-status" id="reviewStatus" role="status">'+reviewStatusText(r,m)+'</p>'+storageStatus()+'</header>'+
   '<main class="review-body"><div class="review-marks">'+
-  (key.length?'<section><h2 class="missed">Learn these first: '+key.length+' key '+(key.length===1?"step":"steps")+' missed</h2>'+markList(r,c,key.slice(0,5),true)+(key.length>5?fold(r,"key","More key steps missed",key.length-5,markList(r,c,key.slice(5),true)):'')+'</section>':'')+
-  (toCheck.length?'<section><h2>Check these: '+toCheck.length+' may be yours</h2><p class="review-help">The app found words that could earn these marks. Tick the ones you really did.</p>'+markList(r,c,toCheck,true)+'</section>':'')+
+  (key.length?'<section class="on-line"><h2>'+Math.min(5,key.length)+' to fix first</h2><p class="review-help">Key steps you missed.'+(hasCandidate(r)?" Tap a circle if you did do it.":"")+'</p>'+markList(r,c,key.slice(0,5),true)+(key.length>5?fold(r,"key","More key steps missed",key.length-5,markList(r,c,key.slice(5),true)):'')+'</section>':'')+
+  (toCheck.length?'<section class="on-line"><h2>Check these: '+toCheck.length+' may be yours</h2><p class="review-help">The app found words that could earn these marks. Tick the ones you really did.</p>'+markList(r,c,toCheck,true)+'</section>':'')+
   '<section>'+(other.length?fold(r,"other","Other steps missed",other.length,markList(r,c,other,true)):'')+
   (won.length?fold(r,"won","Steps you earned",won.length,markList(r,c,won,false)):'')+
   fold(r,"model",pilot?"Exam-ready station approach":"Model answer","",'<div class="fold-text">'+(pilot?'<p>'+esc(pilot.answer)+'</p><h3>Clinical explanation</h3><p>'+esc(pilot.explanation)+'</p><h3>Common pitfalls</h3><ul>'+pilot.pitfalls.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':'<ul>'+c.points.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>')+'<h3>Remember</h3><ul>'+c.summary.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p class="review-watch">'+esc(c.pitfall)+'</p>'+refLinks(c.refs)+'</div>')+
@@ -123,6 +140,7 @@ function updateStationReview(r){
  const m=StrictRubric.measure(r);
  document.getElementById("strictMarks").innerHTML='<strong>'+fmtMark(m.earned)+'</strong> of '+m.total+' marks';
  document.getElementById("reviewStatus").textContent=reviewStatusText(r,m);
+ document.getElementById("reviewBar").style.width=(100*m.earned/m.total)+"%";
  document.getElementById("reviewDomains").innerHTML=reviewDomains(r);
  document.getElementById("reviewTalk").innerHTML=reviewTalk(r,m.list);
  document.querySelectorAll("[data-markkey]").forEach(el=>{el.innerHTML=markPoints(!!r.checked?.[el.dataset.markkey],Number(el.dataset.weight));});

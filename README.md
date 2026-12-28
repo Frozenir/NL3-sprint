@@ -132,5 +132,7 @@ Following the independent re-check, concept-local Thai/English polarity and revi
 
 - The OSCE room (`renderOSCEExam`, `patchRoom`) and the station review (`stationReview`) now live in `osce-view.js` and `osce.css`. Marks, timing and storage are unchanged. MEQ and older OSCE records keep the previous look.
 - `osce-phrases.js` holds one Thai question for each key history step, shown only after a station ends. A test checks that the patient engine credits each one for its own step.
-- Sarabun is bundled in `fonts/` (SIL Open Font License, see `fonts/OFL-Sarabun.txt`) and cached for offline use.
+- Chakra Petch (titles) and K2D (text) are bundled in `fonts/` (SIL Open Font License, see the `OFL-*.txt` files) and cached for offline use.
+- All colours of the two screens are variables on one line at the top of `osce.css`.
+- Saving a station pops its pill and shows how many OSCE stations have no saved review yet.
 - Checked in Chromium at 320, 390, 900 and 1280 px. Physical iPhone Safari remains untested.

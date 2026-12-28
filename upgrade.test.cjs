@@ -472,8 +472,8 @@ check("New OSCE room keeps task, exits and modes, and review lists missed safety
  assert.match(html.innerHTML,/class="room"/);assert.match(html.innerHTML,/Hide task/);
  for(const label of ["Ask","Examine","Order test","Explain","Finish early","Leave"])assert.ok(html.innerHTML.includes(label));
  run('settleUnit(true)');
- assert.match(html.innerHTML,/Learn these first: \d+ key steps missed/);
- assert.ok(html.innerHTML.indexOf("Learn these first")<html.innerHTML.indexOf("Other steps missed"));
+ assert.match(html.innerHTML,/\d+ to fix first/);
+ assert.ok(html.innerHTML.indexOf("to fix first")<html.innerHTML.indexOf("Other steps missed"));
 });
 check("Every suggested Thai question names a real key step and is credited by the patient engine",()=>{
  const bad=run(`(()=>{const bad=[];
