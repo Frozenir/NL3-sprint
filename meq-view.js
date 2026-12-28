@@ -7,22 +7,36 @@ function simReady(s){
  const c=eCase(s),n=s.queue.length,osce=s.kind==="OSCE",word=unitWord(s.kind),manikin=!!ClinicalProfiles.cases[c.id]?.manikin,pages=osce?[]:MEQ_EXAM[c.id];
  const rest=osce?n>=8&&[3,6].includes(s.unit):n===8&&s.unit===4;
  return '<div class="room door"><header class="band door-band"><div class="band-top"><p>'+s.kind+', '+word+' '+(s.unit+1)+' of '+n+'</p><button class="room-link" data-sim-action="leave">Leave</button></div>'+
-  '<h1>'+(s.guided?"No clock":osce?"10:00":caseMinutes(c)+":00")+'</h1><p>'+(s.phase==="between"?"The last "+word+" is handed in. Marks come at the end.":s.guided?"Guided practice. Hints if you want them.":osce?"Read this, then open the door.":plural(pages.length,"page")+", "+pages.flatMap(p=>p.questions).reduce((a,q)=>a+q.marks,0)+" marks.")+'</p></header>'+storageStatus()+'<main class="door-body">'+
+  '<h1>'+(s.guided?"No clock":osce?"10:00":caseMinutes(c)+":00")+'</h1><p>'+(s.phase==="between"?"The last "+word+" is handed in. Marks come at the end.":s.guided?osce?"Take the time you need. Hints if you want them.":plural(pages.length,"page")+". Take the time you need.":osce?"Read this, then open the door.":plural(pages.length,"page")+", "+pages.flatMap(p=>p.questions).reduce((a,q)=>a+q.marks,0)+" marks.")+'</p></header>'+storageStatus()+'<main class="door-body">'+
   (rest?'<p class="pitfall"><strong>Time for a break.</strong> In the full exam you would rest '+(osce?10:15)+' minutes here. Nothing starts until you do.</p>':'')+
   (osce?'<section class="pocket"><div class="stitch"><h2>คุณเป็นแพทย์ผู้ตรวจ</h2><p lang="th">'+esc(c.stem)+'</p><p><strong>Task.</strong> '+esc(c.task)+'</p></div></section><ul>'+
    (manikin?'<li>This is an instructor-led manikin encounter. Ask for what you assess and do in <strong>Examine</strong> and <strong>Order test</strong>.</li><li>Tell the examiner your assessment and plan in <strong>Report</strong>.</li>':'<li>Talk to the patient in <strong>Ask</strong>, in Thai or English.</li><li>Use <strong>Examine</strong> and <strong>Order test</strong> for findings and results.</li><li>Give your diagnosis, plan or advice in <strong>Explain</strong>.</li>')+'</ul>':
+   s.guided?'<ul><li>Write your answer, then check that page straight away.</li><li>Move on when you are ready. Each new page tells you more of the story.</li><li>Your ticks add up to a mark at the end.</li></ul>':
    '<ul><li>Each page has its own time. When it runs out, the page locks and the next one opens.</li><li>You can\'t go back or look ahead.</li><li>Write short answers that fit the question, in Thai or English.</li><li>Answers and marks come after the last page.</li></ul>')+
-  (s.guided?'':'<p class="help">The clock keeps running if you leave or close the page.</p>')+(osce?semanticCard():'')+'</main><footer class="door-foot"><button class="room-primary wide" data-sim-action="begin">'+(osce?"Open the door":"Start the clock")+'</button></footer></div>';
+  (s.guided?'':'<p class="help">The clock keeps running if you leave or close the page.</p>')+(osce?semanticCard():'')+'</main><footer class="door-foot"><button class="room-primary wide" data-sim-action="begin">'+(osce?"Open the door":s.guided?"Open the case":"Start the clock")+'</button></footer></div>';
 }
 
 /* ---------- Paper ---------- */
 function renderMEQExam(s){
- const c=eCase(s),pages=MEQ_EXAM[c.id],p=pages[s.page],t=remained(s),last=t<=60;
- return '<div class="room meq'+(last?" last":"")+'" id="room"><header class="band paper-band"><div class="band-top"><p class="time" role="timer"><span id="simClock">'+minutesText(t)+'</span>'+(s.queue.length>1?'<span class="time-note">case '+(s.unit+1)+' of '+s.queue.length+'</span>':'')+'</p><button class="room-link" data-sim-action="leave">Leave</button></div><p class="room-warning" id="simWarning" role="status" '+(last?'':'hidden')+'>'+(last?MEQ_WARNING:'')+'</p>'+pageStops(pages.length,s.page,"Page")+'</header>'+storageStatus()+
+ const c=eCase(s),pages=MEQ_EXAM[c.id],p=pages[s.page],t=remained(s),last=!s.guided&&t<=60,end=s.page+1>=pages.length;
+ return '<div class="room meq'+(last?" last":"")+'" id="room"><header class="band paper-band"><div class="band-top">'+(s.guided?'<p class="time">Practice<span class="time-note">no clock</span>':'<p class="time" role="timer"><span id="simClock">'+minutesText(t)+'</span>')+(s.queue.length>1?'<span class="time-note">case '+(s.unit+1)+' of '+s.queue.length+'</span>':'')+'</p><button class="room-link" data-sim-action="leave">Leave</button></div><p class="room-warning" id="simWarning" role="status" '+(last?'':'hidden')+'>'+(last?MEQ_WARNING:'')+'</p>'+pageStops(pages.length,s.page,"Page")+'</header>'+storageStatus()+
   '<main class="paper"><h1 class="sr-only">Page '+(s.page+1)+' of '+pages.length+'</h1><p class="stem" lang="th">'+esc(p.scenario).replace(/\n/g,"<br>")+'</p>'+resultTable(p.results)+
-  p.questions.map((q,i)=>'<section class="question"><div class="ask-row"><h2 class="ask" id="ask'+i+'">'+esc(q.ask)+'</h2><span>'+q.marks+' คะแนน</span></div><textarea class="examanswer" aria-labelledby="ask'+i+'" '+(s.sealed?"disabled":"")+' data-examanswer="'+i+'" placeholder="เขียนคำตอบ">'+esc(s.answers[s.page+"-"+i]||"")+'</textarea></section>').join("")+
-  '</main><footer class="paper-foot">'+(s.sealed?'<p role="status"><strong>Handed in.</strong> The next page opens when the clock reaches 0:00.</p>':'<p>Saved as you type. You can\'t come back to this page.</p><button class="room-primary" data-sim-action="seal">Hand in page</button>')+'</footer></div>';
+  p.questions.map((q,i)=>'<section class="question"><div class="ask-row"><h2 class="ask" id="ask'+i+'">'+esc(q.ask)+'</h2><span>'+q.marks+' คะแนน</span></div><textarea class="examanswer" aria-labelledby="ask'+i+'" '+(s.sealed?"disabled":"")+' data-examanswer="'+i+'" placeholder="เขียนคำตอบ">'+esc(s.answers[s.page+"-"+i]||"")+'</textarea>'+(s.guided&&s.sealed?pageCheck(s,c,q,s.page+"-"+i):'')+'</section>').join("")+
+  '</main><footer class="paper-foot">'+(s.guided?(s.sealed?'<p id="pageMarks" role="status">'+pageMarksText(s)+'</p>':'<button class="secondary" data-sim-action="next-page">'+(end?"Skip to marks":"Skip check")+'</button>')+'<button class="room-primary" data-sim-action="'+(s.sealed?"next-page":"seal")+'">'+(!s.sealed?"Check my answer":end?"See my marks":"Next page")+'</button>':
+   s.sealed?'<p role="status"><strong>Handed in.</strong> The next page opens when the clock reaches 0:00.</p><button class="secondary" data-sim-action="next-page">Skip the wait</button>':'<p>Saved as you type. You can\'t come back to this page.</p><button class="room-primary" data-sim-action="seal">Hand in page</button>')+'</footer></div>';
 }
+
+// Practice only: the marks for one question, straight under the answer. Ticks carry over to the review.
+function pageCheck(s,c,q,key){
+ const answer=s.answers[key]||"",can=!!answer.trim();
+ return '<div class="page-check">'+(can?'':'<p class="help">You left this blank, so there is nothing to tick.</p>')+'<ul class="ticks">'+StrictRubric.meqPoints(c.id,key,q).map(x=>{const k="meq2:"+x.id,seen=can?StudyUpgrade.evidence(x.label,answer):null;return '<li><label><input type="checkbox" data-pagekey="'+esc(k)+'" '+(s.checked?.[k]?'checked':'')+(can?'':' disabled')+'><span>'+esc(x.label)+(seen?'<span class="help"> You wrote “'+esc(seen)+'”</span>':'')+'</span><strong>'+x.weight+'</strong></label></li>';}).join("")+'</ul>'+
+  (q.answer?'<h3>Model answer</h3><p>'+esc(q.answer).replace(/\n/g,"<br>")+'</p>':'')+(q.why?'<h3>Why it matters</h3><p>'+esc(q.why)+'</p>':'')+'</div>';
+}
+function pageMarksText(s){
+ const c=eCase(s),pts=MEQ_EXAM[c.id][s.page].questions.flatMap((q,i)=>StrictRubric.meqPoints(c.id,s.page+"-"+i,q));
+ return '<strong>'+fmtMark(pts.reduce((n,x)=>n+(s.checked?.["meq2:"+x.id]?x.weight:0),0))+' of '+fmtMark(pts.reduce((n,x)=>n+x.weight,0))+'</strong> on this page';
+}
+function pageMarks(){const el=document.getElementById("pageMarks");if(el)el.innerHTML=pageMarksText(sim());}
 
 /* ---------- Review ---------- */
 const meqAnswered=r=>Object.values(r.answers||{}).some(a=>String(a).trim());

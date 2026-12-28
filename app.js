@@ -1,7 +1,7 @@
 const BANK=[...MEQ,...OSCE], BYID=Object.fromEntries(BANK.map(c=>[c.id,c]));
 const STORAGE="nl3-sprint-v1", STORAGE_RECOVERY=STORAGE+"-previous";
 let lastStoredRaw=null;
-const fresh=()=>({schemaVersion:1,results:{},daily:{},xp:0,bookmarks:[],meqDate:"2027-01-17",osceDate:"2027-01-10",datesEstimated:true,session:null,toPop:[]});
+const fresh=()=>({schemaVersion:1,results:{},daily:{},xp:0,bookmarks:[],meqDate:"2027-01-17",osceDate:"2027-01-10",datesEstimated:true,session:null,toPop:[],myNotes:{}});
 let state,storageWarning="",storageReadBlocked=false;
 const dict=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 try{
@@ -53,6 +53,7 @@ function validateBackup(data){
  }
  if(d.simSession!==null){
    const s=d.simSession;
+   if(dict(s)&&s.checked!==undefined&&!checks(s.checked))fail();
    if(!dict(s)||!uid(s.uid)||!["MEQ","OSCE"].includes(s.kind)||!["ready","running","between","review"].includes(s.phase)||!Array.isArray(s.queue)||!s.queue.length||new Set(s.queue).size!==s.queue.length||!s.queue.every(id=>BYID[id]?.kind===s.kind)||!Number.isInteger(s.unit)||s.unit<0||s.unit>=s.queue.length||!Array.isArray(s.completed)||new Set(s.completed).size!==s.completed.length||s.completed.some((id,i)=>byUid.get(id)?.id!==s.queue[i])||!texts(s.answers||{})||!transcript(s.transcript||[])||!nonneg(s.deadline))fail();
    if(s.completed.length!==(s.phase==="review"?s.queue.length:s.unit))fail();
    if(s.phase==="running"&&(!nonneg(s.startedAt)||(!s.guided&&s.deadline<=0)))fail();
@@ -62,6 +63,9 @@ function validateBackup(data){
  // Pills waiting to be popped, and the last backup, are conveniences: drop bad values instead of refusing the file.
  d.toPop=Array.isArray(d.toPop)?[...new Set(d.toPop.filter(id=>!!BYID[id]))]:[];
  if(!nonneg(d.lastBackup))delete d.lastBackup;
+ if(typeof d.timed!=="boolean")delete d.timed;
+ d.bookmarks=[...new Set(d.bookmarks.filter(id=>!!BYID[id]))];
+ d.myNotes=Object.fromEntries(Object.entries(dict(d.myNotes)?d.myNotes:{}).filter(([id,x])=>!!BYID[id]&&typeof x==="string"&&x.trim()));
  return d;
 }
 function storageStatus(){return '<div id="storageStatus" role="status" class="warning storage-warning" '+(storageWarning?'':'hidden')+'>'+esc(storageWarning)+'</div>';}
@@ -91,13 +95,19 @@ function begin(c,index=0,mode="full"){if(session?.id===c.id){tab="quiz";render()
 function startSmart(kind,quick){let p=selectCase(kind,quick);begin(p.c,p.i,quick?"quick":"full")}
 function completeRating(rating){let c=BYID[session.id],q=getQ(),points=(session.checked||[]).length,total=q.points.length,xp=10+Math.round(5*points/Math.max(total,1)),delay=rating==="again"?6:rating==="building"?24:72,was=caseDone(c);state.results[keyFor(c.id,session.index)]={id:c.id,index:session.index,rating,score:points/total,points,total,due:Date.now()+delay*3600000,at:Date.now(),answer:session.answer||""};state.xp+=xp;let dt=today();state.daily[dt]??={meq:0,osce:0,xp:0};state.daily[dt][c.kind==="MEQ"?"meq":"osce"]++;state.daily[dt].xp+=xp;session.earned+=xp;session.steps++;session.points+=points;session.total+=total;queuePop(c,was);if(session.mode==="full"&&c.kind==="MEQ"&&session.index<c.qs.length-1){session.index++;session.answer="";session.checked=[];session.revealed=false;session.timerStart=null;session.elapsed=0;save();render();window.scrollTo(0,0);notify("Saved. Next step.");}else{fin={xp:session.earned,steps:session.steps,points:session.points,total:session.total,kind:c.kind,id:c.id};session=null;tab="finish";save();render();window.scrollTo(0,0)}}
 document.addEventListener("click",e=>{let el=e.target.closest("[data-action]");if(!el)return;let a=el.dataset.action,k=el.dataset.kind,id=el.dataset.id;
- if(a==="nav"){caseWard="";caseSearch="";switchTab(el.dataset.tab)}
+ if(a==="nav"){caseWard="";caseSearch="";noteOpen="";switchTab(el.dataset.tab)}
  else if(a==="settings"){switchTab("settings")}
  else if(a==="ward"){caseWard=el.dataset.ward;caseSearch="";if(k)examKind=k;switchTab("exam")}
  else if(a==="notes-all"){notesAll=!notesAll;render()}
+ else if(a==="mode"){state.timed=el.dataset.timed==="1";save();render()}
+ else if(a==="note"){openNote(id||"")}
+ else if(a==="note-show"){noteShow=el.dataset.show;render()}
+ else if(a==="note-ward"){noteWard=el.dataset.ward;render()}
+ else if(a==="note-star"){state.bookmarks=state.bookmarks.includes(id)?state.bookmarks.filter(x=>x!==id):[...state.bookmarks,id];save();render()}
+ else if(a==="note-cover"){noteCover=!noteCover;noteSeen.clear();render()}
+ else if(a==="note-reveal"){revealPoint(el)}
  else if(a==="pop"){popPill(id)}
- else if(a==="sprint"||a==="quick"){startSmart(k,a==="quick")}
- else if(a==="case"){begin(BYID[id],0,"full")}
+ else if(a==="quick"){startSmart(k,true)}
  else if(a==="reviewitem"){if(BYID[id].kind==="OSCE")startSim("OSCE",1,id,true);else begin(BYID[id],Number(el.dataset.index),"quick")}
  else if(a==="mistake"){let c=BYID[el.dataset.id];if(c?.kind==="MEQ")begin(c,Number(el.dataset.index)||0,"quick");else if(c)startSim("OSCE",1,c.id,true);}
  else if(a==="review"){let d=dueItems();if(!d.length)switchTab("library");else if(BYID[d[0].id].kind==="OSCE")startSim("OSCE",1,d[0].id,true);else begin(BYID[d[0].id],d[0].index,"quick")}
@@ -112,11 +122,11 @@ document.addEventListener("click",e=>{let el=e.target.closest("[data-action]");i
  else if(a==="import") $("#importFile").click();
 });
 document.addEventListener("input",e=>{if(e.target.id==="answerbox"&&session){session.answer=e.target.value;save()}
+ if(e.target.id==="myNote")keepMyNote(e.target);
  if(e.target.id==="casesearch"){caseSearch=e.target.value;$("#caselist").innerHTML=caseResults()}
  if(e.target.id==="notesearch"){noteSearch=e.target.value;$("#notelist").innerHTML=noteList()}
 });
 document.addEventListener("change",async e=>{if(e.target.matches("[data-point]")&&session){let i=Number(e.target.dataset.point);session.checked=session.checked||[];session.checked=e.target.checked?[...new Set([...session.checked,i])]:session.checked.filter(v=>v!==i);$("#checkCount").textContent=session.checked.length+"/"+getQ().points.length;save()}
- if(e.target.id==="caseTimed"){caseTimed=e.target.checked;render();$("#caseTimed")?.focus()}
  if(e.target.id==="importFile"&&e.target.files.length){try{
   const data=validateBackup(JSON.parse(await e.target.files[0].text()));
   if(!confirm("Replace progress on this device with this backup? Export your current progress first if you want to keep it.")){e.target.value="";return;}

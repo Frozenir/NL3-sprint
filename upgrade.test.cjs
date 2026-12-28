@@ -59,7 +59,7 @@ check("Existing saved keys remain accessible",()=>{
  const data=JSON.parse(stored["nl3-sprint-v1"]);assert.equal(data.results["m21:0"].score,.75);
 });
 check("Library and progress views render",()=>{
- run('tab="library";render()');assert.match(html.innerHTML,/Detailed exam reference/);
+ run('openNote("m21")');assert.match(html.innerHTML,/The case, page by page/);assert.match(html.innerHTML,/<strong>Why/);run('openNote("")');
  run('tab="progress";render()');assert.match(html.innerHTML,/Steps you missed/);
 });
 check("Historical slot totals and uniqueness",()=>{

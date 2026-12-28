@@ -138,3 +138,10 @@ Following the independent re-check, concept-local Thai/English polarity and revi
 - `osce-phrases.js` holds one Thai question for each key history step, shown only after a station ends. A test checks that the patient engine credits each one for its own step.
 - Chakra Petch (titles) and K2D (text) are bundled in `fonts/` (SIL Open Font License, see the `OFL-*.txt` files) and cached for offline use.
 - Checked in Chromium at 320, 390, 900 and 1280 px. Physical iPhone Safari remains untested.
+
+## Phase 12 — practice without a clock, and fuller notes
+
+- Today, Cases and the ward pages have a Practice / Timed exam switch. The choice is saved in `state.timed` and starts on Practice. Mock exams are always timed.
+- Practising an MEQ uses the real paper with no clock: write, check that page, tick what you had, move on. Ticks carry over to the review (`simSession.checked`). A timed MEQ page that is handed in can skip the rest of its wait.
+- Notes: a list with ward, To fix and Starred filters, and one page per case with the key points, the steps missed in the last saved review, every marked step, your own note (`state.myNotes`) and a mode that covers the steps to test yourself. Stars use `state.bookmarks`.
+- Older saves and backups without these fields still load.

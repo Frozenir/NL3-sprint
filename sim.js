@@ -32,12 +32,12 @@ function startSim(kind,n,id="",guided=false){
  if(sim()&&["running","between","ready"].includes(sim().phase)){
    if(!confirm("An exam session is already in progress. Start a new session and discard the unfinished one? Completed cases/stations will remain saved."))return;
  }
- state.simSession={uid:"exam"+sNow()+Math.random().toString(36).slice(2,6),kind,guided:!!guided&&kind==="OSCE",queue:makeQueue(kind,n,id),unit:0,phase:"ready",completed:[],createdAt:sNow(),page:0,answers:{},sealed:false,transcript:[],deadline:0,alerted:false,finishEarly:false};
+ state.simSession={uid:"exam"+sNow()+Math.random().toString(36).slice(2,6),kind,guided:!!guided,queue:makeQueue(kind,n,id),unit:0,phase:"ready",completed:[],createdAt:sNow(),page:0,answers:{},sealed:false,transcript:[],deadline:0,alerted:false,finishEarly:false};
  examKind=kind;simViewRecord="";tab="sim";save();render();warmSemanticStation();window.scrollTo(0,0);
 }
 function launchUnit(){
  let s=sim(),c=eCase(s);if(!s||!c||!["ready","between"].includes(s.phase))return;
- simBusy=false;s.phase="running";s.page=0;s.answers={};s.sealed=false;s.transcript=[];s.chatDraft="";s.activeRole="patient";s.patientContext={};s.hint="";s.report="";s.startedAt=sNow();s.alerted=false;s.finishedEarly=false;activeRole="patient";chatDraft="";taskOpen=true;
+ simBusy=false;s.phase="running";s.page=0;s.answers={};s.checked={};s.sealed=false;s.transcript=[];s.chatDraft="";s.activeRole="patient";s.patientContext={};s.hint="";s.report="";s.startedAt=sNow();s.alerted=false;s.finishedEarly=false;activeRole="patient";chatDraft="";taskOpen=true;
  if(s.kind==="MEQ"){s.deadline=sNow()+MEQ_EXAM[c.id][0].minutes*60000;}
  else{ s.deadline=sNow()+600000;const manikin=!!ClinicalProfiles.cases[c.id]?.manikin;activeRole=manikin?"exam":"patient";s.activeRole=activeRole;s.chatDraft="";s.transcript=[{role:manikin?"examiner":"patient",text:actors[c.id].opening,at:sNow()}];}
  save();render();window.scrollTo(0,0);
@@ -48,7 +48,7 @@ const answeredQuestion=(r,pi,qi)=>!!r.answers?.[pi+"-"+qi]?.trim();
 function settleUnit(early=false){
  let s=sim(),c=eCase(s);if(!s||s.phase!=="running"||!c)return;
  let uid=s.uid+"-"+s.unit;if(simRecord(uid))return;
- let r={uid,id:c.id,kind:c.kind,at:sNow(),answers:{...s.answers},transcript:[...s.transcript],report:s.report||"",checked:{},reviewed:false,early,score:null,rubricVersion:2,guided:!!s.guided};
+ let r={uid,id:c.id,kind:c.kind,at:sNow(),answers:{...s.answers},transcript:[...s.transcript],report:s.report||"",checked:{...s.checked},reviewed:false,early,score:null,rubricVersion:2,guided:!!s.guided};
  if(r.kind==="OSCE")StrictRubric.init(r);
  state.simHistory.push(r);s.completed.push(uid);
  const total=s.kind==="MEQ"?MEQ_EXAM[c.id].reduce((n,p)=>n+p.questions.length,0):1;
@@ -63,7 +63,7 @@ function turnPage(){
  let s=sim(),c=eCase(s);if(!s||!c||s.kind!=="MEQ"||s.phase!=="running")return;
  let pages=MEQ_EXAM[c.id];
  if(s.page+1>=pages.length){settleUnit(false);return}
- s.page++;s.sealed=false;s.deadline+=pages[s.page].minutes*60000;s.alerted=false;save();if(tab==="sim"){render();window.scrollTo(0,0)}
+ s.page++;s.sealed=false;if(!s.guided)s.deadline+=pages[s.page].minutes*60000;s.alerted=false;save();if(tab==="sim"){render();window.scrollTo(0,0)}
 }
 function tickExam(){
  let s=sim();if(!s||s.phase!=="running"||s.guided)return;let t=remained(s);
@@ -154,17 +154,19 @@ document.addEventListener("click",e=>{
  else if(a==="kind"){examKind=el.dataset.kind;render();}
  else if(a==="start"){startSim(el.dataset.kind,Number(el.dataset.n)||1,el.dataset.id||"");}
  else if(a==="semantic-enable"){SemanticLocal.enable();}
- else if(a==="guided"){startSim("OSCE",1,el.dataset.id||"",true);}
+ else if(a==="guided"){startSim(el.dataset.kind||BYID[el.dataset.id]?.kind||"OSCE",1,el.dataset.id||"",true);}
  else if(a==="hint"&&s?.guided&&s.phase==="running"){chatDraft=document.getElementById("simInput")?.value||"";persistComposer();const r={id:eCase(s).id,transcript:s.transcript,kind:"OSCE"},list=StrictRubric.prepare(r)||[];const next=list.find(x=>!x.evidence&&x.label!==s.hint)||list[0];s.hint=next?.label||"Review your history and examination";save();render();}
  else if(a==="resume"){tab="sim";tickExam();render();window.scrollTo(0,0);}
  else if(a==="begin"){launchUnit();}
  else if(a==="leave"){tab="exam";save();render();window.scrollTo(0,0);}
  else if(a==="seal"&&s?.phase==="running"&&s.kind==="MEQ"&&!s.sealed){if(remained(s)<=0){tickExam();return;}s.sealed=true;save();render();}
+ // Practice pages turn when asked. In a timed case a page that is handed in can skip the rest of its wait.
+ else if(a==="next-page"&&s?.phase==="running"&&s.kind==="MEQ"&&(s.guided||s.sealed)){if(!s.guided){if(remained(s)<=0){tickExam();return;}s.deadline=sNow();}turnPage();}
  else if(a==="task"&&s?.phase==="running"){taskOpen=!taskOpen;chatDraft=document.getElementById("simInput")?.value||"";render();}
  else if(a==="role"&&s?.phase==="running"){chatDraft=document.getElementById("simInput")?.value||"";activeRole=el.dataset.role;persistComposer();render();}
  else if(a==="send"){sendSimText();}
  else if(a==="speak"&&s?.kind==="OSCE"){try{let m=s.transcript[Number(el.dataset.index)];if(!m||!window.speechSynthesis)throw Error();window.speechSynthesis.cancel();let utter=new SpeechSynthesisUtterance(m.text);utter.lang="th-TH";window.speechSynthesis.speak(utter);}catch(e){notify("Read-aloud isn't available in this browser.");}}
- else if(a==="end-station"&&s?.phase==="running"&&s.kind==="OSCE"){if(confirm("Finish this station now? You won't be able to edit your encounter afterwards.")){if(!s.guided&&remained(s)<=0)tickExam();else settleUnit(true);}}
+ else if(a==="end-station"&&s?.phase==="running"&&s.kind==="OSCE"){if(s.guided||confirm("Finish this station now? You won't be able to edit your encounter afterwards.")){if(!s.guided&&remained(s)<=0)tickExam();else settleUnit(true);}}
  else if(a==="pick-review"){simViewRecord=el.dataset.uid;render();window.scrollTo(0,0);}
  else if(a==="score"){scoreRecord(el.dataset.uid);}
  else if(a==="review-record"&&!feedbackLocked(el.dataset.uid)){simViewRecord=el.dataset.uid;tab="sim-record";render();window.scrollTo(0,0);}
@@ -172,7 +174,8 @@ document.addEventListener("click",e=>{
  else if(a==="done"&&s?.phase==="review"){state.simSession=null;simViewRecord="";save();tab="progress";render();window.scrollTo(0,0);}
 });
 document.addEventListener("input",e=>{if(e.target.matches("[data-examanswer]"))saveAnswer(Number(e.target.dataset.examanswer),e.target.value);if(e.target.id==="simInput"){chatDraft=e.target.value;persistComposer();}});
-document.addEventListener("change",e=>{if(e.target.matches("[data-reviewkey]")){let r=simRecord(e.target.dataset.reviewuid);if(r&&!feedbackLocked(r.uid)){r.checked??={};r.checked[e.target.dataset.reviewkey]=e.target.checked;const wasReviewed=r.reviewed;r.reviewed=false;r.score=null;for(const [key,result] of Object.entries(state.results))if(result.sourceUid===r.uid||(wasReviewed&&!result.sourceUid&&result.id===r.id&&result.at===r.at&&(r.kind==="OSCE"?result.answer===(r.report||""):Object.values(r.answers||{}).includes(result.answer))))delete state.results[key];save();updateStrictScore(r);}}});
+document.addEventListener("change",e=>{if(e.target.matches("[data-pagekey]")&&sim()?.guided&&sim().phase==="running"){(sim().checked??={})[e.target.dataset.pagekey]=e.target.checked;save();pageMarks();}
+ if(e.target.matches("[data-reviewkey]")){let r=simRecord(e.target.dataset.reviewuid);if(r&&!feedbackLocked(r.uid)){r.checked??={};r.checked[e.target.dataset.reviewkey]=e.target.checked;const wasReviewed=r.reviewed;r.reviewed=false;r.score=null;for(const [key,result] of Object.entries(state.results))if(result.sourceUid===r.uid||(wasReviewed&&!result.sourceUid&&result.id===r.id&&result.at===r.at&&(r.kind==="OSCE"?result.answer===(r.report||""):Object.values(r.answers||{}).includes(result.answer))))delete state.results[key];save();updateStrictScore(r);}}});
 document.addEventListener("keydown",e=>{if(e.target?.id==="simInput"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendSimText();}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sim()?.phase==="running")tickExam();});
 save();render();tickExam();

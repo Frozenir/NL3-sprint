@@ -3,7 +3,8 @@ const WARDS=[["med","อายุรกรรม","Medicine"],["er","ฉุก�
 const WARD_BY=Object.fromEntries(WARDS.map(w=>[w.id,w]));
 const WARD_OF={Medicine:"med",Emergency:"er","Emergency medicine":"er","Emergency medicine / Anesthesia":"er","OB-GYN":"ob",Paediatrics:"ped",Surgery:"sur"};
 const wardOf=c=>WARD_OF[c.system]||"oth";
-let caseWard="",caseSearch="",caseTimed=true,noteSearch="",notesAll=false,popping="";
+let caseWard="",caseSearch="",noteSearch="",notesAll=false,noteOpen="",noteShow="all",noteWard="",noteCover=false,popping="";
+const noteSeen=new Set();
 const plural=(n,one,many=one+"s")=>n+" "+(n===1?one:many);
 
 /* ---------- What counts as tried and done ---------- */
@@ -36,6 +37,7 @@ const NAV=[
 ];
 const TAB_HOME={history:"library","sim-record":"progress",quiz:"exam",finish:"exam",settings:"today"};
 const GEAR=svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>');
+const STAR=svg('<path d="M12 3.5l2.6 5.4 5.9.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.8z"/>');
 const NEXT=svg('<path d="M9 5l7 7-7 7"/>'),BACK=svg('<path d="M15 5l-7 7 7 7"/>');
 function wrap(content){
  const here=TAB_HOME[tab]||tab;
@@ -50,31 +52,34 @@ const line=(stop,title,sub,attrs,end="")=>'<li class="'+stop+'"><button '+attrs+
 /* ---------- Today ---------- */
 const examMinutes=kind=>kind==="OSCE"?"10 minutes":"22 to 27 minutes";
 function countdown(name,date){const n=daysTo(date);return '<div class="count"><strong>'+Math.abs(n)+'</strong><span>'+(n<0?(n===-1?"day":"days")+" since<br>":(n===1?"day":"days")+" to<br>")+name+'</span></div>';}
+// Practice has no clock; the choice is remembered. Mock exams are always timed.
+const timed=()=>state.timed===true;
+const modeSwitch=()=>'<div class="segment mode-switch" role="group" aria-label="Clock">'+[["0","Practice"],["1","Timed exam"]].map(([v,t])=>'<button data-action="mode" data-timed="'+v+'" aria-pressed="'+(timed()===(v==="1"))+'">'+t+'</button>').join("")+'</div>';
+function openAttrs(kind,id){return timed()?startAttrs(kind,id):'data-sim-action="guided" data-kind="'+kind+'" data-id="'+id+'"';}
 function startAttrs(kind,id){return 'data-sim-action="start" data-kind="'+kind+'" data-n="1" data-id="'+id+'"';}
 function pausedPractice(){return session?'<div class="note-strip"><p><strong>Guided practice paused.</strong> '+esc(BYID[session.id].stem.split("\n")[0])+'</p><button class="secondary" data-action="resume">Resume</button></div>':"";}
 function home(){
  const s=sim(),active=activeExam(s),debrief=s?.phase==="review"&&s.completed.some(id=>!simRecord(id)?.reviewed),kind=recommend(),other=kind==="MEQ"?"OSCE":"MEQ",d=todayStat(),due=dueItems(),missed=StudyUpgrade.mistakes(visibleExamHistory()),waiting=(state.toPop||[]).length;
- const ids={[kind]:unseenId(kind),[other]:unseenId(other)},sub=k=>(ids[k]?"Unseen, ":"Picked for you, ")+examMinutes(k),done={OSCE:d.osce>0,MEQ:d.meq>0};
- const pocket=active?{t:s.phase==="running"&&s.guided?"Practice in progress":"Exam in progress",p:s.kind+", "+unitWord(s.kind)+" "+(s.unit+1)+" of "+s.queue.length+(s.phase==="running"&&!s.guided?". The clock is running.":""),b:s.guided?"Resume guided practice":"Resume exam",a:'data-sim-action="resume"'}:
+ const ids={[kind]:unseenId(kind),[other]:unseenId(other)},sub=k=>(ids[k]?"Unseen, ":"Picked for you, ")+(timed()?examMinutes(k):"no clock"),done={OSCE:d.osce>0,MEQ:d.meq>0};
+ const pocket=active?{t:s.phase==="running"&&s.guided?"Practice in progress":"Exam in progress",p:s.kind+", "+unitWord(s.kind)+" "+(s.unit+1)+" of "+s.queue.length+(s.phase==="running"&&!s.guided?". The clock is running.":""),b:s.guided?"Resume practice":"Resume exam",a:'data-sim-action="resume"'}:
   debrief?{t:"Your marks are ready",p:plural(s.completed.filter(id=>!simRecord(id)?.reviewed).length,unitWord(s.kind))+" to check",b:"Resume debrief",a:'data-sim-action="resume"'}:
-  {t:kind==="OSCE"?"Next station":"Next case",p:sub(kind),b:"Start",a:startAttrs(kind,ids[kind])};
+  {t:kind==="OSCE"?"Next station":"Next case",p:sub(kind),b:"Start",a:openAttrs(kind,ids[kind]),mode:true};
  const redo=due.length?{sub:plural(due.length,"item")+" due today",a:'data-action="review"'}:missed.length?{sub:esc(missed[0].label),a:'data-action="mistake" data-id="'+missed[0].id+'" data-index="'+missed[0].index+'"'}:null;
- const stops=[{done:done[kind],t:kind==="OSCE"?"OSCE station":"MEQ case",sub:done[kind]?"Done today. Tap for another":sub(kind),a:startAttrs(kind,ids[kind]),end:capsule()},
+ const stops=[{done:done[kind],t:kind==="OSCE"?"OSCE station":"MEQ case",sub:done[kind]?"Done today. Tap for another":sub(kind),a:openAttrs(kind,ids[kind]),end:capsule()},
   redo?{done:false,t:"Redo what you missed",...redo}:{done:done.OSCE||done.MEQ,t:"Redo what you missed",sub:"Nothing to redo yet",a:'data-action="nav" data-tab="progress"'},
   {done:!waiting&&(done.OSCE||done.MEQ),t:"Pop the pill",sub:waiting?plural(waiting,"pill")+" ready to pop":"One less in your pack",a:'data-action="nav" data-tab="progress"',end:'<span class="pack-cell" aria-hidden="true"></span>'},
-  {done:done[other],t:other==="OSCE"?"OSCE station":"MEQ case",sub:done[other]?"Done today. Tap for another":sub(other),a:startAttrs(other,ids[other]),end:capsule()}];
+  {done:done[other],t:other==="OSCE"?"OSCE station":"MEQ case",sub:done[other]?"Done today. Tap for another":sub(other),a:openAttrs(other,ids[other]),end:capsule()}];
  const now=stops.findIndex(x=>!x.done);
  return '<header class="band today-band"><div class="band-top"><h1>'+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Bangkok",weekday:"long",day:"numeric",month:"long"}).format(new Date())+'</h1><button class="icon" data-action="settings" title="Settings">'+GEAR+'<span class="sr-only">Settings</span></button></div>'+
   '<div class="counts">'+countdown("OSCE",state.osceDate)+countdown("MEQ",state.meqDate)+'</div>'+(state.datesEstimated?'<p class="estimate">These dates are estimates. <button class="buttonlink" data-action="settings">Set yours</button></p>':'')+
-  '<div class="scrub"><span class="pens" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><section class="pocket pocket-main"><div class="stitch"><h2>'+pocket.t+'</h2><p>'+pocket.p+'</p><button class="room-primary" '+pocket.a+'>'+pocket.b+'</button></div></section></div></header>'+
+  '<div class="scrub"><span class="pens" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><section class="pocket pocket-main"><div class="stitch"><h2>'+pocket.t+'</h2><p>'+pocket.p+'</p>'+(pocket.mode?modeSwitch():'')+'<button class="room-primary" '+pocket.a+'>'+pocket.b+'</button></div></section></div></header>'+
   '<section class="flow"><h2>Today\'s flow</h2><ol class="line">'+stops.map((x,i)=>line(x.done?"is-done":i===now?"is-now":"",x.t+(x.done?'<span class="sr-only">, done</span>':''),x.sub,x.a,x.end)).join("")+'</ol>'+pausedPractice()+
   '<div class="note-strip"><p><strong>Low energy?</strong> Do one untimed question.</p><button class="secondary" data-action="quick" data-kind="'+kind+'">One question</button></div></section>';
 }
 
 /* ---------- Cases ---------- */
 const kindToggle=()=>'<div class="segment" role="group" aria-label="Exam">'+["OSCE","MEQ"].map(k=>'<button aria-pressed="'+(examKind===k)+'" data-sim-action="kind" data-kind="'+k+'">'+k+', '+(k==="OSCE"?OSCE:MEQ).length+'</button>').join("")+'</div>';
-const timedToggle=()=>'<label class="switch-row"><span>Timed, marks at the end</span><input type="checkbox" id="caseTimed" '+(caseTimed?'checked':'')+'></label>'+(caseTimed?'':'<p class="help">'+(examKind==="OSCE"?'No clock, and you can ask for hints.':'No clock, one question at a time, with the answer after each.')+'</p>');
-function openAttrs(kind,id){return caseTimed?startAttrs(kind,id):kind==="OSCE"?'data-sim-action="guided" data-id="'+id+'"':id?'data-action="case" data-id="'+id+'"':'data-action="sprint" data-kind="MEQ"';}
+const clockChoice=()=>modeSwitch()+'<p class="help">'+(timed()?(examKind==="OSCE"?'10 minutes, marks at the end.':'Each page has its own clock, marks at the end.'):(examKind==="OSCE"?'No clock. Ask for a hint if you are stuck.':'No clock. Check each page as you go.'))+'</p>';
 function caseNote(c){const s=caseScore(c);return (c.priority==="Core"?"Core topic":"High yield")+(caseDone(c)?s===null?", done":", done, "+Math.round(s)+"%":caseTried(c)?", started":"");}
 const caseRow=c=>line(caseDone(c)?"is-done":"",'<span lang="th">'+esc(c.stem.split("\n")[0])+'</span>',caseNote(c),openAttrs(c.kind,c.id));
 const inOrder=arr=>[...arr].sort((a,b)=>caseDone(a)-caseDone(b)||(b.priority==="Core")-(a.priority==="Core"));
@@ -89,7 +94,7 @@ function examBanner(){
 }
 function wardPage(w){
  const a=(examKind==="OSCE"?OSCE:MEQ).filter(c=>wardOf(c)===w.id),n=a.filter(caseDone).length,id=unseenId(examKind,w.id);
- return '<header class="band ward-band w-'+w.id+'"><button class="back" data-action="ward" data-ward="">'+BACK+'All wards</button><h1 lang="th">'+w.th+'</h1><p>'+w.en+', '+plural(a.length,examKind+" case")+(n?', '+n+' done':'')+'</p></header>'+examBanner()+kindToggle()+timedToggle()+
+ return '<header class="band ward-band w-'+w.id+'"><button class="back" data-action="ward" data-ward="">'+BACK+'All wards</button><h1 lang="th">'+w.th+'</h1><p>'+w.en+', '+plural(a.length,examKind+" case")+(n?', '+n+' done':'')+'</p></header>'+examBanner()+kindToggle()+clockChoice()+
   (a.length?'<ul class="line line-case w-'+w.id+'">'+inOrder(a).map(caseRow).join("")+'</ul>':'<p class="empty">No '+examKind+' cases in this ward yet.</p>')+
   (id?'<button class="room-primary wide" '+openAttrs(examKind,id)+'>Surprise me with an unseen one</button>':'');
 }
@@ -97,35 +102,70 @@ function renderExamLobby(){
  if(WARD_BY[caseWard])return wardPage(WARD_BY[caseWard]);
  const id=unseenId(examKind),weak=examKind==="OSCE"?weakestStation():null,unit=n=>plural(n,unitWord(examKind)),full=examKind==="OSCE"?10:8;
  const mock=(n,name,time)=>line("",name,time,'data-sim-action="start" data-kind="'+examKind+'" data-n="'+n+'"');
- return header("Pick a ward")+examBanner()+kindToggle()+'<label class="field"><span class="sr-only">Find a case</span><input type="search" class="search" id="casesearch" placeholder="Find a case: chest pain, ไข้" value="'+esc(caseSearch)+'"></label><div class="cases-grid"><div><div id="caselist">'+caseResults()+'</div>'+timedToggle()+
+ return header("Pick a ward")+examBanner()+kindToggle()+clockChoice()+'<label class="field"><span class="sr-only">Find a case</span><input type="search" class="search" id="casesearch" placeholder="Find a case: chest pain, ไข้" value="'+esc(caseSearch)+'"></label><div class="cases-grid"><div><div id="caselist">'+caseResults()+'</div>'+
   '<button class="room-primary wide" '+openAttrs(examKind,id)+'>'+(id?"Surprise me with an unseen one":"All seen. Pick what I need most")+'</button></div><div>'+
-  '<h2>Mock exam</h2><ul class="line">'+mock(3,unit(3),examKind==="OSCE"?"30 minutes, marks after all three":"66 to 81 minutes, marks after all three")+mock(full,"Full mock, "+unit(full),(examKind==="OSCE"?"100 minutes":"176 to 216 minutes")+" plus breaks")+
+  '<h2>Mock exam, always timed</h2><ul class="line">'+mock(3,unit(3),examKind==="OSCE"?"30 minutes, marks after all three":"66 to 81 minutes, marks after all three")+mock(full,"Full mock, "+unit(full),(examKind==="OSCE"?"100 minutes":"176 to 216 minutes")+" plus breaks")+
   (weak?line("","Repeat your weakest station",esc(BYID[weak.id].title)+", "+Math.round(weak.score)+"%",'data-sim-action="start" data-kind="OSCE" data-n="1" data-id="'+weak.id+'"'):'')+'</ul>'+
   more("about","About these cases",'<p>The cases, marks and patient scripts are original practice material, not official exam papers. Scores are for study, not NL3 results. “Core” marks themes that come up often in past recalls. It does not predict your exam.</p><p>Timing follows the CMA <a href="https://cmathai.org/news/practical/512" target="_blank" rel="noopener">OSCE instructions</a> and <a href="https://cmathai.org/news/detail/580" target="_blank" rel="noopener">MEQ duration</a>. How MEQ time and marks are split between pages is our estimate.</p>')+'</div></div>';
 }
 
 /* ---------- Notes ---------- */
-function noteDetail(c){
- if(PilotMEQ[c.id])return more("n-"+c.id,"Detailed exam reference",PilotMEQ[c.id].pages.map(p=>'<h3>'+esc(p.questions[0].ask)+'</h3><p>'+esc(p.questions[0].answer)+'</p><p>'+esc(p.questions[0].why)+'</p>').join(""));
- return PilotOSCE[c.id]?more("n-"+c.id,"Station approach",'<p>'+esc(PilotOSCE[c.id].answer)+'</p><p>'+esc(PilotOSCE[c.id].explanation)+'</p>'):"";
-}
-function noteCard(c,open){
- const w=WARD_BY[wardOf(c)];
- return '<details class="note w-'+w.id+'" '+(open?'open':'')+'><summary><span class="swatch" aria-hidden="true"></span><span class="line-text"><strong>'+esc(c.title)+'</strong><span>'+w.en+', '+c.kind+'</span></span></summary><div class="pocket"><div class="stitch"><ul>'+c.summary.map(p=>'<li>'+esc(p)+'</li>').join("")+'</ul><p class="pitfall"><strong>Watch out.</strong> '+esc(c.pitfall)+'</p>'+noteDetail(c)+refLinks(c.refs)+
-  '<button class="room-primary wide" '+(c.kind==="OSCE"?'data-sim-action="guided"':'data-action="case"')+' data-id="'+c.id+'">Practise this case</button></div></div></details>';
+// The list shows cases already tried, so a note never gives one away. Each note opens on its own page.
+const noteMisses=id=>StudyUpgrade.mistakes(visibleExamHistory()).filter(x=>x.id===id);
+const noteStarred=id=>state.bookmarks.includes(id);
+const recallCount=c=>{const f=HistoryModel.mappings[c.id];return HistoryModel.records.filter(r=>r.kind===c.kind&&r.family===f).length;};
+function noteRow(c){
+ const w=WARD_BY[wardOf(c)],s=caseScore(c),miss=noteMisses(c.id).length;
+ return '<li class="w-'+w.id+'"><button data-action="note" data-id="'+c.id+'"><span class="swatch" aria-hidden="true">'+(noteStarred(c.id)?STAR:'')+'</span><span class="line-text"><strong>'+esc(c.title)+'</strong><span>'+w.en+', '+c.kind+(s===null?'':', '+Math.round(s)+'%')+(noteStarred(c.id)?', starred':'')+(state.myNotes?.[c.id]?', has your note':'')+'</span></span>'+(miss?'<span class="to-fix">'+miss+' to fix</span>':'')+'<span class="chev">'+NEXT+'</span></button></li>';
 }
 function noteList(){
  const q=noteSearch.trim().toLowerCase(),tried=BANK.filter(caseTried),pool=notesAll?BANK:tried,last=c=>Math.max(0,...recordsOf(c).map(r=>r.at),...Object.values(state.results).filter(r=>r.id===c.id).map(r=>r.at));
- const arr=pool.filter(c=>!q||[c.title,c.system,WARD_BY[wardOf(c)].en,...c.summary].join(" ").toLowerCase().includes(q)).map(c=>[last(c),c]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+ const fits={all:()=>true,fix:c=>noteMisses(c.id).length>0,star:c=>noteStarred(c.id)}[noteShow];
+ const arr=pool.filter(c=>(!noteWard||wardOf(c)===noteWard)&&fits(c)&&(!q||[c.title,c.system,WARD_BY[wardOf(c)].en,WARD_BY[wardOf(c)].th,state.myNotes?.[c.id]||"",...c.summary].join(" ").toLowerCase().includes(q))).map(c=>[last(c),c]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
  const hidden=notesAll?0:BANK.length-tried.length;
- return (arr.length?arr.map((c,i)=>noteCard(c,i===0&&!notesAll&&!q)).join(""):'<p class="empty">'+(q?"No note matches that.":"No notes yet. Try a case and its note appears here.")+'</p>')+
+ return (arr.length?'<ul class="note-rows">'+arr.map(noteRow).join("")+'</ul>':'<p class="empty">'+(!pool.length?"No notes yet. Try a case and its note appears here.":noteShow==="star"&&!q&&!noteWard?"Nothing starred yet. Open a note and tap the star to keep it here for the night before.":noteShow==="fix"&&!q&&!noteWard?"Nothing to fix. Steps you miss in a saved review show up here.":"No note matches that.")+'</p>')+
   '<div class="note-strip"><p>'+(hidden?'Notes appear after you try a case, so they never give one away. '+plural(hidden,"note is","notes are")+' hidden.':'You are seeing every note, also for cases you have not tried.')+'</p>'+(hidden||notesAll&&tried.length<BANK.length?'<button class="secondary" data-action="notes-all">'+(notesAll?"Hide untried":"Show all")+'</button>':'')+'</div>';
 }
 function notesPage(){
- return header("Notes")+'<label class="field"><span class="sr-only">Search notes</span><input type="search" class="search" id="notesearch" placeholder="asthma, magnesium, ไข้" value="'+esc(noteSearch)+'"></label><div id="notelist">'+noteList()+'</div>'+
+ if(BYID[noteOpen])return notePage(BYID[noteOpen]);
+ return header("Notes")+'<label class="field"><span class="sr-only">Search notes</span><input type="search" class="search" id="notesearch" placeholder="asthma, magnesium, ไข้" value="'+esc(noteSearch)+'"></label>'+
+  '<div class="segment note-show" role="group" aria-label="Which notes">'+[["all","All"],["fix","To fix"],["star","Starred"]].map(([k,t])=>'<button data-action="note-show" data-show="'+k+'" aria-pressed="'+(noteShow===k)+'">'+t+'</button>').join("")+'</div>'+
+  '<div class="chips" role="group" aria-label="Ward">'+[{id:"",en:"All wards"},...WARDS].map(w=>'<button class="'+(w.id?'w-'+w.id:'')+'" data-action="note-ward" data-ward="'+w.id+'" aria-pressed="'+(noteWard===w.id)+'">'+w.en+'</button>').join("")+'</div>'+
+  '<div id="notelist">'+noteList()+'</div>'+
   '<h2>Look things up</h2><ul class="line">'+line("","Past exam topics","What came up in past recalls, and the council checklist",'data-action="nav" data-tab="history"')+'</ul>'+
   more("shelf","Reference shelf",SOURCES.map(r=>'<p><a href="'+esc(r[1])+'" target="_blank" rel="noopener">'+esc(r[0])+'</a><br>'+esc(r[2])+'</p>').join("")+'<p>These notes are short study aids. For real patients, check Thai national guidance and your hospital\'s protocol.</p>',SOURCES.length);
 }
+function openNote(id){noteOpen=id;noteCover=false;noteSeen.clear();if(tab!=="library")tab="library";save();render();window.scrollTo({top:0,behavior:"instant"});document.querySelector(".page h1")?.focus({preventScroll:true});}
+// With the cover on, each step is a button that shows itself: say it first, then tap.
+function noteStep(x,key){
+ const body='<span class="step-text">'+esc(x.label)+(x.critical?' <span class="step-tag">Safety step</span>':'')+(x.missed?' <span class="step-tag tag-missed">You missed this</span>':'')+(x.say?'<span class="step-say" lang="th">'+esc(x.say)+'</span>':'')+'</span>';
+ return '<li class="'+(x.missed?'step-missed':'')+'">'+(noteCover&&!noteSeen.has(key)?'<button class="covered" data-action="note-reveal" data-step="'+key+'">Tap to check</button>':body)+'</li>';
+}
+function revealPoint(el){
+ noteSeen.add(el.dataset.step);const li=el.closest("li"),all=[...document.querySelectorAll(".covered")],next=all[all.indexOf(el)+1];
+ const html=noteStepByKey(el.dataset.step);li.outerHTML=html;(next||document.getElementById("noteCoverBtn"))?.focus({preventScroll:true});
+}
+function noteSections(c){
+ const missed=new Set(noteMisses(c.id).map(x=>x.key));
+ if(c.kind==="OSCE"){
+  const groups=new Map();for(const x of StrictRubric.prepare({id:c.id,kind:"OSCE",transcript:[]})||[]){if(!groups.has(x.category))groups.set(x.category,[]);groups.get(x.category).push({label:x.label,critical:x.critical,say:sayIt(c,x),missed:missed.has("strict:"+x.id)});}
+  return [...groups].map(([title,steps])=>({title,steps}));
+ }
+ return MEQ_EXAM[c.id].flatMap((p,pi)=>p.questions.map((q,qi)=>({title:q.ask,steps:StrictRubric.meqPoints(c.id,pi+"-"+qi,q).map(x=>({label:x.label,critical:x.critical,missed:missed.has("meq2:"+x.id)})),answer:q.answer,why:q.why})));
+}
+const noteStepByKey=key=>{const [a,b]=key.split("-").map(Number);return noteStep(noteSections(BYID[noteOpen])[a].steps[b],key);};
+function notePage(c){
+ const w=WARD_BY[wardOf(c)],s=caseScore(c),star=noteStarred(c.id),miss=noteMisses(c.id),n=recallCount(c),sections=noteSections(c),pilot=PilotOSCE[c.id];
+ return '<header class="band note-band w-'+w.id+'"><div class="band-top"><button class="back" data-action="note" data-id="">'+BACK+'All notes</button><button class="icon star" data-action="note-star" data-id="'+c.id+'" aria-pressed="'+star+'" title="'+(star?"Remove star":"Star this note")+'">'+STAR+'<span class="sr-only">Star this note</span></button></div><h1 tabindex="-1">'+esc(c.title)+'</h1><p>'+w.en+', '+c.kind+(s===null?'':', your last mark '+Math.round(s)+'%')+'</p>'+(n?'<p>This topic group came up '+plural(n,"time")+' in the '+c.kind+' recalls.</p>':'')+'</header>'+
+ '<div class="note-grid"><div class="note-side"><section class="pocket w-'+w.id+'"><div class="stitch"><h2>Remember</h2><ul>'+c.summary.map(p=>'<li>'+esc(p)+'</li>').join("")+'</ul><p class="pitfall"><strong>Watch out.</strong> '+esc(c.pitfall)+'</p></div></section>'+
+  (miss.length?'<section class="fix-box"><h2>'+(miss.length>5?'Fix these first':'To fix')+'</h2><ul>'+miss.slice(0,5).map(x=>'<li>'+esc(x.label)+'</li>').join("")+'</ul>'+(miss.length>5?'<p class="help">'+(miss.length-5)+' more are marked in the steps.</p>':'')+'</section>':'')+
+  '<section class="my-note"><h2><label for="myNote">Your own note</label></h2><textarea class="examanswer" id="myNote" data-id="'+c.id+'" placeholder="สูตรจำ, a dose, what caught you out">'+esc(state.myNotes?.[c.id]||"")+'</textarea><p class="help">Saves as you type.</p></section>'+
+  '<div class="submitrow"><button class="room-primary" data-sim-action="guided" data-kind="'+c.kind+'" data-id="'+c.id+'">Practise, no clock</button><button class="secondary" '+startAttrs(c.kind,c.id)+'>Timed</button></div></div>'+
+ '<section class="note-steps"><div class="sectionhead"><h2>'+(c.kind==="OSCE"?"The station, step by step":"The case, page by page")+'</h2><button class="secondary" id="noteCoverBtn" data-action="note-cover" aria-pressed="'+noteCover+'">'+(noteCover?"Show all":"Test yourself")+'</button></div>'+(noteCover?'<p class="help">Say each step first, then tap its bar to check.</p>':'')+
+  sections.map((x,i)=>'<h3>'+esc(x.title)+'</h3><ul class="steps">'+x.steps.map((y,k)=>noteStep(y,i+"-"+k)).join("")+'</ul>'+((x.answer||x.why)&&!noteCover?'<div class="step-why">'+(x.answer?'<p><strong>In short.</strong> '+esc(x.answer)+'</p>':'')+(x.why?'<p><strong>Why.</strong> '+esc(x.why)+'</p>':'')+'</div>':'')).join("")+
+  (pilot&&!noteCover?more("n-"+c.id,"Model approach and why",'<p>'+esc(pilot.answer)+'</p><p>'+esc(pilot.explanation)+'</p><ul>'+pilot.pitfalls.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'):'')+refLinks(c.refs)+'</section></div>';
+}
+function keepMyNote(el){(state.myNotes??={})[el.dataset.id]=el.value;if(!el.value.trim())delete state.myNotes[el.dataset.id];save();}
 
 /* ---------- My pack ---------- */
 function mistakePanel(limit){
@@ -143,7 +183,7 @@ function packPage(){
  const pastRow=r=>line(r.reviewed?"is-done":"",esc(BYID[r.id].title),r.kind+", "+(r.reviewed?Math.round(r.score)+"%":"marks not checked yet"),'data-sim-action="review-record" data-uid="'+r.uid+'"');
  return '<header class="band pack-band"><h1>'+left+' left in your pack</h1><p id="popSay" role="status">'+(c?'A finished case is waiting. Tap the pill to pop it.':left?'Finish a case and its pill pops.':'Every pill is popped. Well done.')+'</p>'+
   (c?bigPill(c)+'<div class="band-foot"><p><strong>'+esc(c.title)+'</strong>'+(score===null?'':Math.round(score)+'%')+'</p></div>':
-   next?'<span class="blister w-'+aim.id+'" aria-hidden="true"><span class="blister-foil"><span class="blister-pill"></span></span></span><div class="band-foot"><p><strong lang="th">'+aim.th+'</strong>'+aim.en+', '+next.kind+'</p><button class="room-primary" id="popNext" '+startAttrs(next.kind,next.id)+'>Take the next one</button></div>':'')+'</header>'+
+   next?'<span class="blister w-'+aim.id+'" aria-hidden="true"><span class="blister-foil"><span class="blister-pill"></span></span></span><div class="band-foot"><p><strong lang="th">'+aim.th+'</strong>'+aim.en+', '+next.kind+'</p><button class="room-primary" id="popNext" '+openAttrs(next.kind,next.id)+'>Take the next one</button></div>':'')+'</header>'+
   '<div class="pack-grid"><section><h2>'+(wards[0].avg===null?'Your six wards':'Weakest ward first')+'</h2><ul class="pack">'+wards.map(w=>'<li class="w-'+w.id+'"><div class="pack-row"><strong>'+w.en+'</strong><span>'+w.done.length+' of '+w.all.length+(w.avg===null?'':', average '+Math.round(w.avg)+'%')+'</span></div><div class="pills" aria-hidden="true">'+[...w.all].sort((a,b)=>caseDone(b)-caseDone(a)).map(x=>'<i'+(caseDone(x)?state.toPop?.includes(x.id)?' class="ready"':' class="out"':'')+'></i>').join("")+'</div></li>').join("")+'</ul>'+
   '<div class="note-strip"><p>'+backupText()+' Progress is only on this device.</p><button class="secondary" data-action="export">Save a copy</button></div></section><div>'+
   (due.length?'<section><h2>Due for review</h2><ul class="line">'+due.slice(0,8).map(r=>line("",esc(BYID[r.id].title),BYID[r.id].kind+(BYID[r.id].kind==="MEQ"?", question "+(r.index+1):"")+", "+Math.round(r.score*100)+"%",'data-action="reviewitem" data-id="'+r.id+'" data-index="'+r.index+'"')).join("")+'</ul>'+(due.length>8?'<p class="help">And '+(due.length-8)+' more after these.</p>':'')+'</section>':'')+

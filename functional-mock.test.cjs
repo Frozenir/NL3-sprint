@@ -182,6 +182,37 @@ check("Background exam expiry preserves current guided UI and draft",()=>{
  const h=harness();h.run('startSim("OSCE",1,"o22");launchUnit();begin(BYID.m01);session.answer="draft";save()');
  const before=h.root.innerHTML;h.advance(600000);assert.equal(h.run("sim().phase"),"review");assert.equal(h.run("tab"),"quiz");assert.equal(h.root.innerHTML,before);assert.equal(h.run("session.answer"),"draft");
 });
+check("Every MEQ can be practised without a clock, checked page by page, and saved",()=>{
+ for(const [id] of ids.filter(x=>x[1]==="MEQ")){
+  const h=harness(),run=h.run;h.click("guided",{kind:"MEQ",id});h.click("begin");
+  assert.equal(run("sim().guided"),true);h.advance(3600000);assert.equal(run("sim().phase"),"running");assert.equal(run("sim().page"),0);
+  const pages=run("MEQ_EXAM."+id+".length");let ticked=0;
+  for(let p=0;p<pages;p++){
+   assert.equal(run("sim().page"),p);run('saveAnswer(0,"คำตอบ")');assert.doesNotMatch(h.root.innerHTML,/data-pagekey/);
+   h.click("seal");assert.match(h.root.innerHTML,/data-pagekey/);const k="meq2:"+p+"-0:0";
+   h.event("change",{matches:s=>s==="[data-pagekey]",dataset:{pagekey:k},checked:true});ticked++;
+   if(p===1){const r=harness(h.storage);assert.equal(r.run("storageReadBlocked"),false);assert.equal(r.run("Object.keys(sim().checked).length"),2);}
+   h.click("next-page");
+  }
+  assert.equal(run("sim().phase"),"review");assert.equal(run("Object.values(state.simHistory[0].checked).filter(Boolean).length"),ticked);
+  run("scoreRecord(sim().completed[0])");assert.ok(run("state.simHistory[0].score")>0);
+ }
+});
+check("Skip the wait gives the next timed page its full time; a page that is not handed in cannot be skipped",()=>{
+ const h=harness();h.run('startSim("MEQ",1,"m23");launchUnit()');h.click("next-page");assert.equal(h.run("sim().page"),0);
+ h.click("seal");h.click("next-page");assert.equal(h.run("sim().page"),1);assert.equal(h.run("remained(sim())"),h.run("MEQ_EXAM.m23[1].minutes*60"));assert.equal(h.run("sim().sealed"),false);
+});
+check("Clock choice, stars and own notes survive a reload; bad values are dropped",()=>{
+ const h=harness();assert.match(h.root.innerHTML,/data-sim-action="guided"/);
+ h.run('state.timed=true;state.bookmarks=["m23"];keepMyNote({dataset:{id:"m23"},value:"<b>MONA</b>"})');
+ const r=harness(h.storage);assert.equal(r.run("timed()"),true);assert.equal(r.run('noteStarred("m23")'),true);r.run('openNote("m23")');assert.match(r.root.innerHTML,/&lt;b&gt;MONA/);
+ const bad=JSON.parse(h.storage[key]);bad.timed="x";bad.bookmarks=["zz"];bad.myNotes={zz:"a",m23:4};
+ const b=harness({[key]:JSON.stringify(bad)});assert.equal(b.run("storageReadBlocked"),false);assert.equal(b.run("Object.keys(state.myNotes).length+state.bookmarks.length"),0);assert.equal(b.run("timed()"),false);
+});
+check("Every note opens, and its covered steps hide the text until tapped",()=>{
+ const h=harness();for(const [id] of ids){h.run('openNote("'+id+'")');assert.match(h.root.innerHTML,/class="steps"/);assert.doesNotMatch(h.root.innerHTML,/undefined|NaN/);
+  const label=h.run('esc(noteSections(BYID["'+id+'"])[0].steps[0].label)');h.run("noteCover=true;render()");assert.ok(!h.root.innerHTML.includes('<span class="step-text">'+label));h.run('noteSeen.add("0-0");render()');assert.ok(h.root.innerHTML.includes('<span class="step-text">'+label));}
+});
 check("Editing a saved review clears dependent current score before re-save",()=>{
  const h=harness();h.run('startSim("OSCE",1,"o22");launchUnit()');h.send("Hello");h.run('settleUnit(true);scoreRecord(sim().completed[0])');
  const uid=h.run("sim().completed[0]");h.event("change",{matches:s=>s==="[data-reviewkey]",dataset:{reviewuid:uid,reviewkey:"strict:intro"},checked:true});
