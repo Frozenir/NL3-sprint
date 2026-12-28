@@ -2,7 +2,7 @@
 const HistoryModel=(()=>{
  const familyMap=Object.fromEntries(HistoryData.families.map(([id,system,name,tier,core,safety])=>[id,{id,system,name,tier,core,safety}]));
  const records=HistoryData.recall.map(([id,kind,year,round,slot,family,topic,source,page,confidence])=>({id,kind,year,round,slot,family,topic,source,page,confidence}));
- const official=HistoryData.official.map(([id,system,category,group,topic,families,page])=>({id,system,category,group,topic,families,page}));
+ const official=CouncilData.rows;
  const years=[...new Set(records.map(r=>r.year))].sort((a,b)=>a-b);
  const kinds=["MEQ","OSCE"];
  const mappings={
@@ -23,8 +23,8 @@ const HistoryModel=(()=>{
   }
   return [...groups.values()].sort((a,b)=>(b.counts.MEQ+b.counts.OSCE)-(a.counts.MEQ+a.counts.OSCE)||b.latest-a.latest||a.label.localeCompare(b.label));
  }
- function officialFilter({search="",category="All",system="All",group="All",family="All",status="All",checked={}}={}){
-  return official.filter(r=>(category==="All"||r.category===category)&&(system==="All"||r.system===system)&&(group==="All"||r.group===group)&&(family==="All"||r.families.includes(family))&&(status==="All"||Boolean(checked[r.id])===(status==="Checked"))&&(!search||norm([r.topic,r.id,r.system,r.category,r.group].join(" ")).includes(norm(search))));
+ function officialFilter({search="",category="All",system="All",group="All",family="All",status="All",scope="Verified",coverage="All",checked={}}={}){
+  return official.filter(r=>(scope==="All"||(scope==="Verified"?r.verified:!r.verified))&&(category==="All"||r.category===category)&&(system==="All"||r.system===system)&&(group==="All"||(group.startsWith("clinical:")?r.category!=="Procedure"&&r.group===group.slice(9):group.startsWith("procedure:")?r.category==="Procedure"&&r.levels.includes(group.slice(10)):r.group===group||r.levels?.includes(group)))&&(family==="All"||r.families.includes(family))&&(status==="All"||Boolean(checked[r.id])===(status==="Checked"))&&(coverage==="All"||Boolean(CouncilData.targets[r.id]?.length)===(coverage==="Targeted"))&&(!search||norm([r.topic,r.id,r.system,r.sourceSystem,r.category,r.group,r.code,r.source].join(" ")).includes(norm(search))));
  }
  const sourceYears=Object.fromEntries(kinds.map(k=>[k,new Set(records.filter(r=>r.kind===k).map(r=>r.year))]));
  function bonus(id,kind){
@@ -34,5 +34,5 @@ const HistoryModel=(()=>{
   return Math.min(8,list.length*.45)+Math.min(3,list.filter(r=>r.year>=2025).length*.6);
  }
  function related(families,bank,kind="All"){return bank.filter(c=>families.includes(mappings[c.id])&&(kind==="All"||c.kind===kind))}
- return {records,official,familyMap,years,kinds,mappings,filter,aggregate,officialFilter,sourceYears,bonus,related,evidence};
+ return {records,official,familyMap,years,kinds,mappings,filter,aggregate,officialFilter,sourceYears,bonus,related,evidence,targetedCases:CouncilData.targeted,councilBonus:CouncilData.bonus};
 })();

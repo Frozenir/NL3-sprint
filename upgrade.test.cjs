@@ -67,7 +67,7 @@ check("Historical slot totals and uniqueness",()=>{
  assert.equal(run('HistoryModel.filter({kind:"MEQ"}).length'),196);
  assert.equal(run('HistoryModel.filter({kind:"OSCE"}).length'),230);
  assert.equal(run('new Set(HistoryModel.records.map(r=>[r.kind,r.year,r.round,r.slot].join(":"))).size'),426);
- assert.equal(run("HistoryModel.official.length"),537);
+ assert.equal(run("HistoryModel.official.length"),623);
  assert.equal(run('HistoryModel.filter({kind:"OSCE",year:2026,search:"essential tremor"}).length'),1);
  assert.equal(run('HistoryModel.filter({kind:"OSCE",year:2026,search:"essential tremor"})[0].round'),4);
  assert.equal(run('HistoryModel.filter({confidence:"uncertain"}).length'),7);
@@ -92,5 +92,61 @@ check("All history views render and self-check persists",()=>{
  run('state.officialChecked??={};state.officialChecked[HistoryModel.official[0].id]=true;save()');
  assert.ok(Object.values(JSON.parse(stored["nl3-sprint-v1"]).officialChecked).some(Boolean));
  assert.equal(run('HistoryModel.officialFilter({status:"Checked",checked:state.officialChecked}).length'),1);
+});
+check("Council numbered rows reconcile by category and source",()=>{
+ assert.equal(run('HistoryModel.officialFilter().length'),597);
+ assert.equal(run('HistoryModel.officialFilter({scope:"Study aids"}).length'),26);
+ assert.equal(run('HistoryModel.officialFilter({scope:"All"}).length'),623);
+ for(const [category,count] of [["Presentation",84],["Emergency",50],["Disease",325],["Investigation",52],["Procedure",86]])assert.equal(run('HistoryModel.officialFilter({category:'+JSON.stringify(category)+'}).length'),count);
+ assert.equal(run('HistoryModel.official.filter(r=>r.verified&&r.source==="2567").length'),511);
+ assert.equal(run('HistoryModel.officialFilter({group:"clinical:2"}).length'),155);
+ assert.equal(run('HistoryModel.officialFilter({group:"clinical:3"}).length'),170);
+ assert.equal(run('new Set(HistoryModel.official.map(r=>r.id)).size'),623);
+ assert.equal(run('new Set(HistoryModel.official.filter(r=>r.verified).map(r=>r.source+":"+r.code)).size'),597);
+});
+check("Source page and row citations preserve stable study IDs",()=>{
+ for(const [id,code,page] of [["S-084","2.1.84",58],["S-134","2.2.50",60],["S-207","2.3.5 · G3 #6",64],["S-459","2.3.19 · G3 #2",72],["S-460","3.1.1",72],["S-478","3.1.19",73],["S-479","3.2.1",73],["S-511","3.3.27",74]]){
+  assert.equal(run('CouncilData.byId["'+id+'"].code'),code);
+  assert.equal(run('CouncilData.byId["'+id+'"].page'),page);
+ }
+ assert.equal(run('CouncilData.byId["S-537"].verified'),false);
+ assert.equal(run('CouncilData.byId["S-536"].page'),10);
+ assert.equal(run('CouncilData.byId["S-520"].page'),52);
+});
+check("Procedures are distinct across cross-listed levels",()=>{
+ for(const [level,count] of [["1.1",30],["1.2",32],["2.1",18],["2.2",15],["3",13],["4",7]]){
+  assert.equal(run('HistoryModel.officialFilter({group:"procedure:'+level+'"}).length'),count);
+ }
+ assert.equal(run('CouncilData.procedures.reduce((n,p)=>n+p.levels.length,0)'),115);
+ assert.equal(run('CouncilData.procedures.filter(p=>p.levels.some(l=>l.startsWith("1."))).length'),62);
+ assert.equal(run('CouncilData.byId["P-086"].topic'),"Vasectomy");
+ assert.equal(run('CouncilData.byId["P-031"].levels.join(",")'),"1.2,2.1");
+ assert.match(run('CouncilData.url(CouncilData.byId["P-031"])'),/MCACNL2012-2-2563.pdf#page=9$/);
+ assert.equal(run('HistoryModel.officialFilter({search:"lumbar puncture",category:"Procedure"}).length'),2);
+});
+check("Targeted practice links and gaps are not automatic completion",()=>{
+ assert.equal(run('Object.keys(CouncilData.caseLinks).length'),49);
+ assert.ok(run('Object.keys(CouncilData.caseLinks).every(c=>!!BYID[c])'));
+ assert.ok(run('Object.values(CouncilData.caseLinks).flat().every(id=>CouncilData.byId[id].verified)'));
+ assert.ok(run('HistoryModel.targetedCases("S-085",BANK).some(c=>c.id==="m23")'));
+ assert.equal(run('HistoryModel.targetedCases("S-085",BANK).some(c=>c.id==="o01")'),false);
+ assert.equal(run('HistoryModel.officialFilter({coverage:"Targeted"}).length+HistoryModel.officialFilter({coverage:"Gap"}).length'),597);
+ assert.equal(run('HistoryModel.councilBonus("m21",{})'),1.5);
+ assert.equal(run('HistoryModel.councilBonus("m21",{"S-085":true})'),0);
+ assert.equal(run('!!state.officialChecked["S-085"]'),false);
+});
+check("Council reference view, filters and saved progress remain compatible",()=>{
+ run('historyView="official";historyScope="Verified";historyCategory="Procedure";historyGroup="procedure:1.2";historySearch="";historyCoverage="All";historyPage=0');
+ const view=run("historyPageView()");
+ assert.match(view,/32 matching entries/);
+ assert.match(view,/86 unique procedures/);
+ assert.match(view,/Abdominal paracentesis/);
+ assert.match(view,/Post-internship · independent/);
+ assert.match(view,/MCACNL2012-2-2563.pdf#page=9/);
+ run('state.officialChecked["P-031"]=true;save()');
+ const data=JSON.parse(stored["nl3-sprint-v1"]);
+ assert.equal(data.officialChecked["S-001"],true);
+ assert.equal(data.officialChecked["P-031"],true);
+ assert.ok(fs.readFileSync("sw.js","utf8").includes('"./council-data.js"'));
 });
 console.log(n+" upgrade checks passed");
