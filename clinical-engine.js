@@ -274,11 +274,48 @@ const ClinicalEngine=(()=>{
    }
    return respond("Use the station interaction modes.");
  }
+ // Staged LP: the candidate must actually request the pre-procedure safety data.
+ function lpScenario(t,role,ctx){
+   const respond=(msg,facts=[])=>make("Examiner: "+msg,role,facts,{examiner:true});
+   if(role==="patient")return respond("This is a supervised manikin. Request findings in Examine / simulate or Investigate; report your plan.");
+   if(role==="report")return respond("Your verbal assessment and plan are recorded. No procedure has been performed by reporting alone.");
+   if(/^(?:ไม่ขอ|ไม่ตรวจ|ไม่จำลอง|do not|don't|no need)|(?:not simulate|ไม่ต้องจำลอง|ไม่จำลอง)/.test(t))return respond("No action or finding was requested.");
+   ctx.lpSeen??={};
+   const action=/simulate.*(?:lumbar puncture|\blp\b|spinal tap)|จำลอง.*(?:เจาะน้ำไขสันหลัง|lumbar puncture|\blp\b)/.test(t);
+   if(action&&role==="exam"){
+     if(ctx.lpDone)return respond("The fixed specimen collection is complete. Request the available findings.");
+     if(!["stability","neuro","bleeding","site","coag","glucose"].every(k=>ctx.lpSeen[k]))return respond("Pre-procedure safety assessment is incomplete. Request stability, neurological assessment, bleeding/medication risk, puncture site, coagulation/platelets and paired serum glucose. Do not delay emergency treatment.");
+     ctx.lpDone=true;
+     return respond("The instructor has completed the fixed simulated specimen collection in lateral decubitus. Request the opening pressure and laboratory findings. No physical technique is inferred.",["lpDone"]);
+   }
+   const facts=[],lines=[];
+   const add=(key,line)=>{ctx.lpSeen[key]=true;facts.push("lp_"+key);lines.push(line);};
+   if(role==="exam"){
+     if(/vital|stability|abcde|สัญญาณชีพ|ความดัน|ชีพจร|hemodynamic|respirat/.test(t))add("stability","T 38.5°C, HR 106, BP 118/74, RR 20, SpO₂ 98% room air; stable airway and perfusion.");
+     if(/neuro|gcs|mental|conscious|focal|papill|seizure|ประสาท|รู้สึกตัว|ชัก|จอประสาท|กะโหลก/.test(t))add("neuro","Alert, GCS 15, no focal deficit, pupils equal/reactive, no papilledema detected, no recent seizures or known intracranial lesion; neck stiffness present.");
+     if(/site|skin|lumbar spine|back|ผิวหนัง|หลัง|ตำแหน่ง.*เจาะ/.test(t))add("site","Lumbar skin intact, no local infection or major spinal deformity.");
+     if(/history|chart|bleed|anticoag|antiplatelet|medication|ประวัติ|เลือดออก|ยาต้าน/.test(t))add("bleeding","No known bleeding disorder, antiplatelet/anticoagulant use, relevant spinal surgery or drug allergy per history/chart.");
+   }
+   if(role==="test"){
+     if(/cbc|platelet|coag|inr|ptt|เกล็ดเลือด|การแข็งตัว/.test(t))add("coag","Platelets 240,000/µL, INR 1.0, aPTT 29 s.");
+     if(/serum glucose|blood glucose|paired glucose|น้ำตาล.*เลือด|glucose.*serum/.test(t))add("glucose","Serum glucose immediately before LP: 105 mg/dL.");
+     if(/ct|brain imaging|สมอง/.test(t))lines.push("No brain imaging has been performed. Assess specific indications; antibiotics are already underway.");
+   }
+   if(/opening pressure|csf|cerebrospinal|น้ำไขสันหลัง|แรงดันเปิด|gram stain|culture|cell count/.test(t)&&!action){
+     if(!ctx.lpDone)lines.push("No CSF findings are available before the simulated specimen collection.");
+     else {
+       if(/opening pressure|แรงดันเปิด|ความดันเปิด/.test(t))add("pressure","Opening pressure in relaxed lateral decubitus: 28 cm H₂O.");
+       if(/csf|cerebrospinal|น้ำไขสันหลัง|gram stain|culture|cell count/.test(t)&&role==="test")add("csf","CSF: cloudy, WBC 2,160/µL (92% neutrophils), RBC 12/µL, protein 210 mg/dL, glucose 24 mg/dL (paired serum 105; ratio 0.23). Gram stain no organisms seen; culture and PCR pending.");
+     }
+   }
+   return lines.length?respond(lines.join("\n"),facts):respond("No additional result is provided. Request a specific pre-procedure or post-procedure finding.");
+ }
  function resolve(c,input,role="patient",ctx={}){
    const p=ClinicalProfiles.cases[c.id],a=actors[c.id],t=norm(input);
    if(!p)return {...ClinicalLanguage.resolve(c,t,role,ctx),facts:[],method:"legacy"};
    if(c.id==="o27")return cprScenario(t,role,ctx);
    if(c.id==="o30")return newbornScenario(t,role,ctx);
+   if(c.id==="o33")return lpScenario(t,role,ctx);
    if(c.id==="o25"&&(role==="test"||(role==="patient"&&!histQuestion(t)&&testRequest(t))))return hivResult(t,"test",ctx);
    if(p.manikin){
      // A manikin cannot supply a patient history or reveal post-attempt data before the

@@ -7,8 +7,8 @@ const scripts=[...fs.readFileSync("index.html","utf8").matchAll(/<script src="([
 for(const f of scripts)vm.runInContext(fs.readFileSync(f,"utf8"),context,{filename:f});
 let n=0;
 function check(name,fn){fn();console.log("PASS "+name);n++}
-check("Old bank retained and new cases/station available",()=>{assert.equal(run("MEQ.length"),37);assert.equal(run("OSCE.length"),30);assert.match(html.innerHTML,/One question at a time/);});
-for(const id of ["m23","m24","m25","m26","m27","m28","m29","m30","m31","m32","m33","m34","m35","m36","m37"]){
+check("Old bank retained and new cases/station available",()=>{assert.equal(run("MEQ.length"),40);assert.equal(run("OSCE.length"),33);assert.match(html.innerHTML,/One question at a time/);});
+for(const id of ["m23","m24","m25","m26","m27","m28","m29","m30","m31","m32","m33","m34","m35","m36","m37","m38","m39","m40"]){
  check(id+" eight-stage case and 100 marks",()=>{
    assert.equal(run(`MEQ_EXAM.${id}.length`),8);
    assert.equal(run(`MEQ_EXAM.${id}.flatMap(p=>p.questions).reduce((n,q)=>n+q.marks,0)`),100);
@@ -125,7 +125,7 @@ check("Procedures are distinct across cross-listed levels",()=>{
  assert.equal(run('HistoryModel.officialFilter({search:"lumbar puncture",category:"Procedure"}).length'),2);
 });
 check("Targeted practice links and gaps are not automatic completion",()=>{
- assert.equal(run('Object.keys(CouncilData.caseLinks).length'),67);
+ assert.equal(run('Object.keys(CouncilData.caseLinks).length'),73);
  assert.ok(run('Object.keys(CouncilData.caseLinks).every(c=>!!BYID[c])'));
  assert.ok(run('Object.values(CouncilData.caseLinks).flat().every(id=>CouncilData.byId[id].verified)'));
  assert.ok(run('HistoryModel.targetedCases("S-085",BANK).some(c=>c.id==="m23")'));
@@ -159,7 +159,7 @@ check("Expansion plans count each recall slot once by topic and format",()=>{
  assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.length'),177);
  assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.reduce((n,p)=>n+p.evidence.count+p.evidence.uncertain,0)'),426);
  assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.reduce((n,p)=>n+p.evidence.uncertain,0)'),7);
- assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.filter(p=>p.status!=="Targeted"&&p.evidence.count>0).length'),117);
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.filter(p=>p.status!=="Targeted"&&p.evidence.count>0).length'),113);
 });
 check("Format-aware matching leaves subtype and cross-format gaps intact",()=>{
  assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).topics.find(p=>p.topic==="Acute coronary syndrome / MI").status'),"Targeted");
@@ -172,7 +172,7 @@ check("Council plans represent each clinical row twice and procedures once",()=>
  assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).council.length'),511);
  assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.length'),597);
  assert.equal(run('ExpansionPlanner.prepare("All",{}).council.length'),1108);
- assert.equal(run('ExpansionPlanner.prepare("All",{}).council.filter(p=>p.status!=="Targeted").length'),956);
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).council.filter(p=>p.status!=="Targeted").length'),939);
  assert.ok(run('ExpansionPlanner.prepare("All",{}).council.every(p=>p.rows.every(id=>CouncilData.byId[id].verified))'));
  assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.filter(p=>p.rows[0]==="S-085")[0].status'),"Targeted");
 });
@@ -298,7 +298,7 @@ check("Phase 6 recall links retained; Phase 7 adds neonatal procedural-format pr
  }
  assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).council.find(p=>p.key==="MEQ|S-125").status'),"Targeted");
  assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.find(p=>p.key==="OSCE|P-018").status'),"Targeted");
- assert.equal(run('CouncilData.rows.filter(r=>r.verified&&CouncilData.targets[r.id]?.length).length'),123);
+ assert.equal(run('CouncilData.rows.filter(r=>r.verified&&CouncilData.targets[r.id]?.length).length'),132);
 });
 const encounter=(id,inputs)=>JSON.parse(run('JSON.stringify((()=>{const ctx={};return '+JSON.stringify(inputs)+'.map(([q,role])=>ClinicalEngine.resolve(BYID.'+id+',q,role,ctx))})())'));
 check("HIV station patient speaks scoped history; no invented testing history or unsupported exam details",()=>{

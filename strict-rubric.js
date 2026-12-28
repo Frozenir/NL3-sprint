@@ -433,6 +433,68 @@ const StrictRubric=(()=>{
  ],{notes:"Source-linked AUB investigation and shared management. Fibroid is plausible but not the confirmed sole cause; no endometrial pathology result has been provided."});
  const nrpObserve=(id,label,pattern,fact,opts={})=>I(id,label,pattern,{category:"Simulated assessment",requireFacts:[fact],...opts});
  const nrpStep=(id,label,fact)=>E(id,label,"simulate|จำลอง",{requireFacts:[fact]});
+ set("o31",allH("o31"),[
+  E("vitals","Assess vital signs and instability","vital|สัญญาณชีพ|ชีพจร|ความดัน",{critical:true,requireFacts:["e0"]}),
+  E("volume","Assess dehydration/perfusion","hydration|dehydrat|perfusion|crt|ขาดน้ำ|capillary",{requireFacts:["e1"]}),
+  E("abdomen","Examine abdomen for obstruction and peritonism","abdom|ตรวจท้อง|หน้าท้อง|periton|guard|rebound",{critical:true,requireFacts:["e2"]}),
+  E("hernia","Examine hernia sites","hernia|groin|ไส้เลื่อน|ขาหนีบ",{requireFacts:["e3"]}),
+  T("labs","Check CBC, renal function, electrolytes and lactate",["cbc|blood count|เจาะเลือด","electrolyte|renal|creatinine|เกลือแร่","lactate|แลคเตท"],{requireFacts:["t0"]}),
+  T("ct","Request CT with contrast if stable","ct|computed|เอกซเรย์คอมพิวเตอร์",{critical:true,requireFacts:["t1"]}),
+  A("dx","Probable adhesive mechanical SBO",["adhes|พังผืด","small bowel obstruction|sbo|ลำไส้เล็ก.*อุดตัน"],{critical:true,afterFacts:["t1"],weight:2,rejectPatterns:["not.*(?:adhes|sbo|obstruction)|no.*(?:adhes|sbo|obstruction)|ไม่ใช่"]}),
+  A("npo","Keep NPO","npo|nil by mouth|งดน้ำ.*อาหาร|งดอาหาร",{critical:true,weight:2}),
+  A("iv","IV isotonic fluid with reassessment","iv.*(?:fluid|crystalloid|saline|ringer)|สารน้ำ.*หลอดเลือด",{critical:true}),
+  A("electrolytes","Correct electrolyte abnormalities with monitoring","(?:correct|replace|replete).*potassium|potassium.*replacement|แก้.*โพแทสเซียม|ให้.*kcl"),
+  A("ng","Nasogastric decompression","ng tube|nasogastric|สาย.*กระเพาะ|ng.*decompress",{critical:true}),
+  A("symptoms","Analgesia and antiemetics","analgesi|antiemetic|ยาแก้ปวด|ยาแก้อาเจียน"),
+  A("consult","Early surgical consultation/admission","consult.*surg|surg.*consult|ปรึกษา.*ศัลย|admit.*surg",{critical:true,weight:2}),
+  A("serial","Serial abdominal and perfusion reassessment","serial.*(?:abdom|exam|lactate)|reassess.*(?:abdomen|perfusion)|ประเมิน.*ซ้ำ"),
+  A("operate","Urgent surgery if ischemia, strangulation, peritonitis or deterioration",["urgent.*(?:surg|operat)|emergency.*(?:surg|operat)|ผ่าตัด.*ฉุกเฉิน","ischemi|strangulat|periton|deterior|ขาดเลือด|เยื่อบุช่องท้อง"],{critical:true,weight:2}),
+  A("trial","Conditional monitored nonoperative trial, not delay if danger","conservative|nonoperative|non-operative|รักษา.*ไม่ผ่าตัด",{afterFacts:["t1"]}),
+  P("explain","Explain uncertainty and possible surgery","อาจ.*ผ่าตัด|possible.*surgery|may need.*surgery|might.*operat")
+ ]);
+ set("o32",allH("o32"),[
+  E("vitals","Assess SpO₂ and vital signs","vital|สัญญาณชีพ|spo2|oxygen saturation|ความดัน",{critical:true,requireFacts:["e0"]}),
+  E("effort","Assess speech, mental status and work of breathing","speech|mental|general|work of breathing|accessory|พูด|รู้สึก|การหายใจ",{critical:true,requireFacts:["e1"]}),
+  E("lung","Auscultate lungs for air entry and asymmetry","lung|auscultation|chest|ฟังปอด",{critical:true,requireFacts:["e2"]}),
+  T("pef","Assess PEF if feasible without delay","pef|peak flow|peak expiratory",{requireFacts:["t0"]}),
+  A("severity","Recognize severe acute asthma",["severe|รุนแรง","asthma|หอบหืด"],{critical:true,weight:2,rejectPatterns:["not.*severe|no.*severe|mild.*asthma|ไม่รุนแรง|ไม่ใช่"]}),
+  A("escalate","Call senior/emergency team with monitored ABCDE","call.*(?:senior|resus|team)|abcde|เรียก.*(?:แพทย์|ทีม)|monitor",{critical:true}),
+  A("oxygen","Controlled oxygen to 92–95% per GINA 2026",["oxygen|ออกซิเจน|o2","92\\s*(?:[-–—]|to|ถึง)\\s*95"],{critical:true,weight:2}),
+  A("saba","Repeated inhaled SABA promptly","salbutamol|albuterol|saba|ยาขยายหลอดลม",{critical:true,weight:2}),
+  A("sama","Add inhaled ipratropium in severe exacerbation","ipratropium|sama|atrovent",{critical:true}),
+  A("steroid","Early systemic corticosteroid","prednisolone|prednisone|hydrocortisone|methylpred|systemic.*(?:steroid|corticosteroid)",{critical:true,weight:2}),
+  A("mag","Consider IV magnesium for inadequate response",["magnesium|mgso4|แมกนีเซียม","poor response|inadequate|not respond|refractory|ไม่ตอบสนอง|ไม่ดีขึ้น"]),
+  A("reassess","Serial reassessment of oxygenation, work/air entry and mental state","reassess|ประเมิน.*ซ้ำ|repeat.*(?:spo2|pef|exam)",{critical:true}),
+  A("icu","Escalate if respiratory failure, silent chest or exhaustion",["icu|intubat|anesthe|ventilat|ใส่ท่อ","silent chest|exhaust|confus|respiratory failure|hypercap|ซึม|หมดแรง|หายใจล้มเหลว"],{critical:true,weight:2}),
+  A("controller","ICS-containing therapy after recovery","ics|inhaled corticosteroid|budesonide|ยาควบคุม"),
+  A("follow","Follow-up, inhaler technique and written action plan","action plan|inhaler technique|follow.up|แผน.*หอบ|เทคนิค.*พ่นยา")
+ ]);
+ set("o33","",[
+  P("identity","Verify patient and indication","confirm.*(?:identity|name)|verify.*patient|ยืนยัน.*(?:ตัว|ชื่อ)|ตรวจสอบ.*(?:ชื่อ|ผู้ป่วย)"),
+  P("consent","Explain purpose and obtain informed consent","consent|ยินยอม|ขออนุญาต.*เจาะ",{critical:true}),
+  P("risks","Explain relevant LP risks","headache|ปวดศีรษะ|bleeding|เลือดออก|infection|ติดเชื้อ|herniat"),
+  E("stability","Confirm physiological stability", "vital|stability|abcde|สัญญาณชีพ|ความดัน",{requireFacts:["lp_stability"],critical:true}),
+  E("neuro","Check consciousness and neurological contraindications","neuro|gcs|mental|focal|ประสาท|รู้สึกตัว",{requireFacts:["lp_neuro"],critical:true,weight:2}),
+  E("site","Inspect puncture site for infection","site|skin|lumbar spine|ผิวหนัง|หลัง",{requireFacts:["lp_site"],critical:true}),
+  E("bleeding","Review bleeding history/antithrombotic exposure","history|chart|bleed|anticoag|antiplatelet|ประวัติ|เลือดออก|ยาต้าน",{requireFacts:["lp_bleeding"],critical:true}),
+  T("coag","Review platelets and coagulation","platelet|coag|inr|cbc|เกล็ดเลือด",{requireFacts:["lp_coag"],critical:true}),
+  T("glucose","Request paired serum glucose before LP","serum glucose|blood glucose|paired glucose|น้ำตาล.*เลือด",{requireFacts:["lp_glucose"]}),
+  A("defer","Defer LP for unsafe physiology, raised ICP concern or bleeding risk",["defer|contraindicat|delay.*lp|งด.*เจาะ|ข้อห้าม","raised icp|focal|coagul|unstable|ความดัน.*กะโหลก|เลือดออก"],{critical:true}),
+  A("no_delay","Do not delay antibiotics for LP or imaging","(?:do not|don't|never|not).*delay.*antibiotic|antibiotic.*(?:without waiting|before lp)|ไม่.*รอ.*(?:lp|เจาะ|ct).*ยา|ไม่.*ชะลอ.*ยา",{critical:true,allowNeg:true,weight:2}),
+  A("sterile","Use aseptic technique","aseptic|sterile|ปลอดเชื้อ|sterility",{critical:true}),
+  A("position","Lateral decubitus positioning for opening pressure","lateral decubitus|ตะแคง"),
+  A("level","Choose lumbar interspace L3–4 or L4–5","l3\\s*[-–/]\\s*4|l4\\s*[-–/]\\s*5|l3l4|l4l5",{critical:true}),
+  A("local","Local anesthesia and trained supervision","local anesthe|lidocaine|ยาชา"),
+  A("needle","Atraumatic spinal needle with stylet","atraumatic|stylet|เข็ม.*สไตเล็ต"),
+  E("simulation","Explicitly request fixed supervised LP simulation after checks","simulate.*(?:lumbar puncture|\\blp\\b|spinal tap)|จำลอง.*(?:เจาะน้ำไขสันหลัง|lp)",{requireFacts:["lpDone"],critical:true}),
+  E("pressure","Measure/request opening pressure in lateral decubitus","opening pressure|แรงดันเปิด|ความดันเปิด",{requireFacts:["lp_pressure"],mode:"any"}),
+  T("csf","Request CSF analysis","csf|cerebrospinal|น้ำไขสันหลัง|gram stain|culture|cell count",{requireFacts:["lp_csf"],critical:true}),
+  A("specimens","Send CSF cell count, glucose/protein, Gram stain/culture and appropriate PCR",["cell count|wbc|เม็ดเลือด","glucose|น้ำตาล","protein|โปรตีน","culture|gram stain|เพาะเชื้อ"],{weight:2}),
+  A("interpret","Interpret neutrophilic low-glucose high-protein pattern as bacterial meningitis","bacterial meningitis|เยื่อหุ้มสมองอักเสบ.*แบคทีเรีย",{afterFacts:["lp_csf"],critical:true,weight:2,rejectPatterns:["not.*bacterial|no.*bacterial|rule out bacterial|unlikely bacterial|ไม่ใช่"]}),
+  A("antibiotics","Continue urgent appropriate empiric IV antibiotics and tailor to results","continue.*antibiotic|empiric.*antibiotic|ceftriaxone|ยาปฏิชีวนะ",{critical:true,rejectPatterns:["stop.*antibiotic|หยุด.*ยาปฏิชีวนะ"]}),
+  A("label","Label sterile CSF tubes per laboratory protocol","label.*(?:tube|specimen)|ติดฉลาก|ระบุ.*หลอด"),
+  A("aftercare","Document, monitor and counsel after procedure","document|observe|monitor|บันทึก|เฝ้าระวัง|สังเกตอาการ")
+ ],{common:false,notes:"Verbal safety and staged decision station only. Candidate-requested findings are required before procedural and interpretation credit; no motor technique is assessed."});
  set("o30","",[
   A("team","Summon/coordinate neonatal-trained team","neonatal.*team|call.*help|เรียก.*(?:ทีม|ช่วย)|ทีม.*ทารก",{critical:true}),
   A("warm","Prepare warmth/radiant warmer and prevent heat loss","warm|radiant warmer|keep warm|ให้ความอบอุ่น|เครื่องให้ความอบอุ่น"),
@@ -541,7 +603,7 @@ const StrictRubric=(()=>{
    "1-0":["General appearance","Speech ability","Mental status","Vital signs","SpO₂","Work of breathing","Wheeze and air entry","Asymmetry","Chest movement","Accessory muscle use","Exhaustion","Alternative causes/cardiac signs"],
    "1-1":["Pulse oximetry","PEF if able without delaying care","ABG if severe/life-threatening or deteriorating","CXR only if alternative diagnosis/complication suspected","ECG or targeted labs if indicated"],
    "2-0":["Acute asthma exacerbation","Classify as severe","Speaks only in words","Tachypnoea / tachycardia","Hypoxaemia"],
-   "3-0":["ABCDE assessment","Monitoring and escalation/call senior","Controlled oxygen to appropriate target","Repeated inhaled SABA","Add ipratropium in severe episode","Early systemic corticosteroid","Consider IV magnesium only if severe and inadequate response","Reassess for ventilatory support"],
+   "3-0":["ABCDE assessment","Monitoring and escalation/call senior","Controlled oxygen to SpO₂ 92–95% (GINA 2026 adult/adolescent)","Repeated inhaled SABA","Add ipratropium in severe episode","Early systemic corticosteroid","Consider IV magnesium only if severe and inadequate response","Reassess for ventilatory support"],
    "4-0":["Review precipitating triggers","Review previous exacerbations","Check inhaler technique","Optimise ICS-containing controller","Avoid SABA-only treatment","Written asthma action plan","Discuss adherence","Return precautions","Arrange early follow-up"]
   }
  };
