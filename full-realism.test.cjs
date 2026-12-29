@@ -7,8 +7,8 @@ for(const f of scripts)vm.runInContext(fs.readFileSync(f,"utf8"),context,{filena
 const run=s=>vm.runInContext(s,context);
 const {BANK,ACTIVE_BANK,ACTIVE_MEQ,BYID,OSCE,MEQ_EXAM,FullRealismMEQ:M,FullRealismOSCE:O,StrictRubric:R,ClinicalEngine:E,ClinicalProfiles,actors}=run("({BANK,ACTIVE_BANK,ACTIVE_MEQ,BYID,OSCE,MEQ_EXAM,FullRealismMEQ,FullRealismOSCE,StrictRubric,ClinicalEngine,ClinicalProfiles,actors})");
 let n=0;const check=(name,fn)=>{fn();n++;console.log("PASS "+name)};
-check("40 revised active MEQs, 33 OSCEs, all earlier papers available",()=>{
- assert.equal(BANK.length,113);assert.equal(ACTIVE_BANK.length,73);assert.equal(ACTIVE_MEQ.length,40);assert.equal(M.archived.size,40);
+check("40 revised active MEQs, 41 OSCEs, all earlier papers available",()=>{
+ assert.equal(BANK.length,121);assert.equal(ACTIVE_BANK.length,81);assert.equal(ACTIVE_MEQ.length,40);assert.equal(M.archived.size,40);
  assert.equal(new Set(M.ids).size,40);assert.ok(ACTIVE_BANK.every(c=>!M.archived.has(c.id)));
  assert.equal(run('idsFor("MEQ").length'),40);assert.ok(run('makeQueue("MEQ",99).every(id=>!FullRealismMEQ.archived.has(id))'));
 });

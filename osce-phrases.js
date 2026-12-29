@@ -23,3 +23,5 @@ const OSCE_PHRASES={
  o31:{"Vomiting frequency and content":"อาเจียนกี่ครั้ง ออกมาเป็นอะไร","Last stool and flatus":"ถ่ายหรือผายลมครั้งสุดท้ายเมื่อไร","Previous abdominal surgery and obstruction":"เคยผ่าตัดช่องท้องไหม","Constant pain, fever, blood, syncope":"ปวดตลอดเวลาหรือมีไข้ไหม"},
  o32:{"Reliever use and response":"ใช้ยาพ่นฉุกเฉินบ่อยไหม แล้วดีขึ้นไหม","Controller use and baseline control":"ใช้ยาควบคุมอาการทุกวันไหม","Previous severe attacks, ICU/intubation":"เคยนอน ICU หรือใส่ท่อช่วยหายใจไหม","Chest pain, anaphylaxis or alternative symptoms":"มีเจ็บหน้าอก ผื่น หรือปากบวมไหม"}
 };
+
+for(const id of Object.keys(Batch5OSCE.cases))OSCE_PHRASES[id]=Object.fromEntries(ClinicalProfiles.cases[id].facts.map(f=>[f.label,f.sample]));

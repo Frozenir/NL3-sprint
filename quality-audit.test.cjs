@@ -8,8 +8,8 @@ const run=s=>vm.runInContext(s,context);
 const {BANK,MEQ,OSCE,BYID,REF,MEQ_EXAM,PilotMEQ,ClinicalProfiles,ClinicalEngine:E,StrictRubric:R,CouncilData,ExpansionMap,StudyUpgrade}=run("({BANK,MEQ,OSCE,BYID,REF,MEQ_EXAM,PilotMEQ,ClinicalProfiles,ClinicalEngine,StrictRubric,CouncilData,ExpansionMap,StudyUpgrade})");
 const RealismIds=new Set(run("FullRealismMEQ.ids"));
 let n=0;const check=(l,fn)=>{fn();console.log("PASS "+l);n++};
-check("Unique 113 versioned case identifiers, correct formats and resolvable references",()=>{
- assert.equal(BANK.length,113);assert.equal(new Set(BANK.map(c=>c.id)).size,113);
+check("Unique 121 versioned case identifiers, correct formats and resolvable references",()=>{
+ assert.equal(BANK.length,121);assert.equal(new Set(BANK.map(c=>c.id)).size,121);
  for(const c of BANK){assert.ok(c.title&&c.stem&&c.system&&c.refs.length,c.id);assert.equal(BYID[c.id],c);for(const k of c.refs){assert.ok(REF[k]?.[0]&&/^https:\/\//.test(REF[k][1]),c.id+" "+k)}}
 });
 for(const c of MEQ)check(c.id+" all page questions, point weights and review totals",()=>{

@@ -69,6 +69,7 @@ const FullRealismOSCE=(()=>{
  ["inhaler","พ่นยา.*(?:กี่ครั้ง|ดีขึ้น)|reliever.*(?:response|use)","พ่นยากี่ครั้งแล้วคะ"],["controller","ยาควบคุม|ยาพ่นประจำ|controller inhaler","มียาพ่นประจำไหมคะ"],["prior","เคยใส่ท่อ|เคยเข้าไอซียู|previous.*intubation","เคยใส่ท่อช่วยหายใจไหมคะ"]]],
  o33:[null,"สถานีหุ่นจำลอง LP: ประเมิน indication/contraindications ขอผลความปลอดภัย อธิบาย consent/equipment/technique ใช้ Examine / simulate ขอจำลองเจาะน้ำไขสันหลังเมื่อประเมินแล้ว ขอ opening pressure/CSF แปลผลและแผนต่อ ไม่ประเมินทักษะมือจริง",null,[]]
  };
+ Object.assign(specs,Batch5OSCE.specs);
  const anchors={};
  for(const station of OSCE){
   const [stem,task,opening,entries]=specs[station.id];if(stem)station.stem=stem;station.task=task;if(opening)actors[station.id].opening=opening;

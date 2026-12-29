@@ -120,6 +120,12 @@ const ClinicalEngine=(()=>{
      if(ctx.disclosed&&/ทวน|เข้าใจไหม|teach.?back|tell me what you understand/.test(t))return make(ctx.hivCounselled?"ผมเข้าใจว่าต้องไปพบทีมรักษาและกินยาต่อเนื่องครับ อยากทราบว่าจะนัดเมื่อไหร่":"ผมเข้าใจว่าผลยืนยันการติดเชื้อครับ แต่ยังไม่แน่ใจว่าต้องทำอะไรต่อ","report");
      if(/เข้าใจ.*ความรู้สึก|ขอเวลา|take your time|sorry|must be difficult|empath/.test(t))return make("ขอบคุณครับคุณหมอ ผมขอเวลาคิดสักครู่นะครับ","report");
    }
+   const added=Batch5OSCE.cases[c.id];
+   if(added){
+     if(/เข้าใจ.*(?:ความรู้สึก|กังวล)|เสียใจ|ให้เวลา|empath|take your time|i am sorry/.test(t)&&!isQuestion(t))return make("ขอบคุณ"+pol+" คุณหมอ"+pol,"report");
+     if(!ctx.reportConcern&&!isQuestion(t)&&new RegExp(added.trigger,"i").test(t)){ctx.reportConcern=true;return make(a.concern,"report");}
+     return make("Examiner: Your statement has been recorded.","report",[],{examiner:true});
+   }
    if(c.id==="o28"||c.id==="o29"){
      const teach=/ทวน|เข้าใจไหม|teach.?back|tell me what you understand/.test(t);
      const explanation=c.id==="o28"?/น้ำตาล|ไขมัน|ยา|ไต|glucose|diabet|statin|kidney|treatment/:/เลือด|มดลูก|ก้อน|ชิ้นเนื้อ|fibroid|bleeding|hysteroscopy|biopsy/;

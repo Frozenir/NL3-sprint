@@ -641,6 +641,7 @@ const StrictRubric=(()=>{
    if(negative&&positive)return {...negative,status:"needs-review",suggested:true,reason:"Conflicting candidate statements — verify the full transcript.",otherText:positive.text};
    return negative||positive||uncertain;
  }
+ Batch5OSCE.installRubrics({set,allH,A,E,T,P});
  function station(id,edition=PaperEditions.CURRENT){return id==="o11"&&edition===1?PaperEditions.oldO11Rubric:R[id]||null}
  function prepare(record){
    const ru=station(record.id,record.rubricVersion===undefined&&record.contentEdition===undefined?PaperEditions.CURRENT:PaperEditions.edition(record));if(!ru)return null;

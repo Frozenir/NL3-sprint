@@ -185,3 +185,11 @@ The pilot was four original staged MEQ papers and four revised OSCE stations, no
 - Current clinical references appear in each debrief. Simulations are original educational cases, not official exam questions or scores. Private study PDFs informed exam structure and are not distributed. Real-device use and independent clinician validation are still required.
 
 Run the existing four suites plus `node realism-pilot.test.cjs` for focused acceptance checks.
+
+## Pre-production OSCE expansion — 29 December 2026
+
+Eight independently authored 10-minute stations (o34–o41) address uncovered topics in the normalized historical recall index: HSIL counselling, early pregnancy loss counselling, expressed-milk storage and return to work, emergency contraception, tension-type headache, acute rhinosinusitis, adhesive capsulitis examination, and insomnia/anxiety assessment. They supplement rather than replace existing stations. Historical recalls are incomplete and not exam forecasts; these scripts are not reproduced past papers. All clinical findings and patient identities are fictional.
+
+The bank now offers **41 OSCE stations + 40 active MEQ papers** (81 active; 40 archived MEQ papers remain reviewable). Eight previously untargeted OSCE recall topics are now targeted. Numbered Council links are partial practice associations; breastfeeding and contraception also have supplementary study-aid mappings, not verified numbered competencies. New station responses, Thai question examples, strict evidence-based checklists, model plans, source links and offline cache are integrated. Critical marks remain subject to learner verification and physical technique is not assessed by a text simulator. Clinical review by an independent examiner and deployed-device verification remain recommended.
+
+Run `node station-expansion.test.cjs` alongside the seven existing suites. No existing MEQ paper or prior OSCE rubric has been changed by this expansion; existing local histories and settings use the same storage keys.
