@@ -140,7 +140,8 @@ const ClinicalEngine=(()=>{
      return make(ctx.disclosed?"ค่ะ ดิฉันยังรู้สึกกังวลอยู่ แต่พร้อมค่อย ๆ ฟังค่ะ":"ค่ะ คุณหมอค่อย ๆ อธิบายให้ฟังหน่อยนะคะ","report");
    }
    if(c.id==="o15"){
-     if(/ทวน|สรุป|เข้าใจไหม|สงสัย|teach.?back|any questions/.test(t))return make("เข้าใจมากขึ้นแล้วค่ะ คราวหน้าจะพยายามจับเวลาและขอความช่วยเหลือตามที่คุณหมอแนะนำค่ะ","report");
+     if(/ทวน|สรุป|เข้าใจไหม|สงสัย|teach.?back|any questions/.test(t))return make(ctx.seizureFirstAid?"เข้าใจว่าต้องดูแลอย่างที่คุณหมออธิบายค่ะ แต่ขอทวนว่าเมื่อไหร่ต้องเรียกความช่วยเหลืออีกทีได้ไหมคะ":"ยังไม่แน่ใจว่าถ้าลูกชักอีกควรทำอย่างไรค่ะ ช่วยอธิบายอีกครั้งได้ไหมคะ","report");
+     if(!isQuestion(t)&&/ตะแคง|จับเวลา|nothing in.*mouth|first aid|time the seizure/.test(t))ctx.seizureFirstAid=true;
      if(!ctx.reportConcern){ctx.reportConcern=true;return make(a.concern,"report")}
      if(/ชัก.*(?:นาที|อีกครั้ง)|ปฐมพยาบาล|ตะแคง|first aid|seizure/.test(t))return make("เข้าใจแล้วค่ะ ถ้าเกิดอีกจะทำตามคำแนะนำค่ะ","report");
      return make("ขอบคุณที่อธิบายให้ฟังค่ะ","report");
@@ -171,6 +172,13 @@ const ClinicalEngine=(()=>{
      const clauses=t.split(/(?:แต่|และ|,|;|\band\b|\bbut\b)/i).filter(x=>!declinedRequest(x.trim())&&!/^\s*(?:ไม่เอา|ไม่ขอ|ไม่ต้อง|skip|without)/i.test(x));
      const ids=tests.flatMap((pattern,i)=>clauses.some(clause=>pattern.test(clause))?[i]:[]);
      if(ids.length)return make(ids.map(i=>actors.o12.tests[i].t).join("\n"),"test",ids.map(i=>"t"+i),{matched:ids,examiner:true,confidence:"high"});
+   }
+   // Independently named orders are resolved separately; never reveal explicitly declined findings.
+   const clauses=t.split(/(?:แต่|และ|,|;|\band\b|\bbut\b)/i).map(x=>x.trim()).filter(x=>x&&!declinedRequest(x)&&!/^(?:ไม่เอา|ไม่ขอ|ไม่ต้อง|skip|without|not )/i.test(x));
+   if(/(?:แต่|และ|,|;|\band\b|\bbut\b)/i.test(t)&&clauses.length&&!ClinicalProfiles.cases[c.id]?.manikin&&c.id!=="o25"){
+     const matches=[];
+     for(const clause of clauses){const rank=ClinicalLanguage.scores(c.id,clause,role),top=rank[0];if(top&&top.score>=5&&(!rank[1]||top.score>rank[1].score)&&!matches.includes(top.i))matches.push(top.i);}
+     if(matches.length){const group=role==="exam"?actors[c.id].exam:actors[c.id].tests;return make(matches.map(i=>group[i].t).join("\n"),role,matches.map(i=>(role==="exam"?"e":"t")+i),{matched:matches,examiner:true,confidence:"high",method:"direct"});}
    }
    const r=ClinicalLanguage.resolve(c,t,role,ctx);return {...r,method:"direct",facts:(r.matched||[]).map(i=>(role==="exam"?"e":"t")+i)};
  }
@@ -212,6 +220,19 @@ const ClinicalEngine=(()=>{
      const r=rankHistory(p,t);for(const x of chooseRank(r,t))if(x.score>=13&&!matches.some(f=>f.id===x.f.id)&&x.matches.some(m=>!r.find(y=>y.f.id===matches[0].id)?.matches.includes(m)))matches.push(x.f);
    }
    return respondFacts(p,matches,ctx,"direct",{confidence:"high"});
+ }
+ // High-precision authored question anchors; keep generic thresholds unchanged.
+ function revisedHistory(p,t,ctx){
+   const entries=FullRealismOSCE.anchors[p.id]||[];
+   if(!entries.length||!isQuestion(t)||/^(?:ไม่(?:ได้|ขอ|ต้อง|จำเป็นต้อง)?(?:ถาม|ซัก)|do not ask|don't ask|skip asking)/.test(t))return null;
+   const clauses=t.split(/(?:และ|;|,|\band\b|\bbut\b|แต่)/i).map(x=>x.trim()).filter(x=>x&&!/^(?:ไม่(?:ได้|ขอ|ต้อง)?(?:ถาม|ซัก)|do not ask|don't ask|skip asking)/.test(x));
+   const chosen=[];
+   for(const clause of clauses){
+     const matched=entries.filter(([,re])=>re.test(clause)).map(([id])=>p.facts.find(f=>f.id===id)).filter(Boolean);
+     if(matched.length)for(const f of matched){if(!chosen.some(x=>x.id===f.id))chosen.push(f);}
+     else if(clauses.length>1){const top=rankHistory(p,clause)[0];if(top?.score>=13&&!chosen.some(f=>f.id===top.f.id))chosen.push(top.f);}
+   }
+   return chosen.length?respondFacts(p,chosen,ctx,"direct",{confidence:"high"}):null;
  }
  function rankHistory(p,t){
    let rank=p.facts.map(f=>scoreFact(t,f)).filter(x=>x.score>0);
@@ -416,6 +437,7 @@ const ClinicalEngine=(()=>{
  function resolve(c,input,role="patient",ctx={}){
    const p=ClinicalProfiles.cases[c.id],a=actors[c.id],t=norm(input);
    if((role==="exam"||role==="test"||(role==="patient"&&!histQuestion(t)))&&declinedRequest(t))return make("Examiner: No examination or investigation was requested.",role,[],{examiner:true});
+   if(role==="patient"&&/^(?:ไม่(?:ได้|ขอ|ต้อง|จำเป็นต้อง)?(?:ถาม|ซัก)|do not ask|don't ask|skip asking)/.test(t))return make("Examiner: No history question was asked.","patient",[],{examiner:true,unavailable:true,method:"context"});
    if(!p)return {...ClinicalLanguage.resolve(c,t,role,ctx),facts:[],method:"legacy"};
    if(c.id==="o27")return cprScenario(t,role,ctx);
    if(c.id==="o30")return newbornScenario(t,role,ctx);
@@ -451,6 +473,7 @@ const ClinicalEngine=(()=>{
      return examiner(c,t,role,ctx);
    }
    if(role==="report")return report(c,t,ctx,p);
+   const revised=revisedHistory(p,t,ctx);if(revised)return revised;
    const scoped=scopedHistory(p,t,ctx);if(scoped)return scoped;
    if(!histQuestion(t)){
      const tests=ClinicalLanguage.scores(c.id,t,"test"),exams=ClinicalLanguage.scores(c.id,t,"exam");

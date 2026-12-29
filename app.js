@@ -1,4 +1,5 @@
 const BANK=[...MEQ,...OSCE], BYID=Object.fromEntries(BANK.map(c=>[c.id,c]));
+const ACTIVE_BANK=BANK.filter(c=>!FullRealismMEQ.archived.has(c.id)),ACTIVE_MEQ=ACTIVE_BANK.filter(c=>c.kind==="MEQ");
 const STORAGE="nl3-sprint-v1", STORAGE_RECOVERY=STORAGE+"-previous";
 let lastStoredRaw=null;
 const fresh=()=>({schemaVersion:1,results:{},daily:{},xp:0,bookmarks:[],meqDate:"2027-01-17",osceDate:"2027-01-10",datesEstimated:true,session:null,toPop:[],myNotes:{}});
@@ -77,12 +78,12 @@ const refLinks=keys=>keys.length?'<div class="refnote"><strong>Clinical source'+
 const keyFor=(id,index)=>id+":"+index;
 const totalQ=c=>c.kind==="MEQ"?c.qs.length:1;
 const itemCount=c=>Array.from({length:totalQ(c)},(_,i)=>state.results[keyFor(c.id,i)]).filter(Boolean).length;
-const countKind=kind=>BANK.filter(c=>c.kind===kind).reduce((a,c)=>a+itemCount(c),0);
-const possible=kind=>BANK.filter(c=>c.kind===kind).reduce((a,c)=>a+totalQ(c),0);
-function dueItems(){return Object.values(state.results).filter(r=>r.due<=Date.now()&&BYID[r.id]).sort((a,b)=>a.score-b.score||a.due-b.due)}
+const countKind=kind=>ACTIVE_BANK.filter(c=>c.kind===kind).reduce((a,c)=>a+itemCount(c),0);
+const possible=kind=>ACTIVE_BANK.filter(c=>c.kind===kind).reduce((a,c)=>a+totalQ(c),0);
+function dueItems(){return Object.values(state.results).filter(r=>r.due<=Date.now()&&BYID[r.id]&&!FullRealismMEQ.archived.has(r.id)).sort((a,b)=>a.score-b.score||a.due-b.due)}
 function selectCase(kind,quick=false){
  const due=dueItems().filter(r=>BYID[r.id].kind===kind);if(due.length)return {c:BYID[due[0].id],i:quick?due[0].index:0};
- let pool=BANK.filter(c=>c.kind===kind).sort((a,b)=>{let ap=itemCount(a)/totalQ(a),bp=itemCount(b)/totalQ(b);return (ap===1)-(bp===1)||(a.priority==="Core"?0:1)-(b.priority==="Core"?0:1)||ap-bp||ExpansionPlanner.caseBonus(b.id,kind,state.officialChecked)-ExpansionPlanner.caseBonus(a.id,kind,state.officialChecked)});
+ let pool=ACTIVE_BANK.filter(c=>c.kind===kind).sort((a,b)=>{let ap=itemCount(a)/totalQ(a),bp=itemCount(b)/totalQ(b);return (ap===1)-(bp===1)||(a.priority==="Core"?0:1)-(b.priority==="Core"?0:1)||ap-bp||ExpansionPlanner.caseBonus(b.id,kind,state.officialChecked)-ExpansionPlanner.caseBonus(a.id,kind,state.officialChecked)});
  let c=pool[0];let i=quick?Array.from({length:totalQ(c)},(_,i)=>i).find(i=>!state.results[keyFor(c.id,i)])??0:0;return {c,i};
 }
 function recommend(){const m=daysTo(state.meqDate),o=daysTo(state.osceDate);if(m>=0&&o>=0)return m<=o?"MEQ":"OSCE";if(m>=0)return "MEQ";if(o>=0)return "OSCE";return "MEQ"}

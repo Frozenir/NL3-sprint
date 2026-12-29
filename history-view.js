@@ -40,7 +40,7 @@ function recallArchive(){
  '<div class="section"><div class="sectionhead"><h2>Recorded occurrences</h2><span class="pill">'+records.length+' slots</span></div><div class="card history-scroll"><table class="history-table"><thead><tr><th>Topic</th><th>Format</th><th>Year</th><th>Round</th><th>Source slot</th><th>Evidence</th></tr></thead><tbody>'+rows.map(r=>'<tr><th>'+esc(r.topic)+'<div class="tiny muted">'+esc(HistoryModel.familyMap[r.family]?.name||r.family)+'</div></th><td>'+r.kind+'</td><td>'+r.year+'</td><td>'+r.round+'</td><td>'+r.slot+'</td><td>'+esc(HistoryModel.evidence(r))+(r.confidence==="uncertain"?'<div class="pill yellow">Uncertain</div>':'<div class="tiny muted">Recalled</div>')+'</td></tr>').join("")+'</tbody></table>'+(!rows.length?'<p>No matching records.</p>':'')+footer+'</div>'+relatedPractice(records.map(r=>r.family),historyKind)+'</div>';
 }
 function relatedPractice(families,kind){
- const cases=HistoryModel.related([...new Set(families)],BANK,kind).slice(0,12);
+ const cases=HistoryModel.related([...new Set(families)],ACTIVE_BANK,kind).slice(0,12);
  return cases.length?'<div class="section"><h2>Related family practice</h2><p class="muted small">Original simulations associated with these study families; exact diagnosis matches are not assumed.</p><div class="bankgrid">'+cases.map(c=>'<button class="bankitem" '+openAttrs(c.kind,c.id)+'><div><strong>'+esc(c.title)+'</strong><div class="tiny muted">'+c.kind+' · '+esc(HistoryModel.familyMap[HistoryModel.mappings[c.id]]?.name||c.system)+'</div></div><span class="go">›</span></button>').join("")+'</div></div>':'';
 }
 function officialView(){
@@ -49,7 +49,7 @@ function officialView(){
  const {rows,footer}=historyPageRows(arr,25);
  const sourceLink=(r,page=r.page,label=String(page))=>'<a target="_blank" rel="noopener" href="'+esc(CouncilData.url(r,page))+'">'+esc(label)+'</a>';
  const pageLinks=r=>r.refs?r.refs.map(ref=>sourceLink(r,ref.page,ref.level+' · PDF p. '+ref.page+(ref.pageEnd?'–'+ref.pageEnd:''))).join('<br>'):sourceLink(r,r.page,'PDF '+r.page+(r.pageEnd?'–'+r.pageEnd:'')+' (printed '+r.printedPage+(r.pageEnd?'–'+(r.pageEnd-1):'')+')');
- const practice=r=>{const cases=HistoryModel.targetedCases(r.id,BANK);return cases.length?cases.map(c=>'<button class="buttonlink" '+openAttrs(c.kind,c.id)+'>'+esc(c.kind+' · '+c.title)+'</button>').join('<br>'):'<span class="muted">No targeted case yet</span>';};
+ const practice=r=>{const cases=HistoryModel.targetedCases(r.id,ACTIVE_BANK);return cases.length?cases.map(c=>'<button class="buttonlink" '+openAttrs(c.kind,c.id)+'>'+esc(c.kind+' · '+c.title)+'</button>').join('<br>'):'<span class="muted">No targeted case yet</span>';};
  const groups=[["Presentation","Presentations"],["Emergency","Group 1 emergencies"],["Disease","Group 2/3 diseases"],["Investigation","Investigations"],["Procedure","Procedures"]];
  return '<div class="refnote"><strong>Council framework · source-audited clinical index</strong><p>511 numbered clinical rows from announcement 4/2567 and 86 unique procedures from the referenced 2563 amendment. English study labels are condensed; consult the official text. The 2567 standard applies to entrants from academic year 2567 onward: confirm the applicable standard for your cohort with CMA and your school. Competency expectations are not an exam blueprint or recalled frequency.</p>'+
  '<a href="'+CouncilData.sources["2567"].announcement+'" target="_blank" rel="noopener">2567 announcement</a><a href="'+CouncilData.sources["2567"].url+'" target="_blank" rel="noopener">2567 framework PDF</a><a href="'+CouncilData.sources["2563"].url+'" target="_blank" rel="noopener">2563 procedure amendment</a>'+
@@ -62,11 +62,11 @@ function officialView(){
 }
 function gapView(){
  const groups=HistoryModel.aggregate(HistoryModel.records,"family");
- const arr=Object.values(HistoryModel.familyMap).map(f=>{const g=groups.find(x=>x.key===f.id),counts=g?.counts||{MEQ:0,OSCE:0};let c=HistoryModel.related([f.id],BANK),latest=StudyUpgrade.currentReviewed(state.simHistory||[]).filter(r=>HistoryModel.mappings[r.id]===f.id);return {f,counts,meq:c.filter(x=>x.kind==="MEQ"),osce:c.filter(x=>x.kind==="OSCE"),latest};}).sort((a,b)=>(b.counts.MEQ+b.counts.OSCE)-(a.counts.MEQ+a.counts.OSCE));
+ const arr=Object.values(HistoryModel.familyMap).map(f=>{const g=groups.find(x=>x.key===f.id),counts=g?.counts||{MEQ:0,OSCE:0};let c=HistoryModel.related([f.id],ACTIVE_BANK),latest=StudyUpgrade.currentReviewed(state.simHistory||[]).filter(r=>HistoryModel.mappings[r.id]===f.id);return {f,counts,meq:c.filter(x=>x.kind==="MEQ"),osce:c.filter(x=>x.kind==="OSCE"),latest};}).sort((a,b)=>(b.counts.MEQ+b.counts.OSCE)-(a.counts.MEQ+a.counts.OSCE));
  return '<div class="section"><h2>Family coverage</h2><p class="muted small">Identify families with previous recall slots but no original simulation. Coverage here is family-level only; one case does not cover all its diagnoses or competencies.</p><div class="card history-scroll"><table class="history-table"><thead><tr><th>Clinical family</th><th>MEQ recalls</th><th>MEQ cases</th><th>OSCE recalls</th><th>OSCE stations</th><th>Reviewed simulations</th></tr></thead><tbody>'+arr.map(x=>'<tr><th>'+hButton("family-detail",x.f.name,'data-key="'+x.f.id+'"',"buttonlink")+'</th><td>'+x.counts.MEQ+'</td><td>'+(x.meq.length||'<span class="muted">0</span>')+'</td><td>'+x.counts.OSCE+'</td><td>'+(x.osce.length||'<span class="muted">0</span>')+'</td><td>'+x.latest.length+'</td></tr>').join("")+'</tbody></table></div></div>';
 }
 function plannerView(){
- const plans=ExpansionPlanner.prepare(plannerKind,state,BANK);
+ const plans=ExpansionPlanner.prepare(plannerKind,state,ACTIVE_BANK);
  const build=ExpansionPlanner.batch(plans,{kind:plannerKind,perFormat:Number(plannerBatchSize)});
  const all=ExpansionPlanner.filter(plans,{source:plannerOrigin,kind:plannerKind,status:plannerStatus,category:plannerCategory,search:plannerSearch});
  const {rows,footer}=historyPageRows(all,20);
@@ -86,7 +86,7 @@ function plannerView(){
  '<p class="tiny muted">Ranking uses provisional scheduling weights (including an editorial emphasis on introductory resuscitation skills), not exam probabilities. Uncertain recall slots are visible but not used in ranking or the recall part of the build batch. Missing checkbox reviews are not proof of poor competence. Only reviewed, current-rubric simulations contribute performance; where a dedicated case is missing, related-family performance contributes at most 6 points. All personal calculations stay in this browser.</p></div>';
 }
 function exportPlanner(){
- const build=ExpansionPlanner.batch(ExpansionPlanner.prepare(plannerKind,state,BANK),{kind:plannerKind,perFormat:Number(plannerBatchSize)});
+ const build=ExpansionPlanner.batch(ExpansionPlanner.prepare(plannerKind,state,ACTIVE_BANK),{kind:plannerKind,perFormat:Number(plannerBatchSize)});
  const blob=new Blob([JSON.stringify(ExpansionPlanner.exportBriefs(build),null,2)],{type:"application/json"});
  const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="nl3-expansion-build-brief.json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }

@@ -78,13 +78,13 @@ function home(){
 }
 
 /* ---------- Cases ---------- */
-const kindToggle=()=>'<div class="segment" role="group" aria-label="Exam">'+["OSCE","MEQ"].map(k=>'<button aria-pressed="'+(examKind===k)+'" data-sim-action="kind" data-kind="'+k+'">'+k+', '+(k==="OSCE"?OSCE:MEQ).length+'</button>').join("")+'</div>';
+const kindToggle=()=>'<div class="segment" role="group" aria-label="Exam">'+["OSCE","MEQ"].map(k=>'<button aria-pressed="'+(examKind===k)+'" data-sim-action="kind" data-kind="'+k+'">'+k+', '+(k==="OSCE"?OSCE:ACTIVE_MEQ).length+'</button>').join("")+'</div>';
 const clockChoice=()=>modeSwitch()+'<p class="help">'+(timed()?(examKind==="OSCE"?'10 minutes, marks at the end.':'Each page has its own clock, marks at the end.'):(examKind==="OSCE"?'No clock. Ask for a hint if you are stuck.':'No clock. Check each page as you go.'))+'</p>';
-function caseNote(c){const s=caseScore(c);return ((RealismMEQ.ids.includes(c.id)||["o01","o02","o12","o14"].includes(c.id))?"Realism pilot · ":"")+(c.priority==="Core"?"Core topic":"High yield")+(caseDone(c)?s===null?", done":", done, "+Math.round(s)+"%":caseTried(c)?", started":"");}
+function caseNote(c){const s=caseScore(c);return (FullRealismMEQ.archived.has(c.id)?"Archived version · ":"Revised · ")+(c.priority==="Core"?"Core topic":"High yield")+(caseDone(c)?s===null?", done":", done, "+Math.round(s)+"%":caseTried(c)?", started":"");}
 const caseRow=c=>line(caseDone(c)?"is-done":"",'<span lang="th">'+esc(c.stem.split("\n")[0])+'</span>',caseNote(c),openAttrs(c.kind,c.id));
 const inOrder=arr=>[...arr].sort((a,b)=>caseDone(a)-caseDone(b)||(b.priority==="Core")-(a.priority==="Core"));
 function caseResults(){
- const pool=examKind==="OSCE"?OSCE:MEQ,q=caseSearch.trim().toLowerCase();
+ const pool=examKind==="OSCE"?OSCE:ACTIVE_MEQ,q=caseSearch.trim().toLowerCase();
  if(q){const hit=pool.filter(c=>[c.title,c.system,c.stem].join(" ").toLowerCase().includes(q));return hit.length?'<p class="help">'+plural(hit.length,"case")+'. The list shows the story, not the diagnosis.</p><ul class="line line-case">'+inOrder(hit).map(caseRow).join("")+'</ul>':'<p class="empty">No '+examKind+' case matches that. Try a symptom or a ward.</p>';}
  return '<div class="wards">'+WARDS.map(w=>{const a=pool.filter(c=>wardOf(c)===w.id);return '<button class="pocket w-'+w.id+'" data-action="ward" data-ward="'+w.id+'"><span class="stitch"><strong lang="th">'+w.th+'</strong><span>'+w.en+'</span><span>'+plural(a.length,"case")+(a.some(caseDone)?', '+a.filter(caseDone).length+' done':'')+'</span></span></button>';}).join("")+'</div>';
 }
@@ -93,7 +93,7 @@ function examBanner(){
  return '<div class="note-strip"><p><strong>'+(debrief?"Your marks are ready.":s.guided?"Practice in progress.":"Exam in progress.")+'</strong> '+(debrief?"Check them and save.":s.kind+", "+unitWord(s.kind)+" "+(s.unit+1)+" of "+s.queue.length+".")+(!debrief&&s.completed.length?' Marks for this mock stay hidden until you finish it.':'')+'</p><button class="secondary" data-sim-action="resume">'+(debrief?"Resume debrief":"Resume")+'</button></div>';
 }
 function wardPage(w){
- const a=(examKind==="OSCE"?OSCE:MEQ).filter(c=>wardOf(c)===w.id),n=a.filter(caseDone).length,id=unseenId(examKind,w.id);
+ const a=(examKind==="OSCE"?OSCE:ACTIVE_MEQ).filter(c=>wardOf(c)===w.id),n=a.filter(caseDone).length,id=unseenId(examKind,w.id);
  return '<header class="band ward-band w-'+w.id+'"><button class="back" data-action="ward" data-ward="">'+BACK+'All wards</button><h1 lang="th">'+w.th+'</h1><p>'+w.en+', '+plural(a.length,examKind+" case")+(n?', '+n+' done':'')+'</p></header>'+examBanner()+kindToggle()+clockChoice()+
   (a.length?'<ul class="line line-case w-'+w.id+'">'+inOrder(a).map(caseRow).join("")+'</ul>':'<p class="empty">No '+examKind+' cases in this ward yet.</p>')+
   (id?'<button class="room-primary wide" '+openAttrs(examKind,id)+'>Surprise me with an unseen one</button>':'');
@@ -103,7 +103,7 @@ function renderExamLobby(){
  const id=unseenId(examKind),weak=examKind==="OSCE"?weakestStation():null,unit=n=>plural(n,unitWord(examKind)),full=examKind==="OSCE"?10:8;
  const mock=(n,name,time)=>line("",name,time,'data-sim-action="start" data-kind="'+examKind+'" data-n="'+n+'"');
  const pilot=examKind==="MEQ"?RealismMEQ.ids:["o01","o02","o12","o14"];
- return header("Pick a ward")+examBanner()+kindToggle()+clockChoice()+'<section class="section"><h2>Realism pilot</h2><p class="help">Source-informed benchmark encounters · diagnosis concealed</p><ul class="line line-case">'+pilot.map(id=>caseRow(BYID[id])).join("")+'</ul></section>'+'<label class="field"><span class="sr-only">Find a case</span><input type="search" class="search" id="casesearch" placeholder="Find a case: chest pain, ไข้" value="'+esc(caseSearch)+'"></label><div class="cases-grid"><div><div id="caselist">'+caseResults()+'</div>'+
+ return header("Pick a ward")+examBanner()+kindToggle()+clockChoice()+'<section class="section"><h2>Realism pilot · approved benchmark</h2><p class="help">40 active MEQ papers and 33 OSCE stations use the revised format. Prior MEQ attempts remain in Notes.</p><ul class="line line-case">'+pilot.map(id=>caseRow(BYID[id])).join("")+'</ul></section>'+'<label class="field"><span class="sr-only">Find a case</span><input type="search" class="search" id="casesearch" placeholder="Find a case: chest pain, ไข้" value="'+esc(caseSearch)+'"></label><div class="cases-grid"><div><div id="caselist">'+caseResults()+'</div>'+
   '<button class="room-primary wide" '+openAttrs(examKind,id)+'>'+(id?"Surprise me with an unseen one":"All seen. Pick what I need most")+'</button></div><div>'+
   '<h2>Mock exam, always timed</h2><ul class="line">'+mock(3,unit(3),examKind==="OSCE"?"30 minutes, marks after all three":"66 to 81 minutes, marks after all three")+mock(full,"Full mock, "+unit(full),(examKind==="OSCE"?"100 minutes":"176 to 216 minutes")+" plus breaks")+
   (weak?line("","Repeat your weakest station",esc(BYID[weak.id].title)+", "+Math.round(weak.score)+"%",'data-sim-action="start" data-kind="OSCE" data-n="1" data-id="'+weak.id+'"'):'')+'</ul>'+
@@ -119,16 +119,16 @@ const noteStarred=id=>state.bookmarks.includes(id);
 const recallCount=c=>{const f=HistoryModel.mappings[c.id];return HistoryModel.records.filter(r=>r.kind===c.kind&&r.family===f).length;};
 function noteRow(c){
  const w=WARD_BY[wardOf(c)],s=caseScore(c),miss=noteMisses(c.id).length;
- return '<li class="w-'+w.id+'"><button data-action="note" data-id="'+c.id+'"><span class="swatch" aria-hidden="true">'+(noteStarred(c.id)?STAR:'')+'</span><span class="line-text"><strong>'+esc(c.title)+'</strong><span>'+w.en+', '+c.kind+(s===null?'':', '+Math.round(s)+'%')+(noteStarred(c.id)?', starred':'')+(state.myNotes?.[c.id]?', has your note':'')+'</span></span>'+(miss?'<span class="to-fix">'+miss+' to fix</span>':'')+'<span class="chev">'+NEXT+'</span></button></li>';
+ return '<li class="w-'+w.id+'"><button data-action="note" data-id="'+c.id+'"><span class="swatch" aria-hidden="true">'+(noteStarred(c.id)?STAR:'')+'</span><span class="line-text"><strong>'+esc(c.title)+'</strong><span>'+w.en+', '+c.kind+(FullRealismMEQ.archived.has(c.id)?', archived version':'')+(s===null?'':', '+Math.round(s)+'%')+(noteStarred(c.id)?', starred':'')+(state.myNotes?.[c.id]?', has your note':'')+'</span></span>'+(miss?'<span class="to-fix">'+miss+' to fix</span>':'')+'<span class="chev">'+NEXT+'</span></button></li>';
 }
 function noteList(){
  missedNow=null;
- const q=noteSearch.trim().toLowerCase(),tried=BANK.filter(caseTried),pool=notesAll?BANK:tried,last=c=>Math.max(0,...recordsOf(c).map(r=>r.at),...Object.values(state.results).filter(r=>r.id===c.id).map(r=>r.at));
+ const q=noteSearch.trim().toLowerCase(),tried=BANK.filter(c=>caseTried(c)||(FullRealismMEQ.archived.has(c.id)&&(state.bookmarks.includes(c.id)||state.myNotes?.[c.id]))),pool=notesAll?ACTIVE_BANK.concat(tried.filter(c=>FullRealismMEQ.archived.has(c.id))):tried,last=c=>Math.max(0,...recordsOf(c).map(r=>r.at),...Object.values(state.results).filter(r=>r.id===c.id).map(r=>r.at));
  const fits={all:()=>true,fix:c=>noteMisses(c.id).length>0,star:c=>noteStarred(c.id)}[noteShow];
  const arr=pool.filter(c=>(!noteWard||wardOf(c)===noteWard)&&fits(c)&&(!q||[c.title,c.system,WARD_BY[wardOf(c)].en,WARD_BY[wardOf(c)].th,state.myNotes?.[c.id]||"",...c.summary].join(" ").toLowerCase().includes(q))).map(c=>[last(c),c]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
- const hidden=notesAll?0:BANK.length-tried.length;
+ const hidden=notesAll?0:ACTIVE_BANK.filter(c=>!caseTried(c)).length;
  return (arr.length?'<ul class="note-rows">'+arr.map(noteRow).join("")+'</ul>':'<p class="empty">'+(!pool.length?"No notes yet. Try a case and its note appears here.":noteShow==="star"&&!q&&!noteWard?"Nothing starred yet. Open a note and tap the star to keep it here for the night before.":noteShow==="fix"&&!q&&!noteWard?"Nothing to fix. Steps you miss in a saved review show up here.":"No note matches that.")+'</p>')+
-  '<div class="note-strip"><p>'+(hidden?'Notes appear after you try a case, so they never give one away. '+plural(hidden,"note is","notes are")+' hidden.':'You are seeing every note, also for cases you have not tried.')+'</p>'+(hidden||notesAll&&tried.length<BANK.length?'<button class="secondary" data-action="notes-all">'+(notesAll?"Hide untried":"Show all")+'</button>':'')+'</div>';
+  '<div class="note-strip"><p>'+(hidden?'Notes appear after you try a case, so they never give one away. '+plural(hidden,"note is","notes are")+' hidden.':'You are seeing active notes and saved notes from archived versions.')+'</p>'+(hidden||notesAll&&ACTIVE_BANK.some(c=>!caseTried(c))?'<button class="secondary" data-action="notes-all">'+(notesAll?"Hide untried":"Show all")+'</button>':'')+'</div>';
 }
 function notesPage(){
  if(BYID[noteOpen])return notePage(BYID[noteOpen]);
@@ -178,12 +178,12 @@ function mistakePanel(limit){
  return '<section><h2>Steps you missed</h2><ul class="line">'+items.slice(0,limit).map(x=>line("",esc(x.label),esc(BYID[x.id].title)+(x.critical?", safety step":""),'data-action="mistake" data-id="'+x.id+'" data-index="'+x.index+'"')).join("")+'</ul>'+(items.length>limit?'<p class="help">Showing the '+limit+' that matter most, of '+items.length+'.</p>':'')+'</section>';
 }
 function packWards(){
- return WARDS.map(w=>{const all=BANK.filter(c=>wardOf(c)===w.id),done=all.filter(caseDone),s=done.map(caseScore).filter(x=>x!==null);return {...w,all,done,avg:s.length?s.reduce((a,b)=>a+b,0)/s.length:null};}).sort((a,b)=>(a.avg===null)-(b.avg===null)||(a.avg-b.avg));
+ return WARDS.map(w=>{const all=ACTIVE_BANK.filter(c=>wardOf(c)===w.id),done=all.filter(caseDone),s=done.map(caseScore).filter(x=>x!==null);return {...w,all,done,avg:s.length?s.reduce((a,b)=>a+b,0)/s.length:null};}).sort((a,b)=>(a.avg===null)-(b.avg===null)||(a.avg-b.avg));
 }
 function bigPill(c){return '<button class="blister w-'+wardOf(c)+'" data-action="pop" data-id="'+c.id+'"><span class="sr-only">Pop the pill for '+esc(c.title)+'</span><span class="blister-foil" aria-hidden="true"><span class="blister-pill"></span></span></button>';}
 function backupText(){if(!state.lastBackup)return "No backup yet.";const n=Math.max(0,-daysTo(datekey(new Date(state.lastBackup))));return "Last backup: "+(n===0?"today":n===1?"yesterday":n+" days ago")+".";}
 function packPage(){
- const wards=packWards(),waiting=(state.toPop||[]).map(id=>BYID[id]).filter(caseDone),c=waiting[0],left=BANK.filter(x=>!caseDone(x)).length+waiting.length,due=dueItems(),past=[...visibleExamHistory()].reverse(),score=c&&caseScore(c);
+ const wards=packWards(),waiting=(state.toPop||[]).map(id=>BYID[id]).filter(caseDone),c=waiting[0],left=ACTIVE_BANK.filter(x=>!caseDone(x)).length+waiting.length,due=dueItems(),past=[...visibleExamHistory()].reverse(),score=c&&caseScore(c);
  const aim=wards.find(w=>w.done.length<w.all.length),next=aim&&(aim.all.find(x=>!caseTried(x))||aim.all.find(x=>!caseDone(x)));
  const pastRow=r=>line(r.reviewed?"is-done":"",esc(BYID[r.id].title),r.kind+", "+(r.reviewed?Math.round(r.score)+"%":"marks not checked yet"),'data-sim-action="review-record" data-uid="'+r.uid+'"');
  return '<header class="band pack-band"><h1>'+left+' left in your pack</h1><p id="popSay" role="status">'+(c?'A finished case is waiting. Tap the pill to pop it.':left?'Finish a case and its pill pops.':'Every pill is popped. Well done.')+'</p>'+

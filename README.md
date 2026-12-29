@@ -1,5 +1,12 @@
 # NL3 Sprint
 
+## Full clinical realism revision
+
+The active bank contains **40 original MEQ papers and 33 OSCE stations**. Four approved MEQ benchmark variants remain unchanged; 19 legacy papers have five case-specific stages and 17 detailed papers have revised decision-oriented tasks. All prior MEQ versions and saved answer keys remain loadable for review; new practice and ward counts use the revised versions. All 33 OSCE briefs have been revised, with restrained patient openings and targeted multilingual question recognition where applicable. Existing scoring weights and supervised manikin gates are retained.
+
+The practice scenarios and marks are educational and fictional, not official examination papers or clinical certification. Consult Thai guidance and local protocols. Run `node --test *test.cjs` for regression checks.
+
+
 NL3 Preparation website.
 
 A browser-based study companion for Thai National Licensing Examination (NL3) preparation. Original clinical simulations, mixed Thai–English OSCE patient interactions, timed MEQ cases, detailed self-review, and local study progress.

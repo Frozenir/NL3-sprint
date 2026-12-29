@@ -686,7 +686,8 @@ const StrictRubric=(()=>{
   }
  };
  function meqPoints(id,key,q){
- const pilot=MEQ_PILOT[id]?.[key],base=pilot||q.points||[];
+ const original=FullRealismMEQ.modernIds.includes(id)?FullRealismMEQ.versions[id].original:id;
+ const pilot=MEQ_PILOT[original]?.[key],base=pilot||q.points||[];
  if(!base.length)return [];
  return base.map((label,i)=>({id:key+":"+i,label,weight:q.weights?.[i]??q.marks/base.length}));
  }

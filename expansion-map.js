@@ -151,5 +151,6 @@ const ExpansionMap=(()=>{
  ["Immune thrombocytopenic purpura (ITP)",[174]]
  ];
  const id=n=>Number.isInteger(n)?"S-"+String(n).padStart(3,"0"):n;
- return Object.fromEntries(entries.map(([topic,rows,targeted=[],related=[]])=>[topic,{rows:rows.map(id),targeted,related}]));
+ const includeRevisions=ids=>[...new Set(ids.flatMap(old=>FullRealismMEQ.revised[old]?[old,FullRealismMEQ.revised[old]]:[old]))];
+ return Object.fromEntries(entries.map(([topic,rows,targeted=[],related=[]])=>[topic,{rows:rows.map(id),targeted:includeRevisions(targeted),related:includeRevisions(related)}]));
 })();

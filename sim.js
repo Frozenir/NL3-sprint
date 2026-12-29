@@ -17,7 +17,7 @@ function resetSimulatorAfterImport(){simBusy=false;simViewRecord="";examKind=sta
 function persistComposer(){const s=state.simSession;if(s?.phase==="running"&&s.kind==="OSCE"){s.activeRole=activeRole;s.chatDraft=chatDraft;save();}}
 const sNow=()=>Date.now(), sim=()=>state.simSession;
 const eCase=(s=sim())=>s?BYID[s.queue[s.unit]]:null;
-const idsFor=k=>BANK.filter(c=>c.kind===k).map(c=>c.id);
+const idsFor=k=>ACTIVE_BANK.filter(c=>c.kind===k).map(c=>c.id);
 const examStats=()=>({meq:state.simHistory.filter(r=>r.kind==="MEQ"&&Object.values(r.answers||{}).some(a=>a.trim())).length,osce:state.simHistory.filter(r=>r.kind==="OSCE"&&(r.transcript||[]).some(m=>m.role==="candidate"&&m.text.trim())).length});
 const minutesText=t=>Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
 const remained=s=>s.guided?600:Math.max(0,Math.ceil((s.deadline-sNow())/1000));

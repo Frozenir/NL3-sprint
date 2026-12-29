@@ -79,6 +79,7 @@ const ResultPictures=(()=>{
   "m41:1":{name:"12-lead ECG",art:()=>twelve("inferior64"),from:DRAWN,wide:true,text:MEQ_EXAM.m41[1].results[0][1]},
   "m31:2":{name:"Monitor",art:()=>strip("vf"),from:DRAWN,wide:true}
  };
+ for(const [old,id] of Object.entries(FullRealismMEQ.revised))if(FullRealismMEQ.modernIds.includes(id))for(const [key,value] of Object.entries(MAP))if(key.startsWith(old+":"))MAP[id+key.slice(old.length)]=value;
  // file, picture, authors, DOI, CC BY version, what was changed
  const CREDITS=[
   ["chest-1", "Chest X-ray", "Schuelke S, et al. 2025", "10.7759/cureus.81080", "4.0", "Resized."],
