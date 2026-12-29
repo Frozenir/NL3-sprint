@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const ctx=vm.createContext({console,Intl});
-for(let f of ['data','simdata','patient-language','clinical-profiles','clinical-engine','strict-rubric'])vm.runInContext(fs.readFileSync(f+'.js','utf8'),ctx,{filename:f+'.js'});
+for(let f of ['data','simdata','pilot-meq','expansion-meq','batch1-meq','batch2-meq','batch3-meq','batch4-meq','realism-meq','full-realism-meq','patient-language','clinical-profiles','pilot-osce','expansion-osce','batch1-osce','batch2-osce','batch3-osce','batch4-osce','full-realism-osce','clinical-engine','strict-rubric'])vm.runInContext(fs.readFileSync(f+'.js','utf8'),ctx,{filename:f+'.js'});
 const app=vm.runInContext('({OSCE,MEQ,MEQ_EXAM,ClinicalEngine,ClinicalProfiles,StrictRubric})',ctx);
 const {ClinicalEngine:E,StrictRubric:R,OSCE,MEQ,MEQ_EXAM}=app; const c=id=>OSCE.find(x=>x.id===id);
 let passed=0,failed=0;
@@ -29,10 +29,11 @@ check('Unknown fact not invented',()=>{let r=E.resolve(c('o01'),'คุณเล
 check('Specific allergy answer avoids other disclosures',()=>{let r=E.resolve(c('o01'),'แพ้ยาไหม','patient',{});assert.deepEqual([...r.facts],['allergy']);});
 check('History question about ECG does not earn order credit',()=>{let m={role:'candidate',text:'เคยตรวจ ECG ไหม',mode:'patient',facts:[]};let r={kind:'OSCE',id:'o01',rubricVersion:2,transcript:[m],checked:{}};R.init(r);assert.ok(!r.checked['strict:urgent_ecg']);});
 check('Examiner result and patient content alone earn zero',()=>{let r={kind:'OSCE',id:'o01',rubricVersion:2,transcript:[{role:'patient',text:'เจ็บแน่นหน้าอก',facts:['site','quality']},{role:'examiner',text:'ECG STEMI',mode:'test'}],checked:{}};R.init(r);assert.equal(R.measure(r).earned,0);});
-check('Explicit investigation gets credit',()=>{let r={kind:'OSCE',id:'o01',rubricVersion:2,transcript:[{role:'candidate',text:'ขอ ECG',mode:'test'}],checked:{}};R.init(r);assert.equal(r.checked['strict:urgent_ecg'],true);});
+check('Explicit investigation gets credit',()=>{let r={kind:'OSCE',id:'o01',rubricVersion:2,transcript:[{role:'candidate',text:'ขอ ECG',mode:'test'}],checked:{}};R.init(r);assert.equal(R.prepare(r).find(x=>x.id==='urgent_ecg').evidence.status,'recognized');assert.ok(!r.checked['strict:urgent_ecg']);});
 check('Semantic matches require verification',()=>{let r={kind:'OSCE',id:'o01',rubricVersion:2,transcript:[{role:'candidate',text:'vague history',mode:'patient',facts:['site'],method:'semantic'}],checked:{}};R.init(r);assert.ok(!r.checked['strict:h_site']);});
 check('Negated ACS not credited',()=>{let r={kind:'OSCE',id:'o01',rubricVersion:2,transcript:[{role:'candidate',text:'ไม่ใช่ ACS',mode:'report'}],checked:{}};R.init(r);assert.ok(!r.checked['strict:acs']);});
 for(const s of OSCE)check(s.id+' rubric completeness',()=>{const items=R.station(s.id).items;assert.ok(items.length>=24);assert.equal(new Set(items.map(i=>i.id)).size,items.length);let r={kind:'OSCE',id:s.id,rubricVersion:2,transcript:[],checked:{}};R.init(r);assert.equal(R.measure(r).earned,0);for(const i of items)r.checked['strict:'+i.id]=true;assert.equal(R.measure(r).percent,100);});
 for(const s of MEQ)check(s.id+' MEQ allocation',()=>{let r={kind:'MEQ',id:s.id,checked:{}};let marks=0;for(let [pi,p] of MEQ_EXAM[s.id].entries())for(let [qi,q] of p.questions.entries()){marks+=q.marks;let pts=R.meqPoints(s.id,pi+'-'+qi,q);assert.ok(pts.length);for(let item of pts)r.checked['meq2:'+item.id]=true;}let m=R.meqMeasure(r);assert.ok(Math.abs(m.total-marks)<1e-7);assert.ok(Math.abs(m.percent-100)<1e-7);});
 console.log({passed,failed,questionTests:Object.values(questions).reduce((a,b)=>a+b.length,0),factCount:Object.values(app.ClinicalProfiles.cases).reduce((a,b)=>a+b.facts.length,0),rubricCount:OSCE.reduce((a,b)=>a+R.station(b.id).items.length,0)});
 process.exitCode=failed?1:0;
+

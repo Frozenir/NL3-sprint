@@ -1,1 +1,2 @@
-{"name":"NL3 Sprint","short_name":"NL3 Sprint","start_url":"./","display":"standalone","background_color":"#f7f9f8","theme_color":"#f7f9f8","description":"One question at a time."}
+{"id":"./","name":"NL3 Sprint","short_name":"NL3 Sprint","start_url":"./","scope":"./","display":"standalone","background_color":"#bec5ff","theme_color":"#bec5ff","description":"Practice for the Thai NL3 OSCE and MEQ.",
+"icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

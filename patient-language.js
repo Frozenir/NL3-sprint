@@ -108,8 +108,8 @@ const ClinicalLanguage = (() => {
  };
  const ages={o01:"55 ปี",o02:"49 ปี",o03:"57 ปี",o04:"21 ปี",o05:"53 ปี",o06:"42 ปี",o07:"40 ปี",o08:"46 ปี",o09:"25 ปี",o10:"38 ปี",o11:"6 เดือน",o12:"2 ปี",o13:"18 เดือน",o15:"22 เดือน",o16:"36 ปี"};
  const associated={o01:[3],o02:[3,6],o03:[2,3],o04:[3],o05:[4],o06:[3,5],o07:[3],o08:[3],o09:[2],o10:[2],o11:[7],o12:[2],o13:[2],o15:[1],o16:[1]};
- const isMother=id=>["o11","o12","o13","o15"].includes(id);
- const female=id=>["o02","o04","o06","o08","o09","o10","o11","o12","o13","o14","o15"].includes(id);
+ const isMother=id=>["o11","o12","o13","o15","o17"].includes(id);
+ const female=id=>["o02","o04","o06","o08","o09","o10","o11","o12","o13","o14","o15","o17"].includes(id);
  const polite=id=>female(id)?"ค่ะ":"ครับ";
  const normalize=t=>String(t||"").normalize("NFC").toLowerCase().replace(/[\u200b\u200c\u200d\ufeff]/g,"").replace(/\s+/g," ").trim();
  const weak=new Set(["เคย","โรค","ยา","ปวด","เจ็บ","เกิด","ดู","ตรวจ","เวลา","ประวัติ","ท้อง","เลือด","ขา","แขน","มือ","ชื่อ","pain","symptom","head","anti","blood","test","question","understand","work","drug","medic","prior"]);
@@ -222,3 +222,4 @@ const ClinicalLanguage = (() => {
  }
  return {resolve,normalize,scores};
 })();
+
