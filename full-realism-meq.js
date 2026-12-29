@@ -142,6 +142,54 @@ const FullRealismMEQ=(()=>{
  m40:["ระบุ differential painful red eye และประวัติ contact lens, trauma, visual symptoms","ระบุขั้นตอน eye exam และสิ่งไม่ควรทำหากสงสัย globe injury","แปล VA/fluorescein ให้ diagnosis และ initial treatment/follow-up","ระบุ repeat assessment และ sight-threatening differential เมื่อแย่ลง","แปล slit lamp/VA ระบุ microbial work-up และ referral","วางแผน interim treatment กับ ophthalmology และข้อห้าม steroid เอง","แปล culture/visual response วางแผนติดตามและ escalation","สอน contact-lens hygiene, เกณฑ์กลับมาใช้เลนส์และ red flags"]
  };
  const neutral={m38:{3:"ผล thyroid profile และ investigations ที่ส่งจากคลินิกก่อนเริ่มยา ตามตาราง"},m24:{5:"ทีมกุมารเวชกำลังสรุปข้อมูลในวันที่ 5 ของไข้เพื่อเลือกการรักษา"},m23:{4:"ทีม ER ได้รับผล ECG และเลือดชุดแรกดังตาราง"},m27:{4:"ผลตรวจระหว่างประเมินและเริ่มกู้ชีพใน ER"},m28:{4:"ผลเลือดชุดแรกระหว่างกู้ชีพ"}};
+ // Marking points that must fit the revised question: results already on the page are
+ // interpreted, not ordered again. Same position as the point they replace, so ticks
+ // already saved keep their meaning; "add" puts a new point at the end.
+ const fit={
+  m02:{3:{0:"CXR, ECG, CBC/chemistry as indicated; repeat ABG after treatment to follow pH and PaCO₂"}},
+  m03:{3:{2:"No CT-first feature here (GCS 13 and stable, no focal deficit, papilloedema, new seizure or severe immunocompromise), so LP can go ahead; CT first or defer LP if any appears, GCS <10 or the patient becomes unstable"}},
+  m06:{3:{
+   0:"Read the scan: empty uterus, adnexal mass separate from the ovary and free fluid = tubal ectopic pregnancy until proven otherwise",
+   1:"Further tests: quantitative β-hCG, CBC, blood group/Rh and crossmatch",
+   2:"Reassess repeatedly: vital signs, pain, peritonism and free fluid; any sign of rupture means surgery",
+   3:"Urgent OB-GYN review and admission, with IV access and NPO while waiting"}},
+  m09:{3:{0:"NAAT for gonorrhoea/chlamydia, and HIV/syphilis testing with consent (pregnancy test and ultrasound are already done)",3:"Admit if severe illness, pregnancy, tubo-ovarian abscess, cannot take oral treatment, no response in 72 h or surgical emergency not excluded"}},
+  m11:{3:{0:"Acute otitis media explains the fever; alert child with no meningeal signs on full examination",2:"Treat the otitis media: analgesia and an antibiotic (under 2 years with fever ≥39°C), checking allergy and local guideline"}},
+  m14:{3:{
+   0:"Bite cells and polychromasia point to oxidative haemolysis; G6PD deficiency most likely",
+   1:"Look for the trigger: infection, new drugs, fava beans, mothballs",
+   2:"Direct antiglobulin test: positive supports immune haemolysis, negative supports a nonimmune cause",
+   3:"G6PD activity now; if normal during the attack, repeat after recovery (about 2–3 months) because young red cells can hide the deficiency",
+   4:"Renal function and urinalysis for haemoglobinuria"}},
+  m18:{3:{0:"Repeat the primary survey: airway with cervical spine protection",2:"Free abdominal fluid with persisting hypotension = intra-abdominal haemorrhage; large-bore access and blood products per major haemorrhage protocol",add:"Tranexamic acid 1 g IV over 10 min within 3 h of injury, then 1 g over 8 h"},
+   4:{0:"Operating theatre: urgent surgical review for laparotomy and haemorrhage control",1:"No CT while unstable: it delays control of bleeding and does not change the decision"}},
+  m20:{3:{0:"Mask, good ventilation and airborne precautions until infectiousness is assessed",1:"At least two good sputum samples, one from early morning, for a molecular test and AFB smear/culture"},
+   4:{0:"Drug-sensitive TB: 2HRZE/4HR with weight-based doses, per the current Thai TB guideline"}}
+ };
+ // The third column gives normal ranges only; reading the result is the candidate's job.
+ const ranges={
+  m03:{4:["0–5/µL","15–45 mg/dL","40–70 mg/dL","70–140 mg/dL"]},
+  m07:{4:["150,000–400,000/µL","<40 U/L"]},
+  m15:{4:["3.5–5.0 g/dL","","",""]},
+  m23:{4:["","","<34 ng/L",null,null]},
+  m26:{4:["36–46%",null,null,null,null,null,""]},
+  m27:{4:[null,null,"0.5–1.0 mg/dL",null,null,""]},
+  m29:{4:["12.0–15.5 g/dL / 80–100 fL",null,"Negative","<40 / <40 U/L"],5:["",""]},
+  m30:{4:["WBC 4,000–10,000; Hb 13–17","2.5–7.1 mmol/L / 0.7–1.3 mg/dL","0.5–2.0 mmol/L","","",""],5:["","7.60–7.64","≥60 mg/dL","<200 U/L","No organisms"]},
+  m31:{2:[""],5:["","60–100/min","",""]},
+  m32:{4:["","0.4–4.0 / 5–25","<200 ng/dL (morning, follicular)","3–10 IU/L / 30–100 pg/mL (early follicular)","10–55 ng/dL (female, LC-MS/MS)","Fasting <100, 2-hour <140 mg/dL","LDL <130, HDL >50, TG <150 mg/dL"]},
+  m33:{4:["<3% (non-smoker)","7.35–7.45 / 0.5–2.0","0.7–1.3 / 3.5–5.0",""]},
+  m34:{6:["pH 7.18–7.38; base deficit <8","≥45 mg/dL","7–10",""]},
+  m35:{4:["","","13–17 / 150,000–400,000","0.8–1.2 / 2.0–4.0 g/L","0.5–2.0 / −2 to +2 mmol/L","1.15–1.30 mmol/L / 36.5–37.5°C"]},
+  m36:{4:["WBC 4,000–10,000; Hb 12–16; platelets 150,000–400,000","0.5–1.0 mg/dL","0.5–2.0 mmol/L","0.8–1.2 / 2.0–4.0 g/L","",""]},
+  m37:{4:["","","150,000–400,000 / 0.8–1.2","0.5–1.0 / 70–140 mg/dL",""]},
+  m38:{3:[null,null,null,"≤1.75 IU/L","","1.5–8.0 / <40",null]},
+  m39:{3:["","","<300 pg/mL","0.7–1.3 / 3.5–5.0 / 1.7–2.4","<19 ng/L",""]},
+  m40:{6:["","6/6"]}
+ };
+ const values={m03:{4:{1:"182 mg/dL"}}};
+ // Pulse pressure 18 mmHg, so "narrow" is true on this page as the marks say.
+ const stem={m26:{3:s=>s.replace("BP 104/83","BP 102/84")}};
  const extra={m02:{3:"Acute hypercapnic respiratory acidosis (pH 7.28, PaCO₂ 68 mmHg)"},m15:{4:"SAAG 1.7 g/dL supports portal hypertensive ascites; PMN 80/µL is below the SBP diagnostic threshold of 250/µL"}};
  const clone=x=>JSON.parse(JSON.stringify(x));
  const numbered=(s,i)=>(i+1)+". "+s.replace(/^\d+\.\s*/,"");
@@ -156,6 +204,8 @@ const FullRealismMEQ=(()=>{
     const [ask,scenario,results]=legacy[original][i];
     const points=p.questions.flatMap(q=>q.points),marks=p.questions.reduce((n,q)=>n+q.marks,0);
     let weights=p.questions.flatMap(q=>q.weights||q.points.map(()=>q.marks/q.points.length));
+    const {add,...swap}=fit[original]?.[i]||{};for(const [k,text] of Object.entries(swap)){if(points[k]===undefined)throw Error("No point to replace "+original);points[k]=text;}
+    if(add){points.push(add);weights=points.map(()=>marks/points.length);}
     if(extra[original]?.[i]){points.unshift(extra[original][i]);weights=points.map(()=>marks/points.length);}
     const why=p.questions.map(q=>q.why).filter(Boolean).join(" ");
     Object.assign(p,{minutes:[4,4,4,6,4][i],scenario:scenario||p.scenario,results:results||p.results||[],questions:[{ask:numbered(ask,i),points,weights,marks,answer:points.join("\n"),why:why||"Interpret the information available on this page using the case references and local clinical protocol."}]});
@@ -164,6 +214,12 @@ const FullRealismMEQ=(()=>{
    if(pages.length!==modern[original].length)throw Error("Stage mismatch "+original);
    modernIds.push(id);
    for(const [i,p] of pages.entries()){p.questions[0].ask=numbered(modern[original][i],i);p.results??=[];if(neutral[original]?.[i])p.scenario=neutral[original][i];}
+  }
+  for(const [i,p] of pages.entries()){
+   if(stem[original]?.[i])p.scenario=stem[original][i](p.scenario);
+   if(p.results)p.results=p.results.map(r=>r[2]==="Synthetic report"?[r[0],r[1],""]:r);
+   const col=ranges[original]?.[i];if(!col)continue;if(col.length!==p.results.length)throw Error("Range mismatch "+original+" page "+(i+1));
+   p.results=p.results.map((r,k)=>[r[0],values[original]?.[i]?.[k]||r[1],col[k]??r[2]??""]);
   }
   const total=pages.reduce((n,p)=>n+p.questions.reduce((s,q)=>s+q.marks,0),0);
   if(total!==100||pages.some(p=>p.questions.length!==1||!p.questions[0].points.length||Math.abs((p.questions[0].weights||p.questions[0].points.map(()=>p.questions[0].marks/p.questions[0].points.length)).reduce((n,w)=>n+w,0)-p.questions[0].marks)>0.001))throw Error("Invalid revised rubric "+id);

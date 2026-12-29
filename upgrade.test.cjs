@@ -488,6 +488,17 @@ check("OSCE screen files and fonts are retained offline",()=>{
  const sw=fs.readFileSync("sw.js","utf8"),css=fs.readFileSync("osce.css","utf8");
  for(const f of ["osce-view.js","osce-phrases.js","osce.css",...[...css.matchAll(/url\(["']?([^"')]+)/g)].map(m=>m[1])]){assert.ok(fs.existsSync(f),f);assert.ok(sw.includes('"./'+f+'"'),f);}
 });
+check("The computer layout is kept offline and never reaches a phone",()=>{
+ assert.match(fs.readFileSync("index.html","utf8"),/<link[^>]*href="desktop\.css"[^>]*media="\(min-width:900px\)"/);
+ assert.ok(fs.readFileSync("sw.js","utf8").includes('"./desktop.css"'));
+});
+check("Old MEQ papers are explained in My pack and left out of the count",()=>{
+ const before=run('JSON.stringify([state,session,tab])');
+ run('state={...fresh(),simHistory:[],simSession:null};session=null;for(const [i,q] of BYID.m01.qs.entries())state.results["m01:"+i]={id:"m01",index:i,rating:"confident",score:1,points:1,total:1,due:1,at:1};tab="progress";render()');
+ assert.match(html.innerHTML,/73 left in your pack/);assert.match(html.innerHTML,/1 old MEQ paper/);
+ assert.equal(run('packLeft("MEQ")'),40);
+ run('[state,session,tab]='+before+';render()');
+});
 check("My pack, wards and notes follow what has been tried",()=>{
  const before=run('JSON.stringify([state,session,tab])');
  run('state={...fresh(),simHistory:[],simSession:null};session=null;tab="library";render()');

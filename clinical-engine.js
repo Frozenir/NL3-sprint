@@ -410,6 +410,21 @@ const ClinicalEngine=(()=>{
  // Route strongly identified history topics before generic timing or symptom words.
  // If the authored profile has no requested detail, say so rather than invent a fact
  // or award an unrelated history mark. Unavailable contextual details bypass embeddings.
+ // What a patient says when the station has no line for a question. These stay in
+ // character, never earn a mark, and "no fever" fits the temperature of every
+ // station that reaches it (all are 37.1 °C or lower, or none is given).
+ const UNSTATED={
+   fever:(p,e)=>(p.parent?"น้อง":"")+"ไม่มีไข้"+e,
+   alcohol:(p,e)=>p.parent?"น้องยังเล็กอยู่เลย"+e+" ไม่ได้ดื่ม"+e:"ปกติไม่ได้ดื่ม"+e,
+   thunder:(p,e)=>"จำไม่ได้แน่ชัดว่าปวดขึ้นมาเร็วแค่ไหน"+e,
+   cervical_screen:(p,e)=>p.parent||p.gender==="m"?"ไม่เคยตรวจ"+e:"จำไม่ได้ว่าเคยตรวจครั้งสุดท้ายเมื่อไร"+e,
+   contracep:(p,e)=>p.parent?"น้องยังเล็กอยู่เลย"+e:"เรื่องนี้ยังไม่แน่ใจว่าต้องตอบอย่างไร"+e+" คุณหมอช่วยถามให้เจาะจงอีกนิดได้ไหม"+(p.gender==="m"?"ครับ":"คะ"),
+   lmp:(p,e)=>p.parent?"น้องยังไม่มีประจำเดือน"+e:p.gender==="m"?"ผมไม่มีประจำเดือนครับ":"จำวันที่แน่นอนไม่ได้"+e,
+   anticoag:(p,e)=>"ไม่แน่ใจว่ายาที่ใช้มีตัวไหนเป็นยาแบบนั้นไหม"+e+" จำชื่อยาไม่ได้ทั้งหมด"+e,
+   current_pain:(p,e)=>"ตอนนี้บอกยาก"+e+" ก็ประมาณที่เล่าไป"+e
+ };
+ // "Do you understand what I explained?" asked in the Ask box instead of Explain.
+ const teachBack=t=>/เข้าใจ(?:ที่|สิ่งที่|คำ)?.{0,12}(?:หมอ|ผม|ดิฉัน)?.{0,6}(?:อธิบาย|บอก|พูด|แนะนำ)|(?:อธิบาย|บอก|พูด|แนะนำ).{0,12}เข้าใจ|^(?:คุณ|คุณแม่)?\s*(?:พอ)?เข้าใจ(?:ไหม|หรือเปล่า|หรือไม่|ตรงกันไหม)|(?:ช่วย|ลอง|ขอให้).{0,10}ทวน|ทวน(?:ให้|สิ่งที่|คำ|ความเข้าใจ|อีก)|teach.?back|do you understand (?:what|my|the plan)|does that make sense|^(?:มี)?(?:อะไร)?(?:สงสัย|คำถาม).{0,12}ไหม|any questions/.test(t);
  function scopedHistory(p,t,ctx){
    const routes=[
     [/(?:ปวด|เจ็บ).{0,28}(?:รุนแรงที่สุด|หนักที่สุด|ที่สุดในชีวิต|ระเบิด).{0,18}(?:ทันที|ฉับพลัน)|ปวด (?:ทันที|ที่สุด)|ปวด.{0,12}แบบระเบิด|thunderclap|worst headache|sudden severe headache/,["thunder"]],
@@ -426,12 +441,12 @@ const ClinicalEngine=(()=>{
      if(ids[0]==="anticoag"&&f?.id==="meds"&&!/ยาละลาย|ยาต้าน|anticoag|antiplatelet|blood thinner|warfarin|apixaban|rivaroxaban/i.test(f.answer+" "+f.label))f=null;
      if(ids[0]==="current_pain"&&f?.id!=="current_pain"&&!/ยังไม่หาย|ไม่หาย|ยังปวด|ปวดต่อเนื่อง|เจ็บอยู่|still|persistent/i.test(f?.answer||""))f=null;
      if(f)return respondFacts(p,[f],ctx,"direct",{confidence:"high"});
-     return make("รายละเอียดนี้ไม่ได้ระบุไว้ในสถานการณ์จำลองครับ/ค่ะ คุณสามารถระบุว่าต้องการซักเพิ่มเติมได้","patient",[],{unavailable:true,method:"context"});
+     return make(UNSTATED[ids[0]](p,polite(p)),"patient",[],{unavailable:true,method:"context"});
    }
    // Avoid fuzzy matches for explicit topics entirely absent from an authored profile.
-   if((/ดื่มเหล้า|ดื่มสุรา|แอลกอฮอล์|alcohol|drink beer/.test(t)&&!p.facts.some(f=>f.id==="alcohol"))||
-      (/มีไข้ไหม|ตัวร้อนไหม|fever\b/.test(t)&&!p.facts.some(f=>/fever|ไข้/i.test(f.label+" "+f.pattern))&&!/และ|\band\b|หรือ/.test(t)))
-     return make("ข้อมูลนี้ไม่ได้ระบุไว้ในสถานการณ์จำลอง","patient",[],{unavailable:true,method:"context"});
+   const topic=/ดื่มเหล้า|ดื่มสุรา|แอลกอฮอล์|alcohol|drink beer/.test(t)&&!p.facts.some(f=>f.id==="alcohol")?"alcohol":
+     /มีไข้ไหม|ตัวร้อนไหม|fever\b/.test(t)&&!p.facts.some(f=>/fever|ไข้/i.test(f.label+" "+f.pattern))&&!/และ|\band\b|หรือ/.test(t)?"fever":"";
+   if(topic)return make(UNSTATED[topic](p,polite(p)),"patient",[],{unavailable:true,method:"context"});
    return null;
  }
  function resolve(c,input,role="patient",ctx={}){
@@ -473,6 +488,10 @@ const ClinicalEngine=(()=>{
      return examiner(c,t,role,ctx);
    }
    if(role==="report")return report(c,t,ctx,p);
+   if(teachBack(t)&&!(c.id==="o14"&&!ctx.disclosed)&&!(c.id==="o25"&&!ctx.disclosed)){
+     if(c.id==="o14"||c.id==="o15"||c.id==="o25"){const r=report(c,t,ctx,p);if(!r.examiner)return {...r,mode:"patient",facts:[]};}
+     return make(/สงสัย|คำถาม|questions/.test(t)?a.concern:"พอเข้าใจ"+pol+" แต่อยากให้คุณหมอช่วยสรุปอีกครั้งว่าต้องทำอะไรต่อ"+pol,"patient",[],{unavailable:true,method:"context"});
+   }
    const revised=revisedHistory(p,t,ctx);if(revised)return revised;
    const scoped=scopedHistory(p,t,ctx);if(scoped)return scoped;
    if(!histQuestion(t)){

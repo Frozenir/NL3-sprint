@@ -43,12 +43,29 @@ check("A caregiver cannot teach back first aid before it has been described",()=
 check("Legacy answer keys remain valid",()=>{
  assert.ok(run('(()=>{let d=fresh();d.results["m01:0"]={id:"m01",index:0,rating:"again",score:0,points:0,total:1,due:1,at:1,answer:"old"};let v=validateBackup(d);return v.results["m01:0"].answer==="old"})()'));
 });
+const HISTORY=["มีไข้ไหมคะ","ดื่มแอลกอฮอล์ไหมคะ","สูบบุหรี่ไหม","ช่วยทวนสิ่งที่หมออธิบายหน่อยค่ะ"];
+for(const c of OSCE.filter(c=>!ClinicalProfiles.cases[c.id].manikin))check(c.id+" patient stays in character for questions the case does not cover",()=>{
+ for(const q of HISTORY){const r=E.resolve(c,q,"patient",{});assert.ok(r.text.trim(),q);assert.doesNotMatch(r.text,/สถานการณ์จำลอง|ไม่ได้ระบุ/,q);if(r.unavailable)assert.equal(r.facts.length,0,q);}
+});
+check("MEQ results give the value and the normal range, never the reading",()=>{
+ const bad=[];let rows=0;
+ for(const id of M.ids)for(const [pi,p] of MEQ_EXAM[id].entries())for(const [test,,range=""] of p.results||[]){rows++;
+  if(/synthetic|suggest|consistent|elevat|\b(?:low|high|abnormal|marked|severe|positive)\b|do not/i.test(range))bad.push(id+" p"+(pi+1)+" "+test+": "+range);}
+ assert.ok(rows>50,"Only "+rows+" result rows found");
+ assert.equal(bad.join("; "),"");
+});
+check("TXA in m61, a believable pulse pressure in m66, PCV in the o11 vaccine book",()=>{
+ assert.match(JSON.stringify(MEQ_EXAM.m61),/tranexamic|TXA/i);
+ assert.match(JSON.stringify(MEQ_EXAM.m66),/102\/84/);assert.doesNotMatch(JSON.stringify(MEQ_EXAM.m66),/104\/83/);
+ assert.match(E.resolve(BYID.o11,"รับวัคซีนอะไรมาบ้างคะ","patient",{}).text,/PCV/);
+ assert.ok(R.station("o11").items.some(i=>/PCV/.test(i.label)));
+});
 for(const id of M.ids)check(id+" timed progression, no answer leak before review, separate score record",()=>{
  run('state.simSession=null;startSim("MEQ",1,'+JSON.stringify(id)+');launchUnit()');
- assert.match(html.innerHTML,/aria-label="Page 1 of/);assert.doesNotMatch(html.innerHTML,/Exam-ready model answer/);
+ assert.match(html.innerHTML,/aria-label="Page 1 of/);assert.doesNotMatch(html.innerHTML,/Exam-ready model answer|Why it matters/);
  run('saveAnswer(0,"candidate practice response");');
- while(run('sim().phase==="running"')){assert.doesNotMatch(html.innerHTML,/Exam-ready model answer/);run('turnPage()');}
- assert.match(html.innerHTML,/Exam-ready model answer/);assert.match(html.innerHTML,/candidate practice response/);
+ while(run('sim().phase==="running"')){assert.doesNotMatch(html.innerHTML,/Exam-ready model answer|Why it matters/);run('turnPage()');}
+ assert.match(html.innerHTML,/Exam-ready model answer|Why it matters/);assert.match(html.innerHTML,/candidate practice response/);
  run('scoreRecord(sim().completed[0])');
  assert.equal(run('simRecord(sim().completed[0]).score'),0);
  assert.equal(run('state.results['+JSON.stringify(id+":0")+'].answer'),"candidate practice response");

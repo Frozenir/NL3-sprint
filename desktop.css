@@ -1,0 +1,91 @@
+/* Computer screens only. index.html loads this file at 900px and wider, so nothing here can change the phone layout.
+   Same idea on every screen: what you choose from or read stays on the left, what you work on is on the right. */
+
+/* Saved, copied and similar messages sit under the menu, not on top of the page */
+body:has(.shell) .toast{left:16px;top:auto;bottom:24px;transform:none;width:auto;max-width:184px;border-radius:4px 20px 20px 20px;text-align:left}
+
+/* The door: the coloured panel is the one that stays when the station opens */
+.door{display:grid;grid-template:auto auto auto minmax(0,1fr)/340px minmax(0,1fr)}
+.door .band{grid-row:1/-1;display:flex;flex-direction:column;padding:28px 32px;border-radius:0}
+.door .band-top{order:9;margin-top:auto;padding-top:24px;flex-direction:column;align-items:flex-start;gap:4px}
+.door-band h1{font-size:84px;line-height:92px}.door-band>p{margin-top:8px;font-size:19px;line-height:30px}
+.door>:not(.band){grid-column:2}.door-body,.door-foot{max-width:none;margin:0;padding-left:48px;padding-right:48px}
+.door-body>*,.door-foot>*{width:100%;max-width:680px}.door-body{padding-top:40px;padding-bottom:12px}
+.door-foot{position:static;padding-top:12px;padding-bottom:40px}
+.corridor .door-band h1{font-size:46px;line-height:56px}
+
+/* The station: the conversation starts at the top of the page */
+.room-log>:first-child{margin-top:0}
+
+@media(min-width:1000px){
+ /* MEQ paper: the case stays in view on the left while you write and check on the right */
+ .room.meq{height:100vh;height:100dvh;min-height:0;--side:max(36px,calc(50% - 700px))}
+ .room.meq .band{padding-left:var(--side);padding-right:var(--side)}
+ .room.meq .paper{flex:1;min-height:0;max-width:none;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .meq .paper-case,.meq .paper-work{min-height:0;overflow:auto;overscroll-behavior:contain;padding:28px 40px 32px}
+ .meq .paper-case{padding-left:max(36px,calc(100% - 700px));background:var(--paper);font-size:18px}
+ .meq .paper-case:focus-visible{outline-offset:-3px}
+ .meq .paper-work{padding-right:max(36px,calc(100% - 700px))}
+ .meq .paper-case .stem{line-height:32px}.paper-case :is(td,th){border-color:var(--tint)}
+ .paper-work .question:first-child{margin-top:0}.meq .examanswer{min-height:220px}
+ .room.meq .paper-foot{padding-left:max(36px,calc(50% - 700px));padding-right:max(36px,calc(50% - 700px));padding-bottom:14px;justify-content:flex-end}
+ .meq .paper-foot p{margin-right:auto}.meq .paper-foot .room-primary{min-width:220px}
+
+ /* Review: the title block lines up with the marks below it */
+ .review{--side:max(36px,calc(50vw - 640px))}
+ .review-head,.review-foot{padding-left:var(--side);padding-right:var(--side)}
+ .review-bar{margin-left:calc(-1*var(--side));margin-right:calc(-1*var(--side))}
+ .review-body{padding-left:var(--side);padding-right:var(--side)}
+ .review-body.review-paper{max-width:none}
+ .review-paper .review-page{padding-top:28px}.review-paper .review-page+.review-page{margin-top:20px;border-top:2px solid var(--paper)}
+ .review-q{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0 56px;padding-top:4px}
+ .review-page .review-key .on-line{margin-top:14px}
+}
+
+/* One guided question, inside the menu frame */
+@media(min-width:1100px){
+ .page{max-width:1240px;padding:32px 48px 48px}
+ .page-quiz .paper{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0 48px;align-items:start;padding-top:28px}
+ .page-quiz .paper-case{position:sticky;top:24px;padding:20px 24px;background:var(--paper);border-radius:4px 28px 28px 28px}.page-quiz .newdata{background:#fff}
+ .page-quiz .paper-work>.ask:first-child{margin-top:0}.page-quiz .examanswer{min-height:200px}
+
+ /* Today: the scrub fills the left half of the screen */
+ .page-today{min-height:min(100vh,880px);gap:56px;align-items:stretch}
+ .page-today>.today-band{display:flex;flex-direction:column;padding:24px 36px 36px}
+ .today-band h1{font-size:19px;line-height:28px}.counts{gap:8px 44px;margin-top:8px}
+ .count{font-size:18px;line-height:23px;gap:12px}.count strong{font-size:76px;line-height:84px}
+ .scrub{margin-top:auto}.pocket-main .stitch{padding:20px 26px 26px}
+ .page-today .flow{padding-top:20px}.page-today .line button{min-height:84px}
+ .page-today .line li::after{top:27px}.page-today .line li:first-child::before{top:42px}.page-today .line li:last-child::before{bottom:calc(100% - 42px)}
+
+ /* Cases: one row of choices, then the wards beside the mock exams */
+ .page-exam>.case-tools:not(.ward-band~*){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);column-gap:20px;align-items:start}
+ .page-exam>.case-tools:not(.ward-band~*)>*{max-width:none;margin:0;width:100%}
+ .case-tools:not(.ward-band~*)>.help{grid-column:2;grid-row:2;padding:6px 14px 0}.case-tools:not(.ward-band~*)>.field{grid-column:3;grid-row:1}
+ .page-exam .case-tools .search{margin-top:0}
+ .cases-grid{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:48px;margin-top:20px}
+ .cases-grid .wards{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.wards .pocket{min-height:150px}.wards .stitch{padding:12px 14px}.wards strong{font-size:24px;line-height:40px}
+ .cases-grid>:last-child{padding:20px 24px 8px;background:var(--paper);border-radius:4px 28px 28px 28px;align-self:start}
+ .cases-grid>:last-child .line li::before{background:var(--tint)}.cases-grid>:last-child .fold{border-color:var(--tint)}
+
+ /* A ward and the notes list: choices on the left, the list on the right */
+ .page-exam:has(>.ward-band),.page-library:has(>#notelist){display:grid;grid-template-columns:320px minmax(0,1fr);column-gap:56px;align-items:start}
+ .page-exam:has(>.ward-band){grid-template-rows:auto auto auto auto minmax(0,1fr)}
+ .page-exam:has(>.ward-band)>*{grid-column:1;max-width:none}
+ .page-exam:has(>.ward-band)>:is(.line-case,.empty){grid-column:2;grid-row:1/-1}
+ .page>.ward-band{padding:20px 24px 28px}.page-exam:has(>.ward-band) .note-strip{flex-wrap:wrap}
+ .page-library:has(>#notelist){grid-template-rows:repeat(7,auto) minmax(0,1fr)}
+ .page-library:has(>#notelist)>*{grid-column:1;max-width:none;min-width:0}
+ .page-library>#notelist{grid-column:2;grid-row:1/-1;margin:0}
+ .page-library .segment button{padding:6px 8px}.page-library>h2{margin-top:20px}
+
+ /* My pack: words on the left, the pill on the right */
+ .page>.pack-band:has(.blister){display:grid;grid-template-columns:minmax(0,1fr) 276px;grid-template-rows:auto auto 1fr;column-gap:40px;padding:28px 40px 32px}
+ .pack-band .blister{grid-column:2;grid-row:1/-1;align-self:center;margin:0}
+ .pack-band .band-foot{align-self:end;justify-content:flex-start;gap:28px;padding-top:16px}
+ .pack-grid{gap:0 56px}.pills{grid-template-columns:repeat(14,minmax(0,24px))}
+
+ /* Settings in two columns */
+ .page-settings{columns:2;column-gap:64px}.page-settings>:is(.back,.topline){column-span:all}
+ .page-settings>:is(.box,.semantic-card){break-inside:avoid;margin:0 0 24px;padding-top:20px;border-top:2px solid var(--paper)}
+}

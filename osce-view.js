@@ -107,7 +107,7 @@ function reviewStatusText(r,m){
 // Saving a review pops the case's pill. A case with nothing said or written stays in the pack.
 let unsavedReview="";
 const unitWord=(k,n=1)=>(k==="OSCE"?"station":"case")+(n===1?"":"s");
-const packLeft=kind=>BANK.filter(c=>c.kind===kind&&!caseDone(c)).length;
+const packLeft=kind=>ACTIVE_BANK.filter(c=>c.kind===kind&&!caseDone(c)).length;
 function popStrip(r){
  if(!r.reviewed){unsavedReview=r.uid;return "";}
  const now=unsavedReview===r.uid,left=packLeft(r.kind);unsavedReview="";

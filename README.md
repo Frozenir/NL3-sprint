@@ -138,7 +138,7 @@ Following the independent re-check, concept-local Thai/English polarity and revi
 ## Phase 11 — one look for the whole app
 
 - Four tabs: Today, Cases, Notes, My pack. `app-view.js` draws them, plus settings and guided practice. `meq-view.js` draws the door before each exam unit, the MEQ paper and the MEQ review. `osce-view.js` draws the OSCE room and its review. Marks, timing and storage stay in `app.js`, `sim.js` and `strict-rubric.js`.
-- `style.css` holds the shared look, `osce.css` the room and the review page. All colours are variables at the top of `style.css`; the `.w-` classes give each ward its colour. `sim.css` is gone.
+- `style.css` holds the shared look, `osce.css` the room and the review page, `desktop.css` the layout for screens 900 px and wider. It loads only there, so it cannot change the phone. All colours are variables at the top of `style.css`; the `.w-` classes give each ward its colour. `sim.css` is gone.
 - My pack shows every case as a pill. A case counts as done after a saved review with at least one answer, or when all its guided questions are rated. Pills finished in guided practice wait in `state.toPop` until tapped. `state.lastBackup` is the time of the last export. Older saves and backups without these fields still load.
 - XP is still saved, but no longer shown.
 - Case lists show the patient's story, not the diagnosis. Notes stay hidden until the case is tried, with a button to show all.
@@ -170,7 +170,7 @@ Following the independent re-check, concept-local Thai/English polarity and revi
 
 ## Clinical realism pilot — 29 December 2026
 
-**Cases → Realism pilot** offers four original staged MEQ papers and four revised OSCE stations. It is intentionally a small, source-informed benchmark rather than a new general content-expansion batch.
+The pilot was four original staged MEQ papers and four revised OSCE stations, now part of the normal wards under Cases. It was intentionally a small, source-informed benchmark rather than a new general content-expansion batch.
 
 - MEQ m41 (acute chest pain at a district hospital), m42 (paediatric dark urine/oedema with acute reassessment), m43 (head injury with deterioration/transfer), m44 (lower abdominal pain and surgical decisions). Five or six timed pages, 22–23 minutes and exactly 100 weighted practice marks each. Specific tasks include initial actions, structured interpretation of numeric results, prescription/order writing, communication, referral/handover, re-evaluation and discharge planning. The m41 ECG is a synthetic trace with a text fallback; all clinical data are fictional.
 - The upgraded MEQs have separate IDs so older papers m21, m13, m19 and m25 and their saved review keys remain available. The regular bank now holds 44 MEQs and 33 OSCEs. The new papers are linked to existing relevant competency/topic references and modestly favoured for an unseen practice session; no recall frequencies change.

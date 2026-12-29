@@ -56,7 +56,7 @@ for(const [id,c] of Object.entries(RealismMEQ.cases)){
  });
 }
 check("Benchmark entry visible; later ECG and labs hidden until their page",()=>{
- run('tab="exam";examKind="MEQ";render()');assert.match(html.innerHTML,/Realism pilot/);
+ run('tab="exam";examKind="MEQ";render()');assert.doesNotMatch(html.innerHTML,/Realism pilot|Revised ·/);
  run('startSim("MEQ",1,"m41");launchUnit()');assert.ok(!html.innerHTML.includes("Wire crossing")&&!html.innerHTML.includes("ST elevation")&&!html.innerHTML.includes("hs-cTnI"));
  run('sim().page=1;render()');assert.ok(html.innerHTML.includes('aria-label="Enlarge 12-lead ECG"'));assert.ok(html.innerHTML.includes("hs-cTnI")&&!html.innerHTML.includes("90 นาที"));
  run('state.pictures=false;render()');assert.ok(html.innerHTML.includes("aVF +2.5 mm"));
