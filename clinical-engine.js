@@ -230,8 +230,8 @@ const ClinicalEngine=(()=>{
  // High-precision authored question anchors; keep generic thresholds unchanged.
  function revisedHistory(p,t,ctx){
    const entries=FullRealismOSCE.anchors[p.id]||[];
-   if(!entries.length||!isQuestion(t)||/^(?:ไม่(?:ได้|ขอ|ต้อง|จำเป็นต้อง)?(?:ถาม|ซัก)|do not ask|don't ask|skip asking)/.test(t))return null;
-   const clauses=t.split(/(?:และ|;|,|\band\b|\bbut\b|แต่)/i).map(x=>x.trim()).filter(x=>x&&!/^(?:ไม่(?:ได้|ขอ|ต้อง)?(?:ถาม|ซัก)|do not ask|don't ask|skip asking)/.test(x));
+   if(!entries.length||!(isQuestion(t)||Batch5OSCE.cases[p.id]&&/เมื่อไร|ข้างเดียวหรือ/.test(t))||/^(?:ไม่(?:ได้|ขอ|ต้อง|จำเป็นต้อง)?(?:ถาม|ซัก)|do not ask|don't ask|skip asking)/.test(t))return null;
+   const clauses=t.split(/(?:และ|;|,|\band\b|\bbut\b|(?<!ตั้ง)แต่(?!ละ))/i).map(x=>x.trim()).filter(x=>x&&!/^(?:ไม่(?:ได้|ขอ|ต้อง)?(?:ถาม|ซัก)|do not ask|don't ask|skip asking)/.test(x));
    const chosen=[];
    for(const clause of clauses){
      const matched=entries.filter(([,re])=>re.test(clause)).map(([id])=>p.facts.find(f=>f.id===id)).filter(Boolean);
