@@ -135,7 +135,7 @@ function stationReview(r){
  const toCheck=m.list.filter(x=>!on(x)&&x.evidence),missed=m.list.filter(x=>!on(x)&&!x.evidence),key=missed.filter(x=>x.critical),other=missed.filter(x=>!x.critical),won=m.list.filter(on),pilot=PilotOSCE[c.id];
  const wide=!!window.matchMedia?.("(min-width:1000px)").matches;
  return '<div class="room review" id="room">'+reviewHeader(r,m.earned,m.total,reviewStatusText(r,m))+
-  '<main class="review-body"><div class="review-marks">'+
+  '<main class="review-body"><div class="review-marks">'+(PaperEditions.edition(r)===1&&PaperEditions.hasEarlier(r.id)?'<p class="review-help">This attempt uses the original station rubric.</p>':"")+
   (key.length?'<section class="on-line"><h2>'+Math.min(5,key.length)+' to fix first</h2><p class="review-help">Key steps you missed.'+(hasCandidate(r)?" Tap a circle if you did do it.":"")+'</p>'+markList(r,c,key.slice(0,5),true)+(key.length>5?fold(r,"key","More key steps missed",key.length-5,markList(r,c,key.slice(5),true)):'')+'</section>':'')+
   (toCheck.length?'<section class="on-line"><h2>Check these: '+toCheck.length+' may be yours</h2><p class="review-help">The app found words that could earn these marks. Tick the ones you really did.</p>'+markList(r,c,toCheck,true)+'</section>':'')+
   '<section>'+(other.length?fold(r,"other","Other steps missed",other.length,markList(r,c,other,true)):'')+

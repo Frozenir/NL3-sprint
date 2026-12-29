@@ -20,7 +20,7 @@ const StudyUpgrade=(()=>{
  function items(r){
    const c=BYID[r.id];if(!c)return [];
    if(r.kind==="OSCE")return (StrictRubric.prepare(r)||[]).map(x=>({...x,key:"strict:"+x.id,domain:x.category,index:0}));
-   return (MEQ_EXAM[r.id]||[]).flatMap((p,pi)=>p.questions.flatMap((q,qi)=>StrictRubric.meqPoints(r.id,pi+"-"+qi,q).map(x=>({...x,key:"meq2:"+x.id,domain:PilotMEQ[r.id]?(domainOverrides[r.id]?.[pi]||domainNames[pi]):"Written MEQ",index:PilotMEQ[r.id]?pi:Math.min(Math.max(pi-2,0),c.qs.length-1)}))));
+   return PaperEditions.pages(r.id,r).flatMap((p,pi)=>p.questions.flatMap((q,qi)=>StrictRubric.meqPoints(r.id,pi+"-"+qi,q).map(x=>({...x,key:"meq2:"+x.id,domain:PilotMEQ[r.id]?(domainOverrides[r.id]?.[pi]||domainNames[pi]):"Written MEQ",index:PilotMEQ[r.id]?pi:Math.min(Math.max(pi-2,0),c.qs.length-1)}))));
  }
  function mistakes(records){
    return currentReviewed(records).flatMap(r=>items(r).filter(x=>!r.checked?.[x.key]).map(x=>({...x,id:r.id,record:r.uid,at:r.at,kind:r.kind,label:x.label}))).sort((a,b)=>Number(!!b.critical)-Number(!!a.critical)||b.weight-a.weight||a.at-b.at);

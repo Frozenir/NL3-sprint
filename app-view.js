@@ -19,7 +19,8 @@ function caseScore(c){
 // The best unseen case, in the order the exam queue already ranks them.
 const unseenId=(kind,ward="")=>makeQueue(kind,999).find(id=>!caseTried(BYID[id])&&(!ward||wardOf(BYID[id])===ward))||"";
 // Guided practice finishes a case without a review page, so its pill waits in the pack to be popped.
-function queuePop(c,was){if(!was&&caseDone(c)&&!(state.toPop??=[]).includes(c.id))state.toPop.push(c.id);}
+const activeWaiting=()=>[...new Set(state.toPop||[])].map(id=>BYID[id]).filter(c=>c&&!FullRealismMEQ.archived.has(c.id)&&caseDone(c));
+function queuePop(c,was){if(!FullRealismMEQ.archived.has(c.id)&&!was&&caseDone(c)&&!(state.toPop??=[]).includes(c.id))state.toPop.push(c.id);}
 function popPill(id){
  if(popping||!state.toPop?.includes(id))return;
  popping=id;state.toPop=state.toPop.filter(x=>x!==id);save();
@@ -61,7 +62,7 @@ function openAttrs(kind,id){return timed()?startAttrs(kind,id):'data-sim-action=
 function startAttrs(kind,id){return 'data-sim-action="start" data-kind="'+kind+'" data-n="1" data-id="'+id+'"';}
 function pausedPractice(){return session?'<div class="note-strip"><p><strong>Guided practice paused.</strong> '+esc(BYID[session.id].stem.split("\n")[0])+'</p><button class="secondary" data-action="resume">Resume</button></div>':"";}
 function home(){
- const s=sim(),active=activeExam(s),debrief=s?.phase==="review"&&s.completed.some(id=>!simRecord(id)?.reviewed),kind=recommend(),other=kind==="MEQ"?"OSCE":"MEQ",d=todayStat(),due=dueItems(),missed=StudyUpgrade.mistakes(visibleExamHistory()),waiting=(state.toPop||[]).length;
+ const s=sim(),active=activeExam(s),debrief=s?.phase==="review"&&s.completed.some(id=>!simRecord(id)?.reviewed),kind=recommend(),other=kind==="MEQ"?"OSCE":"MEQ",d=todayStat(),due=dueItems(),missed=StudyUpgrade.mistakes(visibleExamHistory()),waiting=activeWaiting().length;
  const ids={[kind]:unseenId(kind),[other]:unseenId(other)},sub=k=>(ids[k]?"Unseen, ":"Picked for you, ")+(timed()?examMinutes(k):"no clock"),done={OSCE:d.osce>0,MEQ:d.meq>0};
  const pocket=active?{t:s.phase==="running"&&s.guided?"Practice in progress":"Exam in progress",p:s.kind+", "+unitWord(s.kind)+" "+(s.unit+1)+" of "+s.queue.length+(s.phase==="running"&&!s.guided?". The clock is running.":""),b:s.guided?"Resume practice":"Resume exam",a:'data-sim-action="resume"'}:
   debrief?{t:"Your marks are ready",p:plural(s.completed.filter(id=>!simRecord(id)?.reviewed).length,unitWord(s.kind))+" to check",b:"Resume debrief",a:'data-sim-action="resume"'}:
@@ -151,12 +152,12 @@ function revealPoint(el){
  const html=noteStepByKey(el.dataset.step);li.outerHTML=html;(next||document.getElementById("noteCoverBtn"))?.focus({preventScroll:true});
 }
 function noteSections(c){
- const missed=new Set(noteMisses(c.id).map(x=>x.key));
+ const missed=new Set(noteMisses(c.id).map(x=>x.key+"|"+x.label));
  if(c.kind==="OSCE"){
-  const groups=new Map();for(const x of StrictRubric.prepare({id:c.id,kind:"OSCE",transcript:[]})||[]){if(!groups.has(x.category))groups.set(x.category,[]);groups.get(x.category).push({label:x.label,critical:x.critical,say:sayIt(c,x),missed:missed.has("strict:"+x.id)});}
+  const groups=new Map();for(const x of StrictRubric.prepare({id:c.id,kind:"OSCE",contentEdition:PaperEditions.CURRENT,transcript:[]})||[]){if(!groups.has(x.category))groups.set(x.category,[]);groups.get(x.category).push({label:x.label,critical:x.critical,say:sayIt(c,x),missed:missed.has("strict:"+x.id+"|"+x.label)});}
   return [...groups].map(([title,steps])=>({title,steps}));
  }
- return MEQ_EXAM[c.id].flatMap((p,pi)=>p.questions.map((q,qi)=>({title:q.ask,steps:StrictRubric.meqPoints(c.id,pi+"-"+qi,q).map(x=>({label:x.label,critical:x.critical,missed:missed.has("meq2:"+x.id)})),answer:ownAnswer(q),why:q.why})));
+ return MEQ_EXAM[c.id].flatMap((p,pi)=>p.questions.map((q,qi)=>({title:q.ask,steps:StrictRubric.meqPoints(c.id,pi+"-"+qi,q).map(x=>({label:x.label,critical:x.critical,missed:missed.has("meq2:"+x.id+"|"+x.label)})),answer:ownAnswer(q),why:q.why})));
 }
 const noteStepByKey=key=>{const [a,b]=key.split("-").map(Number);return noteStep(noteSections(BYID[noteOpen])[a].steps[b],key);};
 function notePage(c){
@@ -186,7 +187,7 @@ function backupText(){if(!state.lastBackup)return "No backup yet.";const n=Math.
 // The 40 old MEQ papers were replaced, so finishing one no longer empties a pocket here.
 const oldPapersDone=()=>BANK.filter(c=>FullRealismMEQ.archived.has(c.id)&&caseDone(c)).length;
 function packPage(){
- const wards=packWards(),waiting=(state.toPop||[]).map(id=>BYID[id]).filter(caseDone),c=waiting[0],left=ACTIVE_BANK.filter(x=>!caseDone(x)).length+waiting.length,due=dueItems(),past=[...visibleExamHistory()].reverse(),score=c&&caseScore(c);
+ const wards=packWards(),waiting=activeWaiting(),c=waiting[0],left=ACTIVE_BANK.filter(x=>!caseDone(x)).length+waiting.length,due=dueItems(),past=[...visibleExamHistory()].reverse(),score=c&&caseScore(c);
  const old=oldPapersDone(),aim=wards.find(w=>w.done.length<w.all.length),next=aim&&(aim.all.find(x=>!caseTried(x))||aim.all.find(x=>!caseDone(x)));
  const pastRow=r=>line(r.reviewed?"is-done":"",esc(BYID[r.id].title),r.kind+", "+(r.reviewed?Math.round(r.score)+"%":"marks not checked yet"),'data-sim-action="review-record" data-uid="'+r.uid+'"');
  return '<header class="band pack-band"><h1>'+left+' left in your pack</h1><p id="popSay" role="status">'+(c?'A finished case is waiting. Tap the pill to pop it.':left?'Finish a case and its pill pops.':'Every pill is popped. Well done.')+'</p>'+
@@ -214,7 +215,7 @@ function settings(){
 /* ---------- Guided practice ---------- */
 function pageStops(n,at,label){return '<ol class="stops" style="--at:'+(100*(at+.5)/n)+'%" aria-label="'+label+' '+(at+1)+' of '+n+'">'+Array.from({length:n},(_,i)=>'<li class="'+(i<at?"past":i===at?"now":"")+'" '+(i===at?'aria-current="step"':'')+'>'+(i+1)+'</li>').join("")+'</ol>';}
 function quiz(){
- const c=BYID[session.id],q=getQ(),n=totalQ(c),at=session.index,meq=c.kind==="MEQ",ticked=session.checked||[],details=meq?c.qs.slice(0,at+1).map(x=>(x.detail||"").startsWith(c.stem)?x.detail.slice(c.stem.length).trim():x.detail).filter(Boolean).map(x=>'<p class="newdata">'+esc(x).replace(/\n/g,"<br>")+'</p>').join(""):"";
+ const c=BYID[session.id],q=getQ(),n=totalQ(c),at=session.index,meq=c.kind==="MEQ",ticked=session.checked||[],details=meq?c.qs.slice(0,at+1).map((_,i)=>PaperEditions.guided(c.id,i,session)).map(x=>(x.detail||"").startsWith(c.stem)?x.detail.slice(c.stem.length).trim():x.detail).filter(Boolean).map(x=>'<p class="newdata">'+esc(x).replace(/\n/g,"<br>")+'</p>').join(""):"";
  return '<header class="band paper-band"><div class="band-top"><button class="time" data-action="timer"><span class="sr-only">Start or stop the timer </span><span id="timerLabel">'+timeLabel()+'</span></button><button class="room-link" data-action="exit">Pause</button></div>'+(n>1?pageStops(n,at,"Question"):'')+'</header>'+
   '<div class="paper"><h1 class="sr-only">Guided practice, question '+(at+1)+' of '+n+'</h1><div class="paper-case"><p class="stem" lang="th">'+esc(c.stem).replace(/\n/g,"<br>")+'</p>'+details+'</div><div class="paper-work"><h2 class="ask" id="askLabel">'+esc(q.ask)+'</h2>'+(meq?'':'<p class="help">Say it aloud as you would in the station. Notes are optional.</p>')+
   '<textarea class="examanswer" id="answerbox" aria-labelledby="askLabel" placeholder="'+(meq?'เขียนคำตอบ':'โน้ตสั้น ๆ')+'">'+esc(session.answer||"")+'</textarea>'+
@@ -224,7 +225,7 @@ function quiz(){
   '<h2>How well did you know it?</h2><div class="rating">'+[["again","Not yet","Back today"],["building","Nearly","Back tomorrow"],["confident","Got it","Back in 3 days"]].map(([r,t,w])=>'<button data-action="rate" data-rating="'+r+'"><strong>'+t+'</strong><span>'+w+'</span></button>').join("")+'</div></section>')+'</div></div>';
 }
 function finishPage(){
- const c=BYID[fin.id],ready=state.toPop?.includes(fin.id);
+ const c=BYID[fin.id],ready=activeWaiting().some(c=>c.id===fin.id);
  return '<header class="band pack-band"><h1>'+(ready?"That case is finished":caseDone(c)?"Done":"One step further")+'</h1><p id="popSay" role="status">'+(ready?"Tap the pill to pop it.":caseDone(c)?"This pill is out of your pack.":itemCount(c)+" of "+totalQ(c)+" questions done in this case.")+'</p>'+(ready?bigPill(c):'')+
   '<div class="band-foot"><p><strong>'+esc(c.title)+'</strong>You ticked '+fin.points+' of '+fin.total+' points</p></div></header><div class="submitrow finish-row"><button class="room-primary" id="popNext" data-action="quick" data-kind="'+fin.kind+'">One more question</button><button class="secondary" data-action="nav" data-tab="today">Done for now</button></div>';
 }

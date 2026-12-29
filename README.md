@@ -1,5 +1,12 @@
 # NL3 Sprint
 
+## v1.1 production-readiness candidate
+
+- Preserves the desktop split-pane layout, improved investigation tables, and revised clinical content. Unknown historical details remain unknown; simulated patients do not infer absence of fever or alcohol use from missing facts, and teach-back does not imply understanding before counselling.
+- New attempts use content edition 2. Records and drafts without an edition are pinned to the previously released edition 1: the 36 changed MEQ pages and earlier well-child rubric are preserved, including their exact marking weights, so old attempts can be reviewed and rescored without reinterpretation. This retains the original storage key and case IDs. The original history is educational review material, not a current clinical protocol.
+- The well-child station marks DTP-HB-Hib3, OPV3 and PCV catch-up separately; bare names, generic plans and explicit negation do not auto-credit. Archived pending pills do not count towards the active 73-case pack, without deleting the underlying attempts, notes or stars.
+- Run all seven suites, including node production-readiness.test.cjs, before promotion. Browser checks and additional independent clinical validation remain important.
+
 ## Full clinical realism revision
 
 The active bank contains **40 original MEQ papers and 33 OSCE stations**. Four approved MEQ benchmark variants remain unchanged; 19 legacy papers have five case-specific stages and 17 detailed papers have revised decision-oriented tasks. All prior MEQ versions and saved answer keys remain loadable for review; new practice and ward counts use the revised versions. All 33 OSCE briefs have been revised, with restrained patient openings and targeted multilingual question recognition where applicable. Existing scoring weights and supervised manikin gates are retained.

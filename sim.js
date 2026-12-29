@@ -33,13 +33,13 @@ const unopened=s=>s?.phase==="ready"&&!s.completed.length;
 const worthKeeping=s=>activeExam(s)&&!unopened(s)&&(!s.guided||hasCandidate(s)||Object.values(s.answers||{}).some(a=>a.trim()));
 function startSim(kind,n,id="",guided=false){
  if(worthKeeping(sim())&&!confirm(sim().guided?"Your practice "+unitWord(sim().kind)+" is not finished. Start a new one and lose it?":"Your exam is not finished. Start a new one and lose this "+unitWord(sim().kind)+"? The ones you finished stay saved."))return;
- state.simSession={uid:"exam"+sNow()+Math.random().toString(36).slice(2,6),kind,guided:!!guided,queue:makeQueue(kind,n,id),unit:0,phase:"ready",completed:[],createdAt:sNow(),page:0,answers:{},sealed:false,transcript:[],deadline:0,alerted:false,finishEarly:false};
+ state.simSession={uid:"exam"+sNow()+Math.random().toString(36).slice(2,6),kind,contentEdition:PaperEditions.CURRENT,guided:!!guided,queue:makeQueue(kind,n,id),unit:0,phase:"ready",completed:[],createdAt:sNow(),page:0,answers:{},sealed:false,transcript:[],deadline:0,alerted:false,finishEarly:false};
  examKind=kind;simViewRecord="";tab="sim";save();render();warmSemanticStation();window.scrollTo(0,0);
 }
 function launchUnit(){
  let s=sim(),c=eCase(s);if(!s||!c||!["ready","between"].includes(s.phase))return;
  simBusy=false;s.phase="running";s.page=0;s.answers={};s.checked={};s.sealed=false;s.transcript=[];s.chatDraft="";s.activeRole="patient";s.patientContext={};s.hint="";s.report="";s.startedAt=sNow();s.alerted=false;s.finishedEarly=false;activeRole="patient";chatDraft="";taskOpen=!(window.innerHeight<660);
- if(s.kind==="MEQ"){s.deadline=sNow()+MEQ_EXAM[c.id][0].minutes*60000;}
+ if(s.kind==="MEQ"){s.deadline=sNow()+PaperEditions.pages(c.id,s)[0].minutes*60000;}
  else{ s.deadline=sNow()+600000;const manikin=!!ClinicalProfiles.cases[c.id]?.manikin;activeRole=manikin?"exam":"patient";s.activeRole=activeRole;s.chatDraft="";s.transcript=[{role:manikin?"examiner":"patient",text:actors[c.id].opening,at:sNow()}];}
  save();render();window.scrollTo(0,0);
 }
@@ -50,11 +50,11 @@ function settleUnit(early=false){
  const timeUp=!early&&sim()?.phase==="running"&&examDay(sim()),late=timeUp?sNow()-sim().deadline:0;
  let s=sim(),c=eCase(s);if(!s||s.phase!=="running"||!c)return;
  let uid=s.uid+"-"+s.unit;if(simRecord(uid))return;
- let r={uid,id:c.id,kind:c.kind,at:sNow(),answers:{...s.answers},transcript:[...s.transcript],report:s.report||"",checked:{...s.checked},reviewed:false,early,score:null,rubricVersion:2,guided:!!s.guided};
+ let r={uid,id:c.id,kind:c.kind,at:sNow(),answers:{...s.answers},transcript:[...s.transcript],report:s.report||"",checked:{...s.checked},reviewed:false,early,score:null,rubricVersion:2,contentEdition:PaperEditions.edition(s),guided:!!s.guided};
  if(r.kind==="OSCE")StrictRubric.init(r);
  state.simHistory.push(r);s.completed.push(uid);
- const total=s.kind==="MEQ"?MEQ_EXAM[c.id].reduce((n,p)=>n+p.questions.length,0):1;
- const attempted=s.kind==="MEQ"?MEQ_EXAM[c.id].reduce((n,p,pi)=>n+p.questions.filter((q,qi)=>answeredQuestion(r,pi,qi)).length,0):Number(hasCandidate(r));
+ const total=s.kind==="MEQ"?PaperEditions.pages(c.id,s).reduce((n,p)=>n+p.questions.length,0):1;
+ const attempted=s.kind==="MEQ"?PaperEditions.pages(c.id,s).reduce((n,p,pi)=>n+p.questions.filter((q,qi)=>answeredQuestion(r,pi,qi)).length,0):Number(hasCandidate(r));
  r.attemptedCount=attempted;
  if(attempted){const xp=s.kind==="MEQ"?Math.round(30*attempted/total):20;state.xp+=xp;let dt=today();state.daily[dt]??={meq:0,osce:0,xp:0};state.daily[dt][s.kind==="MEQ"?"meq":"osce"]+=attempted;state.daily[dt].xp+=xp;}
  if(s.unit+1<s.queue.length){s.unit++;s.phase="between";s.deadline=0;warmSemanticStation();}
@@ -64,7 +64,7 @@ function settleUnit(early=false){
 }
 function turnPage(){
  let s=sim(),c=eCase(s);if(!s||!c||s.kind!=="MEQ"||s.phase!=="running")return;
- let pages=MEQ_EXAM[c.id];
+ let pages=PaperEditions.pages(c.id,s);
  if(s.page+1>=pages.length){settleUnit(false);return}
  s.page++;s.sealed=false;if(!s.guided)s.deadline+=pages[s.page].minutes*60000;s.alerted=false;save();if(tab==="sim"){render();window.scrollTo(0,0)}
 }
@@ -76,7 +76,7 @@ function tickExam(){
  let clock=document.getElementById("simClock");if(clock){clock.textContent=minutesText(t);clock.classList.toggle("urgent",t<=60);}
  let warning=document.getElementById("simWarning");if(warning){const note=s.kind==="OSCE"?OSCE_WARNING:MEQ_WARNING;warning.hidden=t>60;if(t<=60&&warning.textContent!==note)warning.textContent=note;}
  document.getElementById("room")?.classList.toggle("last",t<=60);
- let progress=document.getElementById("simTimebar");if(progress){let length=s.kind==="OSCE"?600:MEQ_EXAM[eCase(s).id][s.page].minutes*60;progress.style.width=(100*t/length)+"%";}
+ let progress=document.getElementById("simTimebar");if(progress){let length=s.kind==="OSCE"?600:PaperEditions.pages(eCase(s).id,s)[s.page].minutes*60;progress.style.width=(100*t/length)+"%";}
  if(s.kind==="OSCE"&&t<=60&&!s.alerted){s.alerted=true;save();try{if(navigator.vibrate)navigator.vibrate(100)}catch(e){}if(t>=55)Bells.ring("warn");}
 }
 function patientReply(c,text,role,context={}){return ClinicalEngine.resolve(c,text,role,context).text;}
@@ -102,7 +102,7 @@ function sendSimText(){
  let content=input.value.trim();if(!content)return;
  if(!s.guided&&remained(s)<=0){tickExam();return;}
  if(touchTyping())input.blur();
- s.patientContext ||= {};const role=activeRole;
+ s.patientContext ||= {};s.patientContext.contentEdition=PaperEditions.edition(s);const role=activeRole;
  let response=ClinicalEngine.resolve(c,content,role,s.patientContext);
  let index=s.transcript.length,unit=s.unit,startedAt=s.startedAt;
  s.transcript.push({role:"candidate",mode:response.mode,text:content,at:sNow(),facts:response.facts||[],method:response.method,confidence:response.confidence,unavailable:response.unavailable});
@@ -119,22 +119,22 @@ const fmtMark=n=>Number(n.toFixed(2)).toString();
 function scoreRecord(uid){
  let r=simRecord(uid),c=r&&BYID[r.id];if(!r||!c||feedbackLocked(uid))return;let score=0;
  if(r.kind==="OSCE"&&!hasCandidate(r))r.checked={};
- if(r.kind==="MEQ"&&r.rubricVersion===2){for(const [pi,p] of MEQ_EXAM[c.id].entries())for(const [qi,q] of p.questions.entries())if(!answeredQuestion(r,pi,qi))for(const x of StrictRubric.meqPoints(c.id,pi+"-"+qi,q))delete r.checked?.["meq2:"+x.id];}
+ if(r.kind==="MEQ"&&r.rubricVersion===2){for(const [pi,p] of PaperEditions.pages(c.id,r).entries())for(const [qi,q] of p.questions.entries())if(!answeredQuestion(r,pi,qi))for(const x of StrictRubric.meqPoints(c.id,pi+"-"+qi,q))delete r.checked?.["meq2:"+x.id];}
  if(r.rubricVersion===2){const m=r.kind==="OSCE"?StrictRubric.measure(r):StrictRubric.meqMeasure(r);score=m.percent;}
- else if(r.kind==="MEQ"){MEQ_EXAM[c.id].forEach((p,pi)=>p.questions.forEach((q,qi)=>{let n=q.points.reduce((a,_,i)=>a+(r.checked?.[pi+"-"+qi+":"+i]?1:0),0);score+=q.marks*n/q.points.length;}));}
- else score=100*c.points.reduce((a,_,i)=>a+(r.checked?.["station:"+i]?1:0),0)/c.points.length;
+ else if(r.kind==="MEQ"){PaperEditions.pages(c.id,r).forEach((p,pi)=>p.questions.forEach((q,qi)=>{let n=q.points.reduce((a,_,i)=>a+(r.checked?.[pi+"-"+qi+":"+i]?1:0),0);score+=q.marks*n/q.points.length;}));}
+ else {const points=PaperEditions.guided(c.id,0,r).points;score=100*points.reduce((a,_,i)=>a+(r.checked?.["station:"+i]?1:0),0)/points.length;}
  r.score=score;r.reviewed=true;
  if(r.kind==="MEQ"&&r.rubricVersion===2){
-  for(const [pi,p] of MEQ_EXAM[c.id].entries()){
+  for(const [pi,p] of PaperEditions.pages(c.id,r).entries()){
    // Older five-page cases prepend history/exam practice; only pages 3–5 map to guided questions.
    const index=PilotMEQ[c.id]?pi:pi-2;if(index<0||index>=c.qs.length||!answeredQuestion(r,pi,0))continue;
    const pts=StrictRubric.meqPoints(c.id,pi+"-0",p.questions[0]),total=pts.reduce((n,x)=>n+x.weight,0),earned=pts.reduce((n,x)=>n+(r.checked?.["meq2:"+x.id]?x.weight:0),0),ratio=earned/total;
    const old=state.results[keyFor(c.id,index)];
-   if(!old||old.at<=r.at)state.results[keyFor(c.id,index)]={id:c.id,index,rating:ratio>=.8?"confident":ratio>=.5?"building":"again",score:ratio,points:earned,total,due:sNow()+(ratio>=.8?72:ratio>=.5?24:6)*3600000,at:r.at,sourceUid:r.uid,answer:r.answers?.[pi+"-0"]||""};
+   if(!old||old.at<=r.at)state.results[keyFor(c.id,index)]={id:c.id,index,rating:ratio>=.8?"confident":ratio>=.5?"building":"again",score:ratio,points:earned,total,due:sNow()+(ratio>=.8?72:ratio>=.5?24:6)*3600000,at:r.at,contentEdition:PaperEditions.edition(r),sourceUid:r.uid,answer:r.answers?.[pi+"-0"]||""};
   }
  }
 
- if(r.kind==="OSCE"&&hasCandidate(r)&&(!state.results[keyFor(c.id,0)]||state.results[keyFor(c.id,0)].at<=r.at)){state.results[keyFor(c.id,0)]={id:c.id,index:0,rating:score>=80?"confident":score>=50?"building":"again",score:score/100,points:r.rubricVersion===2?StrictRubric.measure(r).earned:Math.round(score*c.points.length/100),total:r.rubricVersion===2?StrictRubric.measure(r).total:c.points.length,due:sNow()+(score>=80?72:score>=50?24:6)*3600000,at:r.at,sourceUid:r.uid,answer:r.report||""};}
+ if(r.kind==="OSCE"&&hasCandidate(r)&&(!state.results[keyFor(c.id,0)]||state.results[keyFor(c.id,0)].at<=r.at)){state.results[keyFor(c.id,0)]={id:c.id,index:0,rating:score>=80?"confident":score>=50?"building":"again",score:score/100,points:r.rubricVersion===2?StrictRubric.measure(r).earned:Math.round(score*PaperEditions.guided(c.id,0,r).points.length/100),total:r.rubricVersion===2?StrictRubric.measure(r).total:PaperEditions.guided(c.id,0,r).points.length,due:sNow()+(score>=80?72:score>=50?24:6)*3600000,at:r.at,contentEdition:PaperEditions.edition(r),sourceUid:r.uid,answer:r.report||""};}
  save();render();document.getElementById("reviewFoot")?.querySelector(".room-primary")?.focus({preventScroll:true});notify("Saved: "+Math.round(score)+"%");
 }
 const originalRender=render;
@@ -162,7 +162,7 @@ document.addEventListener("click",e=>{
  else if(a==="start"){startSim(el.dataset.kind,Number(el.dataset.n)||1,el.dataset.id||"");}
  else if(a==="semantic-enable"){SemanticLocal.enable();}
  else if(a==="guided"){startSim(el.dataset.kind||BYID[el.dataset.id]?.kind||"OSCE",1,el.dataset.id||"",true);}
- else if(a==="hint"&&s?.guided&&s.phase==="running"){chatDraft=document.getElementById("simInput")?.value||"";persistComposer();const r={id:eCase(s).id,transcript:s.transcript,kind:"OSCE"},list=StrictRubric.prepare(r)||[];const next=list.find(x=>!x.evidence&&x.label!==s.hint)||list[0];s.hint=next?.label||"Review your history and examination";save();render();}
+ else if(a==="hint"&&s?.guided&&s.phase==="running"){chatDraft=document.getElementById("simInput")?.value||"";persistComposer();const r={id:eCase(s).id,transcript:s.transcript,kind:"OSCE",contentEdition:PaperEditions.edition(s)},list=StrictRubric.prepare(r)||[];const next=list.find(x=>!x.evidence&&x.label!==s.hint)||list[0];s.hint=next?.label||"Review your history and examination";save();render();}
  else if(a==="resume"){tab="sim";tickExam();render();window.scrollTo(0,0);}
  else if(a==="begin"){if(examDay(s)&&["ready","between"].includes(s.phase))withMotion(()=>{launchUnit();Bells.ring("start");});else launchUnit();}
  else if(a==="walk"){corridor=null;render();window.scrollTo(0,0);}

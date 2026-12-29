@@ -108,7 +108,7 @@ const ClinicalEngine=(()=>{
  function respondFacts(p,rank,ctx,method="direct",opt={}){
    const fs=rank.map(x=>x.f||x),ids=fs.map(f=>f.id);
    ctx.topic=fs[fs.length-1].topic;ctx.last=ids;ctx.asked??=[];for(let id of ids)if(!ctx.asked.includes(id))ctx.asked.push(id);
-   return make(fs.map(f=>f.answer).join(" "),"patient",ids,{matched:[...new Set(fs.map(f=>f.g))],method,...opt});
+   return make(fs.map(f=>p.id==="o11"&&f.id==="vaccine"&&ctx.contentEdition===1?PaperEditions.oldO11Rubric.items.find(x=>x.fact==="vaccine").explain:f.answer).join(" "),"patient",ids,{matched:[...new Set(fs.map(f=>f.g))],method,...opt});
  }
  function report(c,t,ctx,p){
    const a=actors[c.id],pol=polite(p);
@@ -410,18 +410,17 @@ const ClinicalEngine=(()=>{
  // Route strongly identified history topics before generic timing or symptom words.
  // If the authored profile has no requested detail, say so rather than invent a fact
  // or award an unrelated history mark. Unavailable contextual details bypass embeddings.
- // What a patient says when the station has no line for a question. These stay in
- // character, never earn a mark, and "no fever" fits the temperature of every
- // station that reaches it (all are 37.1 °C or lower, or none is given).
+ // Unscripted history is unknown, not negative. Responses are in character but
+ // cannot introduce new clinical findings. No current vital sign establishes past symptoms.
  const UNSTATED={
-   fever:(p,e)=>(p.parent?"น้อง":"")+"ไม่มีไข้"+e,
-   alcohol:(p,e)=>p.parent?"น้องยังเล็กอยู่เลย"+e+" ไม่ได้ดื่ม"+e:"ปกติไม่ได้ดื่ม"+e,
+   fever:(p,e)=>"ไม่แน่ใจเรื่องไข้"+e,
+   alcohol:(p,e)=>p.parent?"คุณหมอหมายถึงประวัติของเด็กหรือคนในบ้าน"+(p.gender==="m"?"ครับ":"คะ"):"เรื่องนี้ขอไม่ตอบตอนนี้นะ"+(p.gender==="m"?"ครับ":"คะ"),
    thunder:(p,e)=>"จำไม่ได้แน่ชัดว่าปวดขึ้นมาเร็วแค่ไหน"+e,
-   cervical_screen:(p,e)=>p.parent||p.gender==="m"?"ไม่เคยตรวจ"+e:"จำไม่ได้ว่าเคยตรวจครั้งสุดท้ายเมื่อไร"+e,
-   contracep:(p,e)=>p.parent?"น้องยังเล็กอยู่เลย"+e:"เรื่องนี้ยังไม่แน่ใจว่าต้องตอบอย่างไร"+e+" คุณหมอช่วยถามให้เจาะจงอีกนิดได้ไหม"+(p.gender==="m"?"ครับ":"คะ"),
-   lmp:(p,e)=>p.parent?"น้องยังไม่มีประจำเดือน"+e:p.gender==="m"?"ผมไม่มีประจำเดือนครับ":"จำวันที่แน่นอนไม่ได้"+e,
-   anticoag:(p,e)=>"ไม่แน่ใจว่ายาที่ใช้มีตัวไหนเป็นยาแบบนั้นไหม"+e+" จำชื่อยาไม่ได้ทั้งหมด"+e,
-   current_pain:(p,e)=>"ตอนนี้บอกยาก"+e+" ก็ประมาณที่เล่าไป"+e
+   cervical_screen:(p,e)=>"จำรายละเอียดการตรวจไม่ได้แน่ชัด"+e,
+   contracep:(p,e)=>"เรื่องนี้ยังไม่แน่ใจว่าต้องตอบอย่างไร"+e+" คุณหมอช่วยถามให้เจาะจงอีกนิดได้ไหม"+(p.gender==="m"?"ครับ":"คะ"),
+   lmp:(p,e)=>"ไม่แน่ใจเรื่องนี้"+e,
+   anticoag:(p,e)=>"ไม่แน่ใจเรื่องยาที่คุณหมอถาม"+e,
+   current_pain:(p,e)=>"ตอนนี้บอกยาก"+e
  };
  // "Do you understand what I explained?" asked in the Ask box instead of Explain.
  const teachBack=t=>/เข้าใจ(?:ที่|สิ่งที่|คำ)?.{0,12}(?:หมอ|ผม|ดิฉัน)?.{0,6}(?:อธิบาย|บอก|พูด|แนะนำ)|(?:อธิบาย|บอก|พูด|แนะนำ).{0,12}เข้าใจ|^(?:คุณ|คุณแม่)?\s*(?:พอ)?เข้าใจ(?:ไหม|หรือเปล่า|หรือไม่|ตรงกันไหม)|(?:ช่วย|ลอง|ขอให้).{0,10}ทวน|ทวน(?:ให้|สิ่งที่|คำ|ความเข้าใจ|อีก)|teach.?back|do you understand (?:what|my|the plan)|does that make sense|^(?:มี)?(?:อะไร)?(?:สงสัย|คำถาม).{0,12}ไหม|any questions/.test(t);
@@ -445,7 +444,7 @@ const ClinicalEngine=(()=>{
    }
    // Avoid fuzzy matches for explicit topics entirely absent from an authored profile.
    const topic=/ดื่มเหล้า|ดื่มสุรา|แอลกอฮอล์|alcohol|drink beer/.test(t)&&!p.facts.some(f=>f.id==="alcohol")?"alcohol":
-     /มีไข้ไหม|ตัวร้อนไหม|fever\b/.test(t)&&!p.facts.some(f=>/fever|ไข้/i.test(f.label+" "+f.pattern))&&!/และ|\band\b|หรือ/.test(t)?"fever":"";
+     /มีไข้|ตัวร้อน|เคยไข้|fever\b/.test(t)&&!p.facts.some(f=>/fever|ไข้/i.test(f.label+" "+f.pattern))&&!/และ|\band\b|หรือ/.test(t)?"fever":"";
    if(topic)return make(UNSTATED[topic](p,polite(p)),"patient",[],{unavailable:true,method:"context"});
    return null;
  }
@@ -487,11 +486,13 @@ const ClinicalEngine=(()=>{
      if(role==="exam"&&/^(?:ขอ)?ตรวจร่างกาย(?:ทั้งหมด)?(?:ครับ|ค่ะ|คะ)?$|^(?:physical exam(?:ination)?|general exam(?:ination)?|examine (?:the )?patient)$/i.test(t))return make("Examiner: Please specify the examination or system you wish to assess (e.g. vital signs, general appearance, or focused examination).","exam",[],{examiner:true});
      return examiner(c,t,role,ctx);
    }
-   if(role==="report")return report(c,t,ctx,p);
-   if(teachBack(t)&&!(c.id==="o14"&&!ctx.disclosed)&&!(c.id==="o25"&&!ctx.disclosed)){
-     if(c.id==="o14"||c.id==="o15"||c.id==="o25"){const r=report(c,t,ctx,p);if(!r.examiner)return {...r,mode:"patient",facts:[]};}
-     return make(/สงสัย|คำถาม|questions/.test(t)?a.concern:"พอเข้าใจ"+pol+" แต่อยากให้คุณหมอช่วยสรุปอีกครั้งว่าต้องทำอะไรต่อ"+pol,"patient",[],{unavailable:true,method:"context"});
+   if(teachBack(t)&&(role==="patient"||role==="report")){
+     if(c.id==="o14"||c.id==="o15"||c.id==="o25"){const r=report(c,t,ctx,p);if(!r.examiner)return {...r,mode:role,facts:[]};}
+     // An invitation for questions is not proof of comprehension or prior explanation.
+     const question=/สงสัย|คำถาม|questions/.test(t);
+     return make(question?a.concern:"คุณหมอช่วยอธิบายให้ฟังอีกครั้งได้ไหม"+(p.gender==="m"?"ครับ":"คะ"),role,[],{unavailable:true,method:"context"});
    }
+   if(role==="report")return report(c,t,ctx,p);
    const revised=revisedHistory(p,t,ctx);if(revised)return revised;
    const scoped=scopedHistory(p,t,ctx);if(scoped)return scoped;
    if(!histQuestion(t)){
