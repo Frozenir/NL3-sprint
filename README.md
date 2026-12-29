@@ -160,3 +160,14 @@ Following the independent re-check, concept-local Thai/English polarity and revi
 - `notify()` uses one live region, so messages cannot get stuck and screen readers can announce them.
 - A loading screen is drawn before the case files arrive. App icons are in `icons/`.
 - Checked: 30 screens at 320, 360, 390, 683, 820, 844, 1366 and 1920 px in Chromium, and at phone and laptop size in WebKitGTK. A physical iPhone and a screen reader remain untested.
+
+## Clinical realism pilot — 29 December 2026
+
+**Cases → Realism pilot** offers four original staged MEQ papers and four revised OSCE stations. It is intentionally a small, source-informed benchmark rather than a new general content-expansion batch.
+
+- MEQ m41 (acute chest pain at a district hospital), m42 (paediatric dark urine/oedema with acute reassessment), m43 (head injury with deterioration/transfer), m44 (lower abdominal pain and surgical decisions). Five or six timed pages, 22–23 minutes and exactly 100 weighted practice marks each. Specific tasks include initial actions, structured interpretation of numeric results, prescription/order writing, communication, referral/handover, re-evaluation and discharge planning. The m41 ECG is a synthetic trace with a text fallback; all clinical data are fictional.
+- The upgraded MEQs have separate IDs so older papers m21, m13, m19 and m25 and their saved review keys remain available. The regular bank now holds 44 MEQs and 33 OSCEs. The new papers are linked to existing relevant competency/topic references and modestly favoured for an unseen practice session; no recall frequencies change.
+- OSCE o01 (chest pain), o02 (tremor), o12 (paediatric pallor), o14 (breaking bad news): fewer unsolicited clues, narrower high-precision bilingual intent anchors, explicit compound requests, independent CBC/film/reticulocyte/ferritin findings, and a staged communication response with teach-back limited to disclosed information. Existing rubric IDs and stored attempts are retained. No blanket reduction in evidence thresholds; unknown findings remain unavailable; critical items still require review.
+- Current clinical references appear in each debrief. Simulations are original educational cases, not official exam questions or scores. Private study PDFs informed exam structure and are not distributed. Real-device use and independent clinician validation are still required.
+
+Run the existing four suites plus `node realism-pilot.test.cjs` for focused acceptance checks.

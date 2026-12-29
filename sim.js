@@ -25,7 +25,7 @@ const caseMinutes=c=>c.kind==="OSCE"?10:MEQ_EXAM[c.id].reduce((n,p)=>n+p.minutes
 function makeQueue(kind,n,id){
  if(id&&n===1)return [id];
  const recent=new Set(state.simHistory.filter(r=>r.kind===kind).slice(-Math.max(4,n)).map(r=>r.id));
- const candidates=idsFor(kind).map(id=>({id,rank:-StudyUpgrade.priority(id,state.simHistory)-ExpansionPlanner.caseBonus(id,kind,state.officialChecked)+(recent.has(id)?20:0)+(BYID[id].priority==="Core"?0:5)+Math.random()})).sort((a,b)=>a.rank-b.rank).map(p=>p.id);
+ const candidates=idsFor(kind).map(id=>({id,rank:-StudyUpgrade.priority(id,state.simHistory)-ExpansionPlanner.caseBonus(id,kind,state.officialChecked)+(recent.has(id)?20:0)+(BYID[id].priority==="Core"?0:5)+((kind==="MEQ"?RealismMEQ.ids:["o01","o02","o12","o14"]).includes(id)&&!recent.has(id)?-6:0)+Math.random()})).sort((a,b)=>a.rank-b.rank).map(p=>p.id);
  return candidates.slice(0,n);
 }
 // A door you only looked at, or a practice case with nothing in it, can be replaced without asking.

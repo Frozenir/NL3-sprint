@@ -130,9 +130,13 @@ const ClinicalEngine=(()=>{
    if(c.id==="o14"){
      const disclose=/(?:ผล(?:ตรวจ|ชิ้นเนื้อ).*?(?:มะเร็ง|เนื้อร้าย)|(?:ยืนยัน|พบ)ว่า.*(?:มะเร็ง|เนื้อร้าย)|เป็นมะเร็ง(?:จริง|เต้านม)|you have (?:breast )?cancer|biopsy (?:shows|confirms).*(?:cancer|carcinoma)|invasive carcinoma)/i.test(t);
      if(disclose&&!/(?:ไม่(?:ได้|ใช่|พบ|เป็น|มี|ยืนยัน)|ไม่.*(?:มะเร็ง|เนื้อร้าย)|\b(?:no|not|negative for|benign)\b.*(?:cancer|carcinoma))/.test(t)&&!ctx.disclosed&&!isQuestion(t)){ctx.disclosed=true;return make(a.history[4].t,"report",["disclosure"])}
-     if(/ทวน|สรุป|เข้าใจไหม|มีอะไรสงสัย|มีคำถามไหม|teach.?back|any questions|tell me what you understand/.test(t)&&ctx.disclosed)return make(a.history[6].t,"report",["teachback"]);
+     if(!ctx.disclosed&&/ข่าว.*(?:ไม่ดี|ไม่ค่อยดี)|ผล.*ไม่เป็นอย่างที่หวัง|ผล.*น่าเป็นห่วง|difficult news|bad news|unfortunately/.test(t)){ctx.warned=true;return make("ค่ะ... คุณหมอค่อย ๆ บอกนะคะ ดิฉันพร้อมฟังแล้วค่ะ","report");}
+     if(/ทวน|สรุป|เข้าใจไหม|มีอะไรสงสัย|มีคำถามไหม|teach.?back|any questions|tell me what you understand/.test(t)&&ctx.disclosed)return make(ctx.planExplained?a.history[6].t:"ดิฉันเข้าใจว่าเป็นมะเร็งค่ะ แต่ยังไม่รู้ว่าต้องทำอย่างไรต่อ","report",["teachback"]);
      if(/เสียใจ|ขอโทษ|เข้าใจ.*ความรู้สึก|ยาก.*รับ|take your time|i am sorry|must be difficult|empath/.test(t))return make(ctx.disclosed?"(น้ำตาคลอ) ขอบคุณค่ะ ขอเวลาทำใจสักครู่นะคะ":"ขอบคุณค่ะ ดิฉันพร้อมฟังผลแล้วค่ะ","report");
-     if(/ขั้นตอน|แผน|รักษา|ส่งต่อ|next step|treat|plan/.test(t)&&ctx.disclosed)return make(a.history[5].t,"report");
+     if(/ขั้นตอน|แผน|รักษา|ส่งต่อ|next step|treat|plan|staging|ตรวจเพิ่มเติม/.test(t)&&ctx.disclosed){
+       if(!isQuestion(t)&&/ส่งต่อ|ตรวจเพิ่มเติม|ประเมินระยะ|staging|specialist|oncology|วางแผน/.test(t))ctx.planExplained=true;
+       return make(ctx.planExplained?"ค่ะ แล้วนัดต่อไปต้องพาใครมาด้วยไหมคะ":"ถ้ามีทางรักษา อยากทราบว่าต้องเริ่มอย่างไรต่อค่ะ","report");
+     }
      return make(ctx.disclosed?"ค่ะ ดิฉันยังรู้สึกกังวลอยู่ แต่พร้อมค่อย ๆ ฟังค่ะ":"ค่ะ คุณหมอค่อย ๆ อธิบายให้ฟังหน่อยนะคะ","report");
    }
    if(c.id==="o15"){
@@ -159,7 +163,56 @@ const ClinicalEngine=(()=>{
    if(/อธิบาย|แนะนำ|คุณจะ|เราจะ|เราควร|follow.up|explain|counsel/i.test(t)){if(!ctx.reportConcern){ctx.reportConcern=true;return make(a.concern,"report")}return make("เข้าใจมากขึ้นแล้ว"+pol,"report")}
    return make("Examiner: Your stated findings and assessment are recorded.","report",[],{examiner:true});
  }
- function examiner(c,t,role,ctx){const r=ClinicalLanguage.resolve(c,t,role,ctx);return {...r,method:"direct",facts:(r.matched||[]).map(i=>(role==="exam"?"e":"t")+i)};}
+ // Named tests in the anaemia station are independent requests; a compound order
+ // must return all explicitly requested results, not merely the highest-scoring term.
+ function examiner(c,t,role,ctx){
+   if(c.id==="o12"&&role==="test"){
+     const tests=[/\bcbc\b|complete blood count|เม็ดเลือด|ความสมบูรณ์ของเลือด|\bhb\b|\bmcv\b/i,/ferritin|iron studies|iron profile|เฟอร์ริติน|ธาตุเหล็ก/i,/\bpbs\b|peripheral (?:blood )?(?:smear|film)|blood film|สเมียร์/i,/reticulocyte|\bretic\b|เรติคูโลไซต์|เม็ดเลือดแดงตัวอ่อน/i];
+     const clauses=t.split(/(?:แต่|และ|,|;|\band\b|\bbut\b)/i).filter(x=>!declinedRequest(x.trim())&&!/^\s*(?:ไม่เอา|ไม่ขอ|ไม่ต้อง|skip|without)/i.test(x));
+     const ids=tests.flatMap((pattern,i)=>clauses.some(clause=>pattern.test(clause))?[i]:[]);
+     if(ids.length)return make(ids.map(i=>actors.o12.tests[i].t).join("\n"),"test",ids.map(i=>"t"+i),{matched:ids,examiner:true,confidence:"high"});
+   }
+   const r=ClinicalLanguage.resolve(c,t,role,ctx);return {...r,method:"direct",facts:(r.matched||[]).map(i=>(role==="exam"?"e":"t")+i)};
+ }
+ // High-precision, independently authored intent anchors for the benchmark stations.
+ // No blanket threshold decrease: only explicit clinical concepts can earn direct evidence.
+ const benchmarkIntents={
+   o01:[
+     ["site",/เจ็บ(?:ตรง|บริเวณ|แถว|ที่)ไหน|ปวด(?:ตรง|บริเวณ|แถว|ที่)ไหน|where (?:exactly )?(?:is|does).*pain|pain location/],
+     ["radiation",/ร้าว(?:ไป|ถึง|มั้ย|ไหม)|ลามไป|radiat|spread (?:to|anywhere)/],
+     ["family",/(?:คนในบ้าน|คนที่บ้าน|ครอบครัว|ทางบ้าน|ญาติ).*(?:โรคหัวใจ|หัวใจ|เสียชีวิต|อายุ)|family history.*(?:heart|cardiac|coronary)|(?:parent|sibling).*(?:heart attack|heart disease)/]
+   ],
+   o02:[
+     ["rest",/วางมือ|มือ(?:อยู่)?นิ่ง|อยู่นิ่ง|(?:ตอน|ขณะ)พัก|at rest|resting tremor/],
+     ["action",/กินข้าว|ใช้ช้อน|ใช้มือ|จับแก้ว|ถือแก้ว|เขียน(?:หนังสือ|ชื่อ)|หยิบของ|while (?:eating|writing|holding)|kinetic tremor|action tremor/],
+     ["posture",/เหยียดแขน|ยื่นแขน|กางแขน|outstretch|postural tremor/]
+   ],
+   o12:[
+     ["milk",/นม(?:วัว|กี่|วันละ|มาก|เท่า)|ดื่มนม|กินนม|cow.s milk|milk intake|how much milk/],
+     ["diet",/กิน(?:ข้าว|เนื้อ|ผัก|อาหาร)|อาหาร(?:อะไร|แบบไหน)|eat (?:meat|vegetables)|diet|iron.rich food/],
+     ["pica",/กินดิน|กินของแปลก|\bpica\b/]
+   ],
+   o14:[
+     ["perception",/ก่อน(?:มา|วันนี้).*(?:รู้|ทราบ|เข้าใจ)|(?:เข้าใจ|ทราบ|รู้).*(?:โรค|เรื่อง|ผลตรวจ|ผลชิ้นเนื้อ|ความเจ็บป่วย|ของตัวเอง)|คิดว่า.*(?:ผล|โรค)|what (?:do you know|have you been told)|understanding of (?:your|the)/],
+     ["invitation",/พร้อม(?:ที่)?(?:จะ)?ฟัง|อยาก(?:รู้|ทราบ|ฟัง).*ผล|อยากให้.*อธิบาย|how much.*(?:know|information)|ready to hear/],
+     ["support",/มาคนเดียว|ใครมาด้วย|อยาก.*(?:ญาติ|สามี|คนที่ไว้ใจ).*ด้วย|someone with you|support person/]
+   ]
+ };
+ function benchmarkHistory(p,t,ctx){
+   const patterns=benchmarkIntents[p.id];if(!patterns)return null;
+   // Back radiation/tearing is a specific red flag, not generic radiation.
+   if(p.id==="o01"&&/ร้าว.*หลัง|ฉีก|tearing|radiat.*back/.test(t))return null;
+   // Do not treat a declarative diagnosis or a refusal to ask as a history question.
+   if(/^(?:ไม่(?:ได้|ขอ|ต้อง|จำเป็นต้อง)?(?:ถาม|ซัก)|do not ask|don't ask|skip asking)/.test(t))return make("Examiner: No history question was asked.","patient",[],{examiner:true,unavailable:true,method:"context"});
+   const matches=patterns.filter(([,pattern])=>pattern.test(t)).map(([id])=>p.facts.find(f=>f.id===id)).filter(Boolean);
+   if(!matches.length)return null;
+   // If there are multiple explicit anchors, always answer each. For one anchor in a
+   // compound question, preserve the original recognizer for other independent concepts.
+   if(matches.length===1&&/และ|หรือ|กับ|แล้ว|,|\band\b|\bor\b/.test(t)){
+     const r=rankHistory(p,t);for(const x of chooseRank(r,t))if(x.score>=13&&!matches.some(f=>f.id===x.f.id)&&x.matches.some(m=>!r.find(y=>y.f.id===matches[0].id)?.matches.includes(m)))matches.push(x.f);
+   }
+   return respondFacts(p,matches,ctx,"direct",{confidence:"high"});
+ }
  function rankHistory(p,t){
    let rank=p.facts.map(f=>scoreFact(t,f)).filter(x=>x.score>0);
    const family=/(?:ครอบครัว|ทางบ้าน|ญาติ|คนในบ้านมีใคร|คนที่บ้านมีใคร|family|parent|sibling)/.test(t);
@@ -407,7 +460,10 @@ const ClinicalEngine=(()=>{
      if(examRequest(t)&&!tests.length&&!/ขออนุญาตซัก|ขอตรวจสอบชื่อ|ตรวจประวัติ/.test(t))return examiner(c,t,"exam",ctx);
    }
    if(c.id==="o14"&&/(?:ผล(?:ตรวจ|ชิ้นเนื้อ).*?(?:มะเร็ง|เนื้อร้าย)|(?:ยืนยัน|พบ)ว่า.*(?:มะเร็ง|เนื้อร้าย)|you have (?:breast )?cancer|biopsy (?:shows|confirms).*(?:cancer|carcinoma))/.test(t)&&!isQuestion(t))return report(c,t,ctx,p);
+   if(c.id==="o14"&&!isQuestion(t)&&/ข่าว.*(?:ไม่ดี|ไม่ค่อยดี)|ผล.*ไม่เป็นอย่างที่หวัง|ผล.*น่าเป็นห่วง|difficult news|bad news|unfortunately/.test(t))return report(c,t,ctx,p);
+   if(c.id==="o14"&&ctx.disclosed&&!isQuestion(t)&&/เสียใจ|ขอโทษ|เข้าใจ.*ความรู้สึก|ให้เวลา|พักก่อน|take your time|i am sorry|ตรวจเพิ่มเติม|ส่งต่อ|วางแผนการรักษา|staging/.test(t))return report(c,t,ctx,p);
    if(c.id==="o14"&&ctx.disclosed&&/ทวน|เข้าใจไหม|มีคำถาม|สงสัยไหม|teach.?back|any questions/.test(t))return report(c,t,ctx,p);
+   const benchmark=benchmarkHistory(p,t,ctx);if(benchmark)return benchmark;
    if(/อายุเท่า|อายุกี่|กี่ขวบ|how old|your age|patient age|child.s age/.test(t))return make(p.age==="ไม่ระบุ"?"ขอไม่ระบุอายุนะคะ":(p.parent?"น้องอายุ ":"อายุ ")+p.age+pol,"patient",["age"]);
    if(/ชื่ออะไร|ขอทราบชื่อ|ขอชื่อ|ชื่อคุณ|what.s your name|what is your name|your name|confirm.*name/.test(t))return make((p.parent?"เป็น":"ชื่อ")+p.person+pol,"patient",["identity"]);
    if(opening(t)&&!assoc(t))return make(a.opening,"patient",["opening"]);

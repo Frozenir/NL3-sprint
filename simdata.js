@@ -38,7 +38,7 @@ const MEQ_EXAM=Object.fromEntries(MEQ.map(c=>[c.id,buildExamPages(c)]));
 const H=(k,t)=>({k,t});
 const actors={};
 const A=(id,name,opening,history,exam,tests,concern)=>actors[id]={name,opening,history,exam,tests,concern};
-A("o01","คุณสมชาย","หมอครับ ผมแน่นหน้าอกมากเลยครับ เริ่มตอนขึ้นบันไดเมื่อชั่วโมงที่แล้ว",
+A("o01","คุณสมชาย","หมอครับ ผมเจ็บแน่นหน้าอกครับ",
 [
  H("เริ่ม|เมื่อไหร่|onset|duration|นาน|เกิด","เริ่มประมาณ 1 ชั่วโมงก่อน เดินขึ้นบันไดแล้วเป็นทันที พักแล้วไม่ดีขึ้นครับ"),
  H("ตำแหน่ง|ตรงไหน|location|site|ร้าว|radiat|แขน|กราม|character|ลักษณะ|แบบไหน|แน่น|severity|คะแนน|pain","เจ็บแน่นเหมือนมีอะไรหนักกดกลางหน้าอก ร้าวไปแขนซ้าย ความรุนแรงประมาณ 8/10 ครับ"),
@@ -52,7 +52,7 @@ A("o01","คุณสมชาย","หมอครับ ผมแน่นห�
 ],
 [H("vital|ชีพจร|ความดัน|bp|spo|oxygen|สัญญาณชีพ","BP 142/87 mmHg, HR 101/min, RR 22/min, SpO₂ 95% RA, T 36.8°C."),H("general|ทั่วไป|inspect|appearance|ดู","Alert, anxious, mildly diaphoretic; no cyanosis."),H("heart|cardiac|ฟังหัวใจ|jvp|หัวใจ","Regular rhythm, normal S1/S2, no murmur; JVP not raised."),H("lung|chest|ปอด|ฟังปอด|breath","Equal expansion, clear breath sounds bilaterally."),H("pulse|แขน|สองข้าง|ชีพจร|ขา|leg|dvt","Peripheral pulses equal; no unilateral leg swelling.")],
 [H("ecg|ekg|คลื่นไฟฟ้า","12-lead ECG: ST elevation in leads II, III and aVF; reciprocal ST depression in I and aVL."),H("troponin|trop","Initial high-sensitivity troponin is elevated. Repeat testing as clinically appropriate."),H("cxr|x-ray|film|เอกซเรย์","No pneumothorax or widened mediastinum on this film.")],"หมอครับ ผมต้องทำยังไงต่อ อันตรายไหมครับ?");
-A("o02","คุณมาลี","มือดิฉันสั่นเวลาหยิบจับของค่ะ เป็นมาสักพักแล้ว",
+A("o02","คุณมาลี","มือดิฉันสั่นค่ะ รู้สึกว่ามันไม่เหมือนเดิม",
 [
  H("เริ่ม|onset|duration|นาน|เมื่อไหร่","เป็นมาประมาณ 2 ปี ค่อย ๆ มากขึ้น ไม่ได้เกิดทันทีค่ะ"),H("พัก|rest|ถือ|postur|action|เขียน|writing|ทำอะไร|kinetic","สั่นเวลาเขียนหนังสือ จับแก้วน้ำ หรือเหยียดแขนออกไปค่ะ วางมือไว้บนตักแทบไม่สั่น"),H("ข้าง|symmetr|ซ้าย|ขวา|bilateral","เป็นทั้งสองมือค่ะ ข้างขวาชัดกว่าเล็กน้อย"),H("เดิน|gait|ช้า|slowness|แข็ง|rigid|balance|ล้ม|fall","เดินปกติ ไม่ได้ตัวแข็งหรือเคลื่อนไหวช้าลงค่ะ ไม่เคยล้ม"),H("กาแฟ|caffeine|stress|เครียด|alcohol|เหล้า","ดื่มกาแฟวันละสองแก้ว เวลาตื่นเต้นหรือดื่มกาแฟจะสั่นมากขึ้นค่ะ"),H("ครอบครัว|family|พ่อ|แม่","คุณแม่เคยมือสั่นคล้ายกันตอนอายุมากขึ้นค่ะ"),H("ไทรอยด์|thyroid|ใจสั่น|น้ำหนัก|ร้อน|sweat","น้ำหนักเท่าเดิม ไม่ใจสั่น ไม่ขี้ร้อนค่ะ"),H("ยา|medic|แพ้|allerg|โรค","ไม่มียาประจำ ไม่ใช้ยาเสพติด ไม่แพ้ยาค่ะ")
 ],
@@ -112,12 +112,12 @@ A("o11","คุณแม่ของน้องอิง","วันนี้�
 ],
 [H("weight|น้ำหนัก|length|ยาว|height|ศีรษะ|head|growth","Weight 7.4 kg, length 66 cm, head circumference 43 cm. Growth trend follows prior trajectory; plot on appropriate chart."),H("general|ตรวจ|physical|ร่างกาย","Alert, interactive, no concerning abnormal examination findings; hips and heart exam unremarkable."),H("develop|พัฒนาการ","Age-appropriate observed gross motor, fine motor, language and social interaction.")],
 [],"ถ้าเริ่มอาหารตอนนี้น้องยังต้องกินนมแม่ไหมคะ?");
-A("o12","คุณแม่ของน้องต้น","ลูกดูซีดมาสักพักค่ะ ไม่ค่อยยอมกินข้าว",
+A("o12","คุณแม่ของน้องต้น","ลูกดูซีดลงค่ะ เลยพามาตรวจ",
 [
  H("เริ่ม|onset|นาน|duration|ซีด","สังเกตว่าซีดมาสองเดือน ค่อย ๆ ซีดลงค่ะ"),H("อาหาร|diet|นม|milk|เนื้อ|iron|กิน","ดื่มนมวัวประมาณ 4–5 กล่องต่อวัน ไม่ค่อยกินเนื้อสัตว์หรือผักค่ะ"),H("อ่อนเพลีย|เหนื่อย|activity|symptom|pica|ดิน","ยังเล่นได้ แต่เหนื่อยง่ายขึ้น ไม่กินดินค่ะ"),H("เลือด|bleeding|ถ่ายดำ|stool|อุจจาระ|parasite","ไม่ถ่ายดำ ไม่เห็นเลือด ไม่มีเลือดออกง่ายค่ะ"),H("ไข้|infection|โรค|chronic|jaundice|เหลือง","ไม่มีไข้เรื้อรัง ไม่ตัวเหลืองค่ะ"),H("ครอบครัว|family|thal|ธาลัส|ซีด","ไม่ทราบว่ามีธาลัสซีเมียในครอบครัวไหม พ่อแม่ไม่เคยตรวจค่ะ"),H("คลอด|birth|พัฒนาการ|growth","คลอดครบกำหนด พัฒนาการตามวัย น้ำหนักขึ้นช้าช่วงหลังค่ะ")
 ],
 [H("vital|bp|ชีพจร|heart","HR 105/min, RR 23, afebrile; perfusion adequate."),H("general|pallor|ซีด|jaundice|เหลือง","Conjunctival pallor; no jaundice."),H("abd|ตับ|ม้าม|liver|spleen","No hepatosplenomegaly."),H("growth|น้ำหนัก|height|length","Growth trend: modest slowing of weight gain; plot values by age.")],
-[H("cbc|mcv|hb|เลือด","Hb 8.7 g/dL, MCV 63 fL, RDW elevated; platelet count normal."),H("ferritin|iron|ธาตุเหล็ก","Ferritin low, with no evidence of significant inflammation."),H("film|pbs|smear","Microcytosis and hypochromia; anisopoikilocytosis.")],"ต้องให้กินยาเหล็กนานเท่าไรคะ?");
+[H("cbc|mcv|hb|เลือด","CBC: Hb 8.7 g/dL, Hct 27.7%, RBC 4.4 ×10⁶/µL, MCV 63 fL, RDW 18.7%, WBC 8.5 ×10³/µL, platelets 320 ×10³/µL."),H("ferritin|iron|ธาตุเหล็ก","Ferritin 5 ng/mL; CRP 1 mg/L (laboratory reference <5 mg/L)."),H("film|pbs|smear","Microcytosis and hypochromia; anisopoikilocytosis."),H("retic|reticulocyte|เม็ดเลือดแดงตัวอ่อน","Reticulocytes 1.0%; absolute reticulocyte count 44 ×10³/µL.")],"ต้องให้กินยาเหล็กนานเท่าไรคะ?");
 A("o13","คุณแม่ของน้องข้าว","ลูกมีไข้สูงสองวันแล้วค่ะ ไม่มีไอ",
 [
  H("ไข้|fever|temperature|วัด|duration|นาน","ไข้สูงสุด 39.1°C สองวันแล้ว ไข้ลงบ้างหลังให้ยาลดไข้ค่ะ"),H("กิน|feeding|intake|ดื่ม|ปัสสาวะ|urine|wet","ยังดื่มน้ำได้ แต่กินข้าวลดลง ปัสสาวะยังมีหลายครั้งค่ะ"),H("ไอ|cough|น้ำมูก|หายใจ|หอบ|diarr|ถ่าย|อาเจียน|vomit","ไม่มีไอ น้ำมูก หายใจหอบ ถ่ายเหลว หรืออาเจียนค่ะ"),H("เจ็บ|pain|ปัสสาวะแสบ|dysuria|กลิ่น|flank|ท้อง","ยังบอกอาการไม่ได้ ไม่เห็นร้องตอนปัสสาวะ ปัสสาวะกลิ่นแรงขึ้นนิดหน่อยค่ะ"),H("ซึม|letharg|ชัก|seizure|ผื่น|rash|คอแข็ง","ไม่ได้ซึม ไม่มีชักหรือผื่นค่ะ"),H("วัคซีน|vaccine|immuni|โรค|underlying|ประวัติ|uti|ป่วย","วัคซีนตามวัย ไม่มีโรคประจำตัว ไม่เคยเป็น UTI ค่ะ"),H("สัมผัส|contact|ยา|antibiotic|แพ้|allerg","ไม่มีคนป่วยใกล้ชิด ให้พาราเซตามอลอย่างเดียว ไม่แพ้ยาค่ะ")

@@ -17,6 +17,8 @@ const ResultPictures=(()=>{
  const ECG={
   // o01: ST elevation in II, III and aVF, ST depression in I and aVL. Rate 101.
   inferior:{rate:101,leads:{...each(NORMAL,()=>({tAt:.25})),I:B(.08,.02,.55,.1,-.06,{st:-.1,tAt:.25}),II:B(.13,.1,.8,.05,.24,{st:.2,tAt:.25,tw:.05})}},
+  // Original district-hospital MEQ: limb voltages derive from I and II.
+  inferior64:{rate:64,leads:{...each(NORMAL,()=>({tAt:.27})),I:B(.08,.02,.55,.1,-.06,{st:-.1}),II:B(.13,.1,.8,.05,.24,{st:.2})}},
   // o22: sinus 96, 1 mm horizontal ST depression in V4 to V6.
   lateral:{rate:96,leads:each(NORMAL,k=>/V[456]/.test(k)?{st:-.105,t:.14,tAt:.275,tw:.032}:{tAt:.26})},
   // o23: sinus tachycardia 112, flat T waves, prominent U waves.
@@ -74,6 +76,7 @@ const ResultPictures=(()=>{
   "o27:rhythm0":{name:"Monitor",art:()=>strip("slowwide"),from:DRAWN,text:"Monitor: organized slow wide-complex rhythm, 36/min.",wide:true},
   "o27:rhythm1":{name:"Monitor",art:()=>strip("organized"),from:DRAWN,text:"Monitor: organized rhythm, 48/min;",wide:true},
   "o27:rhythm2":{name:"Monitor",art:()=>strip("sinus"),from:DRAWN,text:"Monitor: organized sinus rhythm, 96/min;",wide:true},
+  "m41:1":{name:"12-lead ECG",art:()=>twelve("inferior64"),from:DRAWN,wide:true,text:MEQ_EXAM.m41[1].results[0][1]},
   "m31:2":{name:"Monitor",art:()=>strip("vf"),from:DRAWN,wide:true}
  };
  // file, picture, authors, DOI, CC BY version, what was changed

@@ -7,7 +7,7 @@ const scripts=[...fs.readFileSync("index.html","utf8").matchAll(/<script src="([
 for(const f of scripts)vm.runInContext(fs.readFileSync(f,"utf8"),context,{filename:f});
 let n=0;
 function check(name,fn){fn();console.log("PASS "+name);n++}
-check("Old bank retained and new cases/station available",()=>{assert.equal(run("MEQ.length"),40);assert.equal(run("OSCE.length"),33);assert.match(html.innerHTML,/Today's flow/);});
+check("Old bank retained and new cases/station available",()=>{assert.equal(run("MEQ.length"),44);assert.equal(run("OSCE.length"),33);assert.match(html.innerHTML,/Today's flow/);});
 for(const id of ["m23","m24","m25","m26","m27","m28","m29","m30","m31","m32","m33","m34","m35","m36","m37","m38","m39","m40"]){
  check(id+" eight-stage case and 100 marks",()=>{
    assert.equal(run(`MEQ_EXAM.${id}.length`),8);
@@ -125,7 +125,7 @@ check("Procedures are distinct across cross-listed levels",()=>{
  assert.equal(run('HistoryModel.officialFilter({search:"lumbar puncture",category:"Procedure"}).length'),2);
 });
 check("Targeted practice links and gaps are not automatic completion",()=>{
- assert.equal(run('Object.keys(CouncilData.caseLinks).length'),73);
+ assert.equal(run('Object.keys(CouncilData.caseLinks).length'),77);
  assert.ok(run('Object.keys(CouncilData.caseLinks).every(c=>!!BYID[c])'));
  assert.ok(run('Object.values(CouncilData.caseLinks).flat().every(id=>CouncilData.byId[id].verified)'));
  assert.ok(run('HistoryModel.targetedCases("S-085",BANK).some(c=>c.id==="m23")'));
@@ -491,14 +491,14 @@ check("OSCE screen files and fonts are retained offline",()=>{
 check("My pack, wards and notes follow what has been tried",()=>{
  const before=run('JSON.stringify([state,session,tab])');
  run('state={...fresh(),simHistory:[],simSession:null};session=null;tab="library";render()');
- assert.match(html.innerHTML,/73 notes are hidden/);assert.ok(!html.innerHTML.includes(run('BYID.m02.title')));
+ assert.match(html.innerHTML,/77 notes are hidden/);assert.ok(!html.innerHTML.includes(run('BYID.m02.title')));
  run('examKind="MEQ";caseWard="med";tab="exam";render()');assert.ok(!html.innerHTML.includes(run('esc(BYID.m02.title)')));
- assert.equal(run('WARDS.reduce((n,w)=>n+BANK.filter(c=>wardOf(c)===w.id).length,0)'),73);
+ assert.equal(run('WARDS.reduce((n,w)=>n+BANK.filter(c=>wardOf(c)===w.id).length,0)'),77);
  run('caseWard="";begin(BYID.m02);completeRating("confident");completeRating("confident")');assert.equal(run('state.toPop.length'),0);
  run('completeRating("confident")');assert.equal(run('state.toPop.join()'),"m02");assert.match(html.innerHTML,/Tap the pill to pop it/);
- run('tab="progress";render()');assert.match(html.innerHTML,/73 left in your pack/);
- run('popPill("m02");popping="";render()');assert.match(html.innerHTML,/72 left in your pack/);
- run('tab="library";render()');assert.match(html.innerHTML,/72 notes are hidden/);assert.ok(html.innerHTML.includes(run('esc(BYID.m02.title)')));
+ run('tab="progress";render()');assert.match(html.innerHTML,/77 left in your pack/);
+ run('popPill("m02");popping="";render()');assert.match(html.innerHTML,/76 left in your pack/);
+ run('tab="library";render()');assert.match(html.innerHTML,/76 notes are hidden/);assert.ok(html.innerHTML.includes(run('esc(BYID.m02.title)')));
  assert.equal(run('validateBackup({...JSON.parse(JSON.stringify(state)),toPop:["nope","m02","m02"],lastBackup:"x"}).toPop.join()'),"m02");
  context.__b=before;run('[state,session,tab]=JSON.parse(__b);render()');
 });

@@ -80,7 +80,7 @@ function home(){
 /* ---------- Cases ---------- */
 const kindToggle=()=>'<div class="segment" role="group" aria-label="Exam">'+["OSCE","MEQ"].map(k=>'<button aria-pressed="'+(examKind===k)+'" data-sim-action="kind" data-kind="'+k+'">'+k+', '+(k==="OSCE"?OSCE:MEQ).length+'</button>').join("")+'</div>';
 const clockChoice=()=>modeSwitch()+'<p class="help">'+(timed()?(examKind==="OSCE"?'10 minutes, marks at the end.':'Each page has its own clock, marks at the end.'):(examKind==="OSCE"?'No clock. Ask for a hint if you are stuck.':'No clock. Check each page as you go.'))+'</p>';
-function caseNote(c){const s=caseScore(c);return (c.priority==="Core"?"Core topic":"High yield")+(caseDone(c)?s===null?", done":", done, "+Math.round(s)+"%":caseTried(c)?", started":"");}
+function caseNote(c){const s=caseScore(c);return ((RealismMEQ.ids.includes(c.id)||["o01","o02","o12","o14"].includes(c.id))?"Realism pilot · ":"")+(c.priority==="Core"?"Core topic":"High yield")+(caseDone(c)?s===null?", done":", done, "+Math.round(s)+"%":caseTried(c)?", started":"");}
 const caseRow=c=>line(caseDone(c)?"is-done":"",'<span lang="th">'+esc(c.stem.split("\n")[0])+'</span>',caseNote(c),openAttrs(c.kind,c.id));
 const inOrder=arr=>[...arr].sort((a,b)=>caseDone(a)-caseDone(b)||(b.priority==="Core")-(a.priority==="Core"));
 function caseResults(){
@@ -102,7 +102,8 @@ function renderExamLobby(){
  if(WARD_BY[caseWard])return wardPage(WARD_BY[caseWard]);
  const id=unseenId(examKind),weak=examKind==="OSCE"?weakestStation():null,unit=n=>plural(n,unitWord(examKind)),full=examKind==="OSCE"?10:8;
  const mock=(n,name,time)=>line("",name,time,'data-sim-action="start" data-kind="'+examKind+'" data-n="'+n+'"');
- return header("Pick a ward")+examBanner()+kindToggle()+clockChoice()+'<label class="field"><span class="sr-only">Find a case</span><input type="search" class="search" id="casesearch" placeholder="Find a case: chest pain, ไข้" value="'+esc(caseSearch)+'"></label><div class="cases-grid"><div><div id="caselist">'+caseResults()+'</div>'+
+ const pilot=examKind==="MEQ"?RealismMEQ.ids:["o01","o02","o12","o14"];
+ return header("Pick a ward")+examBanner()+kindToggle()+clockChoice()+'<section class="section"><h2>Realism pilot</h2><p class="help">Source-informed benchmark encounters · diagnosis concealed</p><ul class="line line-case">'+pilot.map(id=>caseRow(BYID[id])).join("")+'</ul></section>'+'<label class="field"><span class="sr-only">Find a case</span><input type="search" class="search" id="casesearch" placeholder="Find a case: chest pain, ไข้" value="'+esc(caseSearch)+'"></label><div class="cases-grid"><div><div id="caselist">'+caseResults()+'</div>'+
   '<button class="room-primary wide" '+openAttrs(examKind,id)+'>'+(id?"Surprise me with an unseen one":"All seen. Pick what I need most")+'</button></div><div>'+
   '<h2>Mock exam, always timed</h2><ul class="line">'+mock(3,unit(3),examKind==="OSCE"?"30 minutes, marks after all three":"66 to 81 minutes, marks after all three")+mock(full,"Full mock, "+unit(full),(examKind==="OSCE"?"100 minutes":"176 to 216 minutes")+" plus breaks")+
   (weak?line("","Repeat your weakest station",esc(BYID[weak.id].title)+", "+Math.round(weak.score)+"%",'data-sim-action="start" data-kind="OSCE" data-n="1" data-id="'+weak.id+'"'):'')+'</ul>'+
