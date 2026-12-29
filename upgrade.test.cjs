@@ -538,4 +538,19 @@ check("Timed OSCE ends in the corridor and practice does not",()=>{
  run('state.simSession=null;startSim("OSCE",2,"",true);launchUnit();settleUnit(true)');assert.ok(!html.innerHTML.includes("corridor"));
  context.__b=before;run('[state,session,tab]=JSON.parse(__b);corridor=null;render()');
 });
+check("Only work worth keeping asks before it is replaced",()=>{
+ const before=run('JSON.stringify([state,session,tab])');
+ run('state={...fresh(),simHistory:[],simSession:null};startSim("OSCE",3)');assert.equal(run('worthKeeping(sim())'),false);
+ run('launchUnit()');assert.equal(run('worthKeeping(sim())'),true);
+ run('state.simSession=null;startSim("OSCE",1,"o01",true);launchUnit()');assert.equal(run('worthKeeping(sim())'),false);
+ run('sim().transcript.push({role:"candidate",text:"เจ็บตรงไหน"})');assert.equal(run('worthKeeping(sim())'),true);
+ run('state.simSession=null;startSim("MEQ",1,"m01",true);launchUnit()');assert.equal(run('worthKeeping(sim())'),false);
+ run('saveAnswer(0,"ACS")');assert.equal(run('worthKeeping(sim())'),true);
+ context.__b=before;run('[state,session,tab]=JSON.parse(__b);render()');
+});
+check("The home screen icons exist and work offline",()=>{
+ const m=JSON.parse(fs.readFileSync("manifest.webmanifest","utf8"));assert.ok(m.icons.some(i=>i.sizes==="512x512"&&i.purpose==="maskable"));
+ for(const i of m.icons)assert.ok(fs.existsSync(i.src),i.src);
+ for(const f of ["icon-180","icon-192","icon-512"])assert.ok(fs.readFileSync("sw.js","utf8").includes('"./icons/'+f+'.png"'),f);
+});
 console.log(n+" upgrade checks passed");

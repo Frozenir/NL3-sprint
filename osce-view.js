@@ -44,7 +44,7 @@ function renderOSCEExam(s){
  const c=eCase(s),t=remained(s),last=!s.guided&&t<=60,n=s.queue.length;
  drawnTurns.length=0;s.transcript.forEach((m,i)=>drawnTurns.push(roomTurn(m,i,c,s)));
  return '<div class="room'+(last?" last":"")+'" id="room" data-room="'+esc(roomKey(s))+'"><header class="room-head"><div class="room-bar"><div class="room-clock" role="timer">'+
-  (s.guided?'<span class="room-time">Practice</span><span class="room-left">no clock</span>':'<span class="room-time" id="simClock">'+minutesText(t)+'</span>'+sticker(s.unit+1,"sticker-given")+'<span class="room-left">left'+(n>1?'<span class="room-of">, station '+(s.unit+1)+' of '+n+'</span>':'<span class="room-total"> of 10:00</span>')+'</span>')+
+  (s.guided?'<span class="room-time room-word">Practice</span><span class="room-left">no clock</span>':'<span class="room-time" id="simClock">'+minutesText(t)+'</span>'+sticker(s.unit+1,"sticker-given")+'<span class="room-left">left'+(n>1?'<span class="room-of">, station '+(s.unit+1)+' of '+n+'</span>':'<span class="room-total"> of 10:00</span>')+'</span>')+
   '</div><div class="room-exits"><button class="room-link" data-sim-action="leave">Leave</button><button class="room-link" data-sim-action="end-station">'+(s.guided?'Finish':'Finish early')+'</button></div></div>'+
   '<p class="room-warning" id="simWarning" role="status" '+(last?'':'hidden')+'>'+(last?OSCE_WARNING:'')+'</p>'+
   '<div class="room-case"><h1>'+esc(c.stem)+'</h1><div class="room-task" id="roomTask" '+(taskOpen?'':'hidden')+'><p>'+esc(c.task)+'</p>'+

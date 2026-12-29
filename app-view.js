@@ -111,7 +111,9 @@ function renderExamLobby(){
 
 /* ---------- Notes ---------- */
 // The list shows cases already tried, so a note never gives one away. Each note opens on its own page.
-const noteMisses=id=>StudyUpgrade.mistakes(visibleExamHistory()).filter(x=>x.id===id);
+// Marking the whole history is slow, so each drawing of the notes does it once.
+let missedNow=null;
+const noteMisses=id=>(missedNow??=StudyUpgrade.mistakes(visibleExamHistory())).filter(x=>x.id===id);
 const noteStarred=id=>state.bookmarks.includes(id);
 const recallCount=c=>{const f=HistoryModel.mappings[c.id];return HistoryModel.records.filter(r=>r.kind===c.kind&&r.family===f).length;};
 function noteRow(c){
@@ -119,6 +121,7 @@ function noteRow(c){
  return '<li class="w-'+w.id+'"><button data-action="note" data-id="'+c.id+'"><span class="swatch" aria-hidden="true">'+(noteStarred(c.id)?STAR:'')+'</span><span class="line-text"><strong>'+esc(c.title)+'</strong><span>'+w.en+', '+c.kind+(s===null?'':', '+Math.round(s)+'%')+(noteStarred(c.id)?', starred':'')+(state.myNotes?.[c.id]?', has your note':'')+'</span></span>'+(miss?'<span class="to-fix">'+miss+' to fix</span>':'')+'<span class="chev">'+NEXT+'</span></button></li>';
 }
 function noteList(){
+ missedNow=null;
  const q=noteSearch.trim().toLowerCase(),tried=BANK.filter(caseTried),pool=notesAll?BANK:tried,last=c=>Math.max(0,...recordsOf(c).map(r=>r.at),...Object.values(state.results).filter(r=>r.id===c.id).map(r=>r.at));
  const fits={all:()=>true,fix:c=>noteMisses(c.id).length>0,star:c=>noteStarred(c.id)}[noteShow];
  const arr=pool.filter(c=>(!noteWard||wardOf(c)===noteWard)&&fits(c)&&(!q||[c.title,c.system,WARD_BY[wardOf(c)].en,WARD_BY[wardOf(c)].th,state.myNotes?.[c.id]||"",...c.summary].join(" ").toLowerCase().includes(q))).map(c=>[last(c),c]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
@@ -155,6 +158,7 @@ function noteSections(c){
 }
 const noteStepByKey=key=>{const [a,b]=key.split("-").map(Number);return noteStep(noteSections(BYID[noteOpen])[a].steps[b],key);};
 function notePage(c){
+ missedNow=null;
  const w=WARD_BY[wardOf(c)],s=caseScore(c),star=noteStarred(c.id),miss=noteMisses(c.id),n=recallCount(c),sections=noteSections(c),pilot=PilotOSCE[c.id];
  return '<header class="band note-band w-'+w.id+'"><div class="band-top"><button class="back" data-action="note" data-id="">'+BACK+'All notes</button><button class="icon star" data-action="note-star" data-id="'+c.id+'" aria-pressed="'+star+'" title="'+(star?"Remove star":"Star this note")+'">'+STAR+'<span class="sr-only">Star this note</span></button></div><h1 tabindex="-1">'+esc(c.title)+'</h1><p>'+w.en+', '+c.kind+(s===null?'':', your last mark '+Math.round(s)+'%')+'</p>'+(n?'<p>This topic group came up '+plural(n,"time")+' in the '+c.kind+' recalls.</p>':'')+'</header>'+
  '<div class="note-grid"><div class="note-side"><section class="pocket w-'+w.id+'"><div class="stitch"><h2>Remember</h2><ul>'+c.summary.map(p=>'<li>'+esc(p)+'</li>').join("")+'</ul><p class="pitfall"><strong>Watch out.</strong> '+esc(c.pitfall)+'</p></div></section>'+
@@ -199,7 +203,7 @@ function settings(){
   '<section class="box"><h2>OSCE room</h2><div class="room-settings">'+bellSwitch()+pictureSwitch()+'</div>'+ResultPictures.credits()+'</section>'+
   '<section class="box"><h2>Backup</h2><p>'+backupText()+' Progress stays in this browser on this device. It does not sync, so save a copy now and then.</p><div class="submitrow"><button class="room-primary" data-action="export">Save a copy</button><button class="secondary" data-action="import">Restore a copy</button><button class="secondary" data-action="exportprevious">Save the version before my last restore</button><label class="hide" for="importFile">Backup file</label><input class="hide" type="file" id="importFile" accept="application/json"></div></section>'+
   semanticCard()+
-  '<section class="box"><h2>Put it on your home screen</h2><p>On iPhone, open this page in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. It also works offline.</p></section>';
+  '<section class="box"><h2>Put it on your home screen</h2><p>On iPhone, open this page in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. It also works offline.</p><p>The home screen app keeps its own progress and starts empty. Save a copy here first, then restore it there. Safari itself can clear a site\'s progress if you don\'t open it for a week.</p></section>';
 }
 
 /* ---------- Guided practice ---------- */

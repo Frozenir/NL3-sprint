@@ -10,6 +10,9 @@ a{color:var(--ink);text-underline-offset:3px}
 .empty{padding:20px;background:var(--paper);border-radius:4px 20px 20px 20px;color:var(--soft)}
 .storage-warning{padding:10px 20px;background:var(--butter);font-size:15px;line-height:22px}
 
+/* Shown until the case files have loaded */
+.boot{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;padding:20px;background:var(--lead);text-align:center}.boot strong{font-family:var(--title);font-size:32px;line-height:46px}
+
 /* Frame */
 .page{padding:16px 20px 32px}.main{padding-bottom:calc(76px + env(safe-area-inset-bottom));min-width:0}
 .nav{position:fixed;z-index:10;left:0;right:0;bottom:0;display:flex;padding:4px 8px max(8px,env(safe-area-inset-bottom));background:#fff;border-top:2px solid var(--paper)}
@@ -38,7 +41,7 @@ a{color:var(--ink);text-underline-offset:3px}
 .segment{display:flex;gap:4px;padding:4px;background:var(--paper);border-radius:27px;margin:8px 0 16px}.segment button{flex:1;min-height:46px;padding:6px 14px;border-radius:23px;background:none;font-size:16px;line-height:20px;font-weight:700}.segment button:hover{background:var(--tint)}.segment :is([aria-pressed=true],.active){background:var(--ink)!important;color:#fff}
 .ticks input,.history-table input{flex:none;width:26px;height:26px;margin:0;accent-color:var(--ink);cursor:pointer}
 .bar{height:10px;border-radius:5px;background:var(--pale);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ink);border-radius:5px}
-.toast{position:fixed;z-index:100;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 20px;border-radius:22px;background:var(--deep);color:#fff;font-size:16px;line-height:24px;font-weight:700;text-align:center}
+.toast{position:fixed;z-index:100;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 20px;border-radius:22px;background:var(--deep);color:#fff;font-size:16px;line-height:24px;font-weight:700;text-align:center;pointer-events:none}.toast:empty{padding:0}
 
 body:has(.shell) .toast{top:auto;bottom:calc(88px + env(safe-area-inset-bottom))}
 
@@ -185,3 +188,4 @@ button.time{text-align:left}button.time:hover{text-decoration:underline;text-dec
  .page .stops{margin:6px -32px 0}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation-duration:.01ms!important;animation-delay:0s!important}}
+.search[type=date]{padding:10px 12px 10px 16px}

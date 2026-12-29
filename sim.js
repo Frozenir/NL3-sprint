@@ -28,16 +28,17 @@ function makeQueue(kind,n,id){
  const candidates=idsFor(kind).map(id=>({id,rank:-StudyUpgrade.priority(id,state.simHistory)-ExpansionPlanner.caseBonus(id,kind,state.officialChecked)+(recent.has(id)?20:0)+(BYID[id].priority==="Core"?0:5)+Math.random()})).sort((a,b)=>a.rank-b.rank).map(p=>p.id);
  return candidates.slice(0,n);
 }
+// A door you only looked at, or a practice case with nothing in it, can be replaced without asking.
+const unopened=s=>s?.phase==="ready"&&!s.completed.length;
+const worthKeeping=s=>activeExam(s)&&!unopened(s)&&(!s.guided||hasCandidate(s)||Object.values(s.answers||{}).some(a=>a.trim()));
 function startSim(kind,n,id="",guided=false){
- if(sim()&&["running","between","ready"].includes(sim().phase)){
-   if(!confirm("An exam session is already in progress. Start a new session and discard the unfinished one? Completed cases/stations will remain saved."))return;
- }
+ if(worthKeeping(sim())&&!confirm(sim().guided?"Your practice "+unitWord(sim().kind)+" is not finished. Start a new one and lose it?":"Your exam is not finished. Start a new one and lose this "+unitWord(sim().kind)+"? The ones you finished stay saved."))return;
  state.simSession={uid:"exam"+sNow()+Math.random().toString(36).slice(2,6),kind,guided:!!guided,queue:makeQueue(kind,n,id),unit:0,phase:"ready",completed:[],createdAt:sNow(),page:0,answers:{},sealed:false,transcript:[],deadline:0,alerted:false,finishEarly:false};
  examKind=kind;simViewRecord="";tab="sim";save();render();warmSemanticStation();window.scrollTo(0,0);
 }
 function launchUnit(){
  let s=sim(),c=eCase(s);if(!s||!c||!["ready","between"].includes(s.phase))return;
- simBusy=false;s.phase="running";s.page=0;s.answers={};s.checked={};s.sealed=false;s.transcript=[];s.chatDraft="";s.activeRole="patient";s.patientContext={};s.hint="";s.report="";s.startedAt=sNow();s.alerted=false;s.finishedEarly=false;activeRole="patient";chatDraft="";taskOpen=true;
+ simBusy=false;s.phase="running";s.page=0;s.answers={};s.checked={};s.sealed=false;s.transcript=[];s.chatDraft="";s.activeRole="patient";s.patientContext={};s.hint="";s.report="";s.startedAt=sNow();s.alerted=false;s.finishedEarly=false;activeRole="patient";chatDraft="";taskOpen=!(window.innerHeight<660);
  if(s.kind==="MEQ"){s.deadline=sNow()+MEQ_EXAM[c.id][0].minutes*60000;}
  else{ s.deadline=sNow()+600000;const manikin=!!ClinicalProfiles.cases[c.id]?.manikin;activeRole=manikin?"exam":"patient";s.activeRole=activeRole;s.chatDraft="";s.transcript=[{role:manikin?"examiner":"patient",text:actors[c.id].opening,at:sNow()}];}
  save();render();window.scrollTo(0,0);
@@ -165,7 +166,7 @@ document.addEventListener("click",e=>{
  else if(a==="resume"){tab="sim";tickExam();render();window.scrollTo(0,0);}
  else if(a==="begin"){if(examDay(s)&&["ready","between"].includes(s.phase))withMotion(()=>{launchUnit();Bells.ring("start");});else launchUnit();}
  else if(a==="walk"){corridor=null;render();window.scrollTo(0,0);}
- else if(a==="leave"){tab="exam";save();render();window.scrollTo(0,0);}
+ else if(a==="leave"){if(unopened(s))state.simSession=null;tab="exam";save();render();window.scrollTo(0,0);}
  else if(a==="seal"&&s?.phase==="running"&&s.kind==="MEQ"&&!s.sealed){if(remained(s)<=0){tickExam();return;}s.sealed=true;save();render();}
  // Practice pages turn when asked. In a timed case a page that is handed in can skip the rest of its wait.
  else if(a==="next-page"&&s?.phase==="running"&&s.kind==="MEQ"&&(s.guided||s.sealed)){if(!s.guided){if(remained(s)<=0){tickExam();return;}s.deadline=sNow();}turnPage();}

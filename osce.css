@@ -66,7 +66,7 @@
  .room-head{grid-row:1/-1;max-height:none;display:flex;flex-direction:column;padding-bottom:20px}
  .room-bar{display:contents}.room-clock{flex-direction:column;gap:0;padding:24px 32px 0;order:0}.room-warning{order:1}.room-case{order:2}.room-modes{order:3}.room-head .storage-warning{order:4}
  .room-exits{order:5;margin-top:auto;padding:12px 32px 0;gap:24px}
- .room-time{font-size:84px;line-height:92px}.room-left{font-size:16px}
+ .room-time{font-size:84px;line-height:92px}.room-word{font-size:60px;line-height:80px}.room-left{font-size:16px}
  .room .room-warning{padding:10px 32px 0}
  .room-case{padding:16px 32px}.room-case h1{font-size:21px;line-height:33px}.room-task[hidden]{display:block}.room-task{padding-top:10px}.room-toggle{display:none}
  .room .storage-warning{padding:12px 32px}
@@ -189,3 +189,5 @@
 @media(min-width:900px){.sticker-given{align-self:flex-start;order:-1;margin-bottom:6px;width:56px;height:40px;font-size:22px}.result-card img{max-height:460px}.turn-result{max-width:760px}}
 .credits summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:4px}.credits ul{padding-left:20px}.credits li{margin:8px 0;overflow-wrap:anywhere}.credits a{display:inline-block;min-height:28px}
 @media(max-width:899px){.result-art .ecg-line{stroke-width:.65}.result-art .ecg text{font-size:6px}}
+/* On narrow phones the clock and the sticker say enough */
+@media(max-width:389px){.room-left{display:none}}

@@ -152,3 +152,11 @@ Following the independent re-check, concept-local Thai/English polarity and revi
 - `result-pictures.js`: 15 results in 11 OSCE stations and one MEQ rhythm are shown as pictures. ECGs, monitor strips and the capnograph are drawn from numbers; seven photographs are in `media/`, with sources and licences in `media/CREDITS.md`. In practice the written report can be opened under the picture. In a timed station it appears only in the review.
 - Only the display changes. The transcript keeps the written result, so marking is the same. Results as pictures (`state.pictures`) and bells (`state.bells`) can be turned off at the door and in Settings.
 - Choosing a picture for a station is a content decision. A clinician should confirm the pictures and drawn traces before wider use.
+
+## Phase 14 — production-style UX pass
+
+- `navigation.js`: the phone's Back button and gesture move between screens instead of closing the app, a reload returns to the same screen, and a second quick tap (under 450 ms) cannot press the button that replaces the first one.
+- A door that was only opened, or a practice case with nothing in it, is dropped on Leave and replaced without a question.
+- `notify()` uses one live region, so messages cannot get stuck and screen readers can announce them.
+- A loading screen is drawn before the case files arrive. App icons are in `icons/`.
+- Checked: 30 screens at 320, 360, 390, 683, 820, 844, 1366 and 1920 px in Chromium, and at phone and laptop size in WebKitGTK. A physical iPhone and a screen reader remain untested.
