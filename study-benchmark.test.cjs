@@ -49,7 +49,7 @@ for(const id of ["o02","o11"])check(id+" station review shows mark rules, no new
 });
 check("study library available without any attempt; unexpanded notes unchanged",()=>{
  run("state=fresh();state.simHistory=[];state.simSession=null;tab='library';openNote('')");for(const id of ["o02","o11","m41"]){run("StudyBenchmarkView.query("+JSON.stringify(id)+");render()");assert.match(html.innerHTML,new RegExp('data-id="'+id+'"'));}
- run("openNote('m42')");assert.doesNotMatch(html.innerHTML,/depth-note/);assert.match(html.innerHTML,/The case, page by page/);
+ run("openNote('m01')");assert.doesNotMatch(html.innerHTML,/depth-note/);assert.match(html.innerHTML,/The case, page by page/);
 });
 check("offline app shell includes both new scripts and stylesheet",()=>{
  const sw=fs.readFileSync("sw.js","utf8");

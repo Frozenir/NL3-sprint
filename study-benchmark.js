@@ -150,8 +150,11 @@ const StudyBenchmark=(()=>{
    }
   }
  };
- Object.assign(topics,StudyOsceDepth.build());
+ Object.assign(topics,StudyOsceDepth.build(),StudyMeqDepth.build());
  // Match the current edition only. Historic papers are deliberately untouched.
  const get=(id,record)=>!record||PaperEditions.edition(record)===PaperEditions.CURRENT?topics[id]:undefined;
- return Object.freeze({topics,get,criterion:(id,key,record)=>get(id,record)?.criteria[key],answer:(id,key,record)=>get(id,record)?.answers?.[key]});
+ return Object.freeze({topics,get,criterion:(id,key,record)=>get(id,record)?.criteria[key],answer:(id,key,record)=>get(id,record)?.answers?.[key],
+  questionRule:(id,key,record)=>get(id,record)?.questionRules?.[key],
+  split:(id,key,record,weight)=>get(id,record)?StudyMeqDepth.split(id,key,weight):[],
+  safety:(id,key,record)=>get(id,record)?StudyMeqDepth.safety(id,key):""});
 })();

@@ -6,7 +6,7 @@ const StudyBenchmarkView=(()=>{
  const bullets=arr=>'<ul class="depth-bullets">'+arr.map(text=>'<li>'+esc(text)+'</li>').join("")+'</ul>';
  const references=t=>'<details class="depth-sources"><summary>Clinical references</summary><ul>'+t.refs.map(([label,url])=>'<li><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a></li>').join("")+'</ul><p class="help">Original educational synthesis. Verify current Thai guidance and local protocols for clinical care.</p></details>';
  function libraryResults(){
-  const q=librarySearch.trim().toLowerCase(),priority=["o32","o27","o30","o33","o24","o01","o17","o20","o23","o26","o03","o31","o22"];
+  const q=librarySearch.trim().toLowerCase(),priority=["o32","o27","o30","o33","o24","o01","o17","o20","o23","o26","o03","o31","o22","m41","m49","m51","m52","m59","m66","m74","m77","m67","m76","m45","m71","m75","m73","m42"];
   const topics=Object.entries(StudyBenchmark.topics).filter(([id,t])=>{
    const c=BYID[id];
    return (!libraryKind||c.kind===libraryKind)&&(!libraryWard||wardOf(c)===libraryWard)&&(!q||[id,c.title,c.system,t.title,t.subtitle,...t.quick].join(" ").toLowerCase().includes(q));
@@ -20,7 +20,9 @@ const StudyBenchmarkView=(()=>{
  function refreshLibrary(){const el=document.getElementById("depthLibraryResults");if(el)el.innerHTML=libraryResults();}
  function criterion(id,key,record,weight,critical){
   const c=StudyBenchmark.criterion(id,key,record);if(!c)return "";
-  return '<div class="depth-criterion"><p><strong>Credit · '+esc(String(weight))+' '+(weight===1?"mark":"marks")+'</strong> '+esc(c[0])+'</p><p class="depth-insufficient"><strong>Insufficient:</strong> '+esc(c[1])+'</p>'+(c[2]?'<p><strong>Case response:</strong> <span lang="th">'+esc(c[2])+'</span></p>':'')+(critical?'<p class="depth-safety"><strong>Safety-critical:</strong> confirm explicitly; unsafe contradictions do not earn the criterion.</p>':'')+'</div>';
+  const parts=StudyBenchmark.split(id,key,record,weight),safety=StudyBenchmark.safety(id,key,record);
+  const partView=parts.length?'<details class="depth-submarks"><summary>Component credit guide · '+parts.length+' parts</summary><ul>'+parts.map(p=>'<li><span>'+esc(p.label)+'</span><strong>'+esc(fmtMark(p.weight))+' pt</strong></li>').join("")+'</ul><p class="help">Proposed subdivision of this block only. Rounded for display. Existing practice tick is still all-or-none; this guide is not an automatic mark.</p></details>':"";
+  return '<div class="depth-criterion"><p><strong>Credit · '+esc(fmtMark(weight))+' '+(weight===1?"mark":"marks")+'</strong> '+esc(c[0])+'</p><p class="depth-insufficient"><strong>Insufficient:</strong> '+esc(c[1])+'</p>'+(c[2]?'<p><strong>Case response:</strong> <span lang="th">'+esc(c[2])+'</span></p>':'')+partView+(safety?'<p class="depth-safety"><strong>Safety-critical — no credit for unsafe contradiction:</strong> '+esc(safety)+'</p>':critical?'<p class="depth-safety"><strong>Safety-critical:</strong> confirm explicitly; unsafe contradictions do not earn the criterion.</p>':'')+'</div>';
  }
  function answer(id,key,record){
   const arr=StudyBenchmark.answer(id,key,record);if(!arr)return "";
@@ -32,13 +34,15 @@ const StudyBenchmarkView=(()=>{
  }
  function walkthrough(c){
   const t=StudyBenchmark.get(c.id),r={contentEdition:PaperEditions.CURRENT};
-  const rows=items=>'<ul class="depth-marklist">'+items.map(x=>'<li><div class="depth-markhead"><strong>'+esc(x.label)+'</strong><span>'+x.weight+' pt</span></div>'+criterion(c.id,x.id,r,x.weight,x.critical)+'</li>').join("")+'</ul>';
+  const rows=items=>'<ul class="depth-marklist">'+items.map(x=>'<li><div class="depth-markhead"><strong>'+esc(x.label)+'</strong><span>'+esc(fmtMark(x.weight))+' pt</span></div>'+criterion(c.id,x.id,r,x.weight,x.critical)+'</li>').join("")+'</ul>';
   if(c.kind==="OSCE"){
    const groups=new Map(),items=StrictRubric.prepare({id:c.id,kind:c.kind,contentEdition:PaperEditions.CURRENT,transcript:[]});
    for(const x of items){if(!groups.has(x.category))groups.set(x.category,[]);groups.get(x.category).push(x);}
    return models(c,r)+'<h3>Mark scheme · '+items.reduce((n,x)=>n+x.weight,0)+' marks</h3><p class="help">Every criterion has an explicit credit rule and an example that does not earn it. Award only independent criteria demonstrated; no double credit.</p>'+[...groups].map(([g,i])=>'<details class="depth-group" open><summary>'+esc(g)+' · '+i.reduce((n,x)=>n+x.weight,0)+' marks</summary>'+rows(i)+'</details>').join("");
   }
-  return models(c,r)+'<h3>Question-by-question mark scheme</h3><p class="help">Use the exact question wording. Credit each independently weighted criterion; incomplete compound criteria do not earn the full block. Use the credit rules to self-mark; the app does not infer credit from isolated words. Current practice marks remain unchanged.</p>'+PaperEditions.pages(c.id,r).map((p,pi)=>'<details class="depth-group" '+(pi===0?'open':'')+'><summary>Page '+(pi+1)+' · '+p.questions.reduce((n,q)=>n+q.marks,0)+' marks</summary>'+p.questions.map((q,qi)=>'<div class="depth-question"><h3>'+esc(q.ask)+'</h3>'+answer(c.id,pi+"-"+qi,r)+rows(StrictRubric.meqPoints(c.id,pi+"-"+qi,q))+'</div>').join("")+'</details>').join("");
+  const calibration='<details class="depth-sources depth-calibration"><summary>How the practice rubric works</summary><ul><li>Match the requested task, not isolated keywords. Thai and English clinical equivalents count.</li><li>Award distinct components only: for a question asking reason, match the finding and its reason; for orders, include requested dose, route and timing; for calculations, show method, units and result.</li><li>Local revision mock patterns inform these component examples, not the exact marking weights. Proposed subdivisions are for learning; recorded scoring still uses the original all-or-none blocks. No official cutoffs or negative marks are implied.</li><li>Do not count alternative wording twice or credit a clinically unsafe contradiction.</li></ul><ul>'+StudyMeqDepth.refsCal.map(([label,url])=>'<li><a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(label)+'</a></li>').join("")+'</ul></details>';
+  return models(c,r)+'<h3>Question-by-question mark scheme</h3>'+calibration+PaperEditions.pages(c.id,r).map((p,pi)=>'<details class="depth-group" '+(pi===0?'open':'')+'><summary>Page '+(pi+1)+' · '+p.questions.reduce((n,q)=>n+q.marks,0)+' marks</summary><p class="depth-case-context" lang="th">'+esc(p.scenario).replace(/\n/g,"<br>")+'</p>'+resultTable(p.results)+p.questions.map((q,qi)=>{const key=pi+"-"+qi;return '<div class="depth-question"><h3>'+esc(q.ask)+'</h3><p class="help">'+esc(StudyBenchmark.questionRule(c.id,key,r)||StudyMeqDepth.promptRule(q))+'</p>'+answer(c.id,key,r)+(q.why?'<p class="depth-rationale"><strong>Clinical rationale:</strong> '+esc(q.why)+'</p>':'')+rows(StrictRubric.meqPoints(c.id,key,q))+'</div>';}).join("")+'</details>').join("");
+
  }
  function note(c){
   const t=StudyBenchmark.get(c.id);if(!t)return "";

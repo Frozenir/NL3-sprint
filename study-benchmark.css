@@ -57,3 +57,13 @@
  .page-library:has(>#notelist):has(>.depth-library)>#notelist{grid-column:2;grid-row:3/6}
  .depth-library .depth-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Component guidance is visually subordinate to the scored criterion. */
+.depth-submarks{margin:.55rem 0 .25rem;border-top:1px solid #d0dfd9;padding-top:.4rem}
+.depth-submarks summary{font-weight:700;cursor:pointer;color:#235c49}
+.depth-submarks ul{list-style:none;margin:.35rem 0;padding:0}
+.depth-submarks li{display:flex;justify-content:space-between;gap:.6rem;padding:.35rem 0;border-bottom:1px dashed #cdded8}
+.depth-submarks li strong{white-space:nowrap;color:#235c49}
+.depth-case-context{background:#f4f7f6;border-radius:7px;padding:.65rem;line-height:1.65}
+.depth-rationale{border-left:2px solid #accabf;padding-left:.65rem}
+.depth-calibration{margin:.7rem 0}

@@ -6,7 +6,7 @@ for(const [,f] of fs.readFileSync("index.html","utf8").matchAll(/<script src="([
 const run=s=>vm.runInContext(s,ctx),{OSCE,BYID,StrictRubric:R,StudyBenchmark:B,PaperEditions:P,OSCE_DEPTH_MARKS:M,OSCE_DEPTH_CONTENT:C,StudyBenchmarkView:V}=run("({OSCE,BYID,StrictRubric,StudyBenchmark,PaperEditions,OSCE_DEPTH_MARKS,OSCE_DEPTH_CONTENT,StudyBenchmarkView})")||{};
 const current={contentEdition:P.CURRENT};let n=0,criteria=0,manual=0,facts=0;
 const check=(name,fn)=>{fn();n++;};
-check("full OSCE coverage",()=>{assert.equal(OSCE.length,41);assert.equal(Object.keys(C).length,39);assert.equal(Object.keys(B.topics).length,42);assert.ok(OSCE.every(c=>B.get(c.id)));});
+check("full OSCE coverage",()=>{assert.equal(OSCE.length,41);assert.equal(Object.keys(C).length,39);assert.equal(Object.keys(B.topics).length,81);assert.ok(OSCE.every(c=>B.get(c.id)));});
 for(const c of OSCE){
  const t=B.get(c.id),items=R.station(c.id).items;
  check(c.id+" referenced comprehensive note and study walkthrough",()=>{assert.ok(t.quick.length>=4&&t.sections.length>=5&&t.approach.length>=5);assert.ok(t.refs.length>=1&&t.refs.every(([l,u])=>l&&u.startsWith("https://")));});
@@ -39,9 +39,9 @@ for(const c of OSCE){
 check("study search and format filtering",()=>{
  run("state=fresh();state.simHistory=[];state.simSession=null;session=null;tab='library';openNote('');StudyBenchmarkView.query('o40');render()");
  assert.match(html.innerHTML,/1 matching study topic/);assert.match(html.innerHTML,/data-id="o40"/);
- run("StudyBenchmarkView.query('');StudyBenchmarkView.kind('MEQ');render()");assert.match(html.innerHTML,/1 matching study topic/);assert.match(html.innerHTML,/data-id="m41"/);
+ run("StudyBenchmarkView.query('');StudyBenchmarkView.kind('MEQ');render()");assert.match(html.innerHTML,/40 matching study topics/);assert.match(html.innerHTML,/data-id="m41"/);
  run("StudyBenchmarkView.kind('OSCE');render()");assert.match(html.innerHTML,/41 matching study topics/);
- run("StudyBenchmarkView.kind('');StudyBenchmarkView.query('');render()");assert.match(html.innerHTML,/42 matching study topics/);assert.match(html.innerHTML,/Page 1 of 5/);
+ run("StudyBenchmarkView.kind('');StudyBenchmarkView.query('');render()");assert.match(html.innerHTML,/81 matching study topics/);assert.match(html.innerHTML,/Page 1 of 9/);
 });
 check("all three new files in service worker assets",()=>{const sw=fs.readFileSync("sw.js","utf8");for(const f of ["osce-depth-content.js","osce-depth-marks.js","osce-depth.js"])assert.ok(sw.includes('"./'+f+'"'));});
 console.log(n+" OSCE study-depth checks passed; "+criteria+" OSCE criteria covered; "+manual+" custom overrides, "+facts+" fact-specific case responses");
