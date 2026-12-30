@@ -130,18 +130,18 @@ function noteList(){
  const arr=pool.filter(c=>(!noteWard||wardOf(c)===noteWard)&&fits(c)&&(!q||[c.title,c.system,WARD_BY[wardOf(c)].en,WARD_BY[wardOf(c)].th,state.myNotes?.[c.id]||"",...c.summary].join(" ").toLowerCase().includes(q))).map(c=>[last(c),c]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
  const hidden=notesAll?0:ACTIVE_BANK.filter(c=>!caseTried(c)).length;
  return (arr.length?'<ul class="note-rows">'+arr.map(noteRow).join("")+'</ul>':'<p class="empty">'+(!pool.length?"No notes yet. Try a case and its note appears here.":noteShow==="star"&&!q&&!noteWard?"Nothing starred yet. Open a note and tap the star to keep it here for the night before.":noteShow==="fix"&&!q&&!noteWard?"Nothing to fix. Steps you miss in a saved review show up here.":"No note matches that.")+'</p>')+
-  '<div class="note-strip"><p>'+(hidden?'Notes appear after you try a case, so they never give one away. '+plural(hidden,"note is","notes are")+' hidden.':'You are seeing active notes and saved notes from archived versions.')+'</p>'+(hidden||notesAll&&ACTIVE_BANK.some(c=>!caseTried(c))?'<button class="secondary" data-action="notes-all">'+(notesAll?"Hide untried":"Show all")+'</button>':'')+'</div>';
+  '<div class="note-strip"><p>'+(hidden?'Standard review notes appear after you try a case. '+plural(hidden,"note is","notes are")+' hidden.':'You are seeing active notes and saved notes from archived versions.')+'</p>'+(hidden||notesAll&&ACTIVE_BANK.some(c=>!caseTried(c))?'<button class="secondary" data-action="notes-all">'+(notesAll?"Hide untried":"Show all")+'</button>':'')+'</div>';
 }
 function notesPage(){
  if(BYID[noteOpen])return notePage(BYID[noteOpen]);
- return header("Notes")+'<label class="field"><span class="sr-only">Search notes</span><input type="search" class="search" id="notesearch" placeholder="asthma, magnesium, ไข้" value="'+esc(noteSearch)+'"></label>'+
+ return header("Notes")+StudyBenchmarkView.library()+'<label class="field"><span class="sr-only">Search notes</span><input type="search" class="search" id="notesearch" placeholder="asthma, magnesium, ไข้" value="'+esc(noteSearch)+'"></label>'+
   '<div class="segment note-show" role="group" aria-label="Which notes">'+[["all","All"],["fix","To fix"],["star","Starred"]].map(([k,t])=>'<button data-action="note-show" data-show="'+k+'" aria-pressed="'+(noteShow===k)+'">'+t+'</button>').join("")+'</div>'+
   '<div class="chips" role="group" aria-label="Ward">'+[{id:"",en:"All wards"},...WARDS].map(w=>'<button class="'+(w.id?'w-'+w.id:'')+'" data-action="note-ward" data-ward="'+w.id+'" aria-pressed="'+(noteWard===w.id)+'">'+w.en+'</button>').join("")+'</div>'+
   '<div id="notelist">'+noteList()+'</div>'+
   '<h2>Look things up</h2><ul class="line">'+line("","Past exam topics","What came up in past recalls, and the council checklist",'data-action="nav" data-tab="history"')+'</ul>'+
   more("shelf","Reference shelf",SOURCES.map(r=>'<p><a href="'+esc(r[1])+'" target="_blank" rel="noopener">'+esc(r[0])+'</a><br>'+esc(r[2])+'</p>').join("")+'<p>These notes are short study aids. For real patients, check Thai national guidance and your hospital\'s protocol.</p>',SOURCES.length);
 }
-function openNote(id){noteOpen=id;noteCover=false;noteSeen.clear();if(tab!=="library")tab="library";save();render();window.scrollTo({top:0,behavior:"instant"});document.querySelector(".page h1")?.focus({preventScroll:true});}
+function openNote(id){noteOpen=id;StudyBenchmarkView.reset();noteCover=false;noteSeen.clear();if(tab!=="library")tab="library";save();render();window.scrollTo({top:0,behavior:"instant"});document.querySelector(".page h1")?.focus({preventScroll:true});}
 // With the cover on, each step is a button that shows itself: say it first, then tap.
 function noteStep(x,key){
  const body='<span class="step-text">'+esc(x.label)+(x.critical?' <span class="step-tag">Safety step</span>':'')+(x.missed?' <span class="step-tag tag-missed">You missed this</span>':'')+(x.say?'<span class="step-say" lang="th">'+esc(x.say)+'</span>':'')+'</span>';
@@ -168,9 +168,9 @@ function notePage(c){
   (miss.length?'<section class="fix-box"><h2>'+(miss.length>5?'Fix these first':'To fix')+'</h2><ul>'+miss.slice(0,5).map(x=>'<li>'+esc(x.label)+'</li>').join("")+'</ul>'+(miss.length>5?'<p class="help">'+(miss.length-5)+' more are marked in the steps.</p>':'')+'</section>':'')+
   '<section class="my-note"><h2><label for="myNote">Your own note</label></h2><textarea class="examanswer" id="myNote" data-id="'+c.id+'" placeholder="สูตรจำ, a dose, what caught you out">'+esc(state.myNotes?.[c.id]||"")+'</textarea><p class="help">Saves as you type.</p></section>'+
   '<div class="submitrow"><button class="room-primary" data-sim-action="guided" data-kind="'+c.kind+'" data-id="'+c.id+'">Practise, no clock</button><button class="secondary" '+startAttrs(c.kind,c.id)+'>Timed</button></div></div>'+
- '<section class="note-steps"><div class="sectionhead"><h2>'+(c.kind==="OSCE"?"The station, step by step":"The case, page by page")+'</h2><button class="secondary" id="noteCoverBtn" data-action="note-cover" aria-pressed="'+noteCover+'">'+(noteCover?"Show all":"Test yourself")+'</button></div>'+(noteCover?'<p class="help">Say each step first, then tap its bar to check.</p>':'')+
+ '<div class="note-main">'+StudyBenchmarkView.note(c)+'<section class="note-steps"><div class="sectionhead"><h2>'+(c.kind==="OSCE"?"The station, step by step":"The case, page by page")+'</h2><button class="secondary" id="noteCoverBtn" data-action="note-cover" aria-pressed="'+noteCover+'">'+(noteCover?"Show all":"Test yourself")+'</button></div>'+(noteCover?'<p class="help">Say each step first, then tap its bar to check.</p>':'')+
   sections.map((x,i)=>'<h3>'+esc(x.title)+'</h3><ul class="steps">'+x.steps.map((y,k)=>noteStep(y,i+"-"+k)).join("")+'</ul>'+((x.answer||x.why)&&!noteCover?'<div class="step-why">'+(x.answer?'<p><strong>In short.</strong> '+esc(x.answer)+'</p>':'')+(x.why?'<p><strong>Why.</strong> '+esc(x.why)+'</p>':'')+'</div>':'')).join("")+
-  (pilot&&!noteCover?more("n-"+c.id,"Model approach and why",'<p>'+esc(pilot.answer)+'</p><p>'+esc(pilot.explanation)+'</p><ul>'+pilot.pitfalls.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'):'')+refLinks(c.refs)+'</section></div>';
+  (pilot&&!noteCover?more("n-"+c.id,"Model approach and why",'<p>'+esc(pilot.answer)+'</p><p>'+esc(pilot.explanation)+'</p><ul>'+pilot.pitfalls.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'):'')+refLinks(c.refs)+'</section></div></div>';
 }
 function keepMyNote(el){(state.myNotes??={})[el.dataset.id]=el.value;if(!el.value.trim())delete state.myNotes[el.dataset.id];save();}
 

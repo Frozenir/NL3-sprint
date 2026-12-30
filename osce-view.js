@@ -81,7 +81,7 @@ function reviewMark(r,c,x,missed){
   '<div class="mark-row"><strong>'+esc(x.label)+'</strong><span class="mark-pts" data-markkey="'+key+'" data-weight="'+x.weight+'">'+markPoints(on,x.weight)+'</span></div><div class="mark-body">'+
   (e?'<p class="mark-quote"><span class="sr-only">You said: </span>“'+esc(e.text)+'”</p>'+(e.otherText?'<p class="mark-quote">“'+esc(e.otherText)+'”</p>':'')+(!on&&evidenceNote(x)?'<p class="mark-note">'+evidenceNote(x)+'</p>':''):'')+
   (say?'<p class="mark-say" lang="th"><span class="sr-only" lang="en">You could ask: </span>'+esc(say)+'</p>':'')+
-  (x.explain?'<p class="mark-note">In this case: '+esc(x.explain)+'</p>':'')+
+  (x.explain?'<p class="mark-note">In this case: '+esc(x.explain)+'</p>':'')+StudyBenchmarkView.criterion(c.id,x.id,r,x.weight,x.critical)+
   '</div></li>';
 }
 const markPoints=(on,w)=>on?'+'+w:'0 of '+w;
@@ -140,7 +140,7 @@ function stationReview(r){
   (toCheck.length?'<section class="on-line"><h2>Check these: '+toCheck.length+' may be yours</h2><p class="review-help">The app found words that could earn these marks. Tick the ones you really did.</p>'+markList(r,c,toCheck,true)+'</section>':'')+
   '<section>'+(other.length?fold(r,"other","Other steps missed",other.length,markList(r,c,other,true)):'')+
   (won.length?fold(r,"won","Steps you earned",won.length,markList(r,c,won,false)):'')+
-  fold(r,"model",pilot?"Exam-ready station approach":"Model answer","",'<div class="fold-text">'+(pilot?'<p>'+esc(pilot.answer)+'</p><h3>Clinical explanation</h3><p>'+esc(pilot.explanation)+'</p><h3>Common pitfalls</h3><ul>'+pilot.pitfalls.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':'<ul>'+c.points.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>')+'<h3>Remember</h3><ul>'+c.summary.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p class="review-watch">'+esc(c.pitfall)+'</p>'+refLinks(c.refs)+'</div>')+
+  fold(r,"model",(pilot||StudyBenchmark.get(c.id,r))?"Exam-ready station approach":"Model answer","",'<div class="fold-text">'+StudyBenchmarkView.models(c,r)+(pilot?'<p>'+esc(pilot.answer)+'</p><h3>Clinical explanation</h3><p>'+esc(pilot.explanation)+'</p><h3>Common pitfalls</h3><ul>'+pilot.pitfalls.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':'<ul>'+c.points.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>')+'<h3>Remember</h3><ul>'+c.summary.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p class="review-watch">'+esc(c.pitfall)+'</p>'+refLinks(c.refs)+'</div>')+
   fold(r,"skill","Performance by clinical skill","",'<ul class="skills" id="reviewDomains">'+reviewDomains(r)+'</ul>')+'</section>'+
   '<p class="review-help">Practice marks, not an official NL3 checklist. What the patient told you without being asked earns no marks.'+(r.markingPolicy!==4?' This station was marked under an earlier policy: check the safety steps again before you save.':'')+'</p></div>'+
   '<div class="review-talk">'+fold(r,"talk","What you said, and what it earned","",'<ol id="reviewTalk">'+reviewTalk(r,m.list)+'</ol>',wide)+'</div></main>'+
