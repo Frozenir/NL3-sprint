@@ -35,7 +35,7 @@ function validateBackup(data){
  const texts=x=>dict(x)&&Object.values(x).every(v=>typeof v==="string");
  const transcript=x=>Array.isArray(x)&&x.every(m=>dict(m)&&["candidate","patient","examiner"].includes(m.role)&&typeof m.text==="string"&&(!m.facts||(Array.isArray(m.facts)&&m.facts.every(f=>typeof f==="string"))));
  const checks=x=>dict(x)&&Object.values(x).every(v=>typeof v==="boolean");
- const validEdition=r=>(r.contentEdition===undefined||[1,PaperEditions.CURRENT].includes(r.contentEdition))&&(r.markingEdition===undefined||r.markingEdition===3);
+ const validEdition=r=>(r.contentEdition===undefined||[1,PaperEditions.CURRENT].includes(r.contentEdition))&&(r.markingEdition===undefined||MarkingAssist.supports(r.markingEdition));
  if(!dict(data)||(data.schemaVersion!==undefined&&data.schemaVersion!==1)||!dict(data.results)||!dict(data.daily)||!nonneg(data.xp))fail();
  const d={...fresh(),simHistory:[],simSession:null,...data};
  if(!date(d.meqDate)||!date(d.osceDate)||!Array.isArray(d.bookmarks)||typeof d.datesEstimated!=="boolean")fail();
@@ -67,6 +67,7 @@ function validateBackup(data){
  if(!nonneg(d.lastBackup))delete d.lastBackup;
  for(const k of ["timed","bells","pictures"])if(typeof d[k]!=="boolean")delete d[k];
  d.bookmarks=[...new Set(d.bookmarks.filter(id=>!!BYID[id]))];
+ if(d.guidedStudy!==undefined)d.guidedStudy=GuidedStudyData.clean(d.guidedStudy);
  d.myNotes=Object.fromEntries(Object.entries(dict(d.myNotes)?d.myNotes:{}).filter(([id,x])=>!!BYID[id]&&typeof x==="string"&&x.trim()));
  return d;
 }
@@ -90,7 +91,7 @@ function selectCase(kind,quick=false){
 function recommend(){const m=daysTo(state.meqDate),o=daysTo(state.osceDate);if(m>=0&&o>=0)return m<=o?"MEQ":"OSCE";if(m>=0)return "MEQ";if(o>=0)return "OSCE";return "MEQ"}
 function getQ(){return PaperEditions.guided(session.id,session.index,session)}
 function timeLabel(){if(!session)return "";let duration=BYID[session.id].kind==="OSCE"?300:120,elapsed=session.timerStart?Math.floor((Date.now()-session.timerStart)/1000):session.elapsed||0,remaining=Math.max(0,duration-elapsed);return (session.timerStart?"":"Start ")+Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0")}
-function render(){clearInterval(tickTimer);if(tab==="quiz"&&session){root.innerHTML=wrap(quiz());tickTimer=setInterval(()=>{let t=$("#timerLabel");if(t)t.textContent=timeLabel()},300)}else if(tab==="finish"&&fin)root.innerHTML=wrap(finishPage());else root.innerHTML=wrap(tab==="library"?notesPage():tab==="progress"?packPage():tab==="settings"?settings():home());}
+function render(){clearInterval(tickTimer);if(tab==="quiz"&&session){root.innerHTML=wrap(quiz());tickTimer=setInterval(()=>{let t=$("#timerLabel");if(t)t.textContent=timeLabel()},300)}else if(tab==="finish"&&fin)root.innerHTML=wrap(finishPage());else root.innerHTML=wrap(tab==="study"?GuidedStudy.page():tab==="library"?notesPage():tab==="progress"?packPage():tab==="settings"?settings():home());}
 function switchTab(next){tab=next;fin=null;save();render();window.scrollTo({top:0,behavior:"instant"})}
 // One message at a time, in a region screen readers announce. Longer messages stay longer.
 function notify(msg){

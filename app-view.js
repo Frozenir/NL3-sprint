@@ -36,7 +36,7 @@ const NAV=[
  ["library",'<path d="M12 6v14M12 6C10 4.5 7 4 3.5 4.5V18c3.5-.5 6.500 0 8.500 2 2-2 5-2.500 8.500-2V4.5C17 4 14 4.5 12 6z"/>',"Notes"],
  ["progress",'<rect x="3" y="7" width="18" height="10" rx="5"/><path d="M12 7v10"/>',"My pack"]
 ];
-const TAB_HOME={history:"library","sim-record":"progress",quiz:"exam",finish:"exam",settings:"today"};
+const TAB_HOME={study:"library",history:"library","sim-record":"progress",quiz:"exam",finish:"exam",settings:"today"};
 const GEAR=svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>');
 const STAR=svg('<path d="M12 3.5l2.6 5.4 5.9.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.8z"/>');
 const NEXT=svg('<path d="M9 5l7 7-7 7"/>'),BACK=svg('<path d="M15 5l-7 7 7 7"/>');
@@ -76,7 +76,7 @@ function home(){
  return '<header class="band today-band"><div class="band-top"><h1>'+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Bangkok",weekday:"long",day:"numeric",month:"long"}).format(new Date())+'</h1><button class="icon" data-action="settings" title="Settings">'+GEAR+'<span class="sr-only">Settings</span></button></div>'+
   '<div class="counts">'+countdown("OSCE",state.osceDate)+countdown("MEQ",state.meqDate)+'</div>'+(state.datesEstimated?'<p class="estimate">These dates are estimates. <button class="buttonlink" data-action="settings">Set yours</button></p>':'')+
   '<div class="scrub"><span class="pens" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><section class="pocket pocket-main"><div class="stitch"><h2>'+pocket.t+'</h2><p>'+pocket.p+'</p>'+(pocket.mode?modeSwitch():'')+'<button class="room-primary" '+pocket.a+'>'+pocket.b+'</button></div></section></div></header>'+
-  '<section class="flow"><h2>Today\'s flow</h2><ol class="line">'+stops.map((x,i)=>line(x.done?"is-done":i===now?"is-now":"",x.t+(x.done?'<span class="sr-only">, done</span>':''),x.sub,x.a,x.end)).join("")+'</ol>'+pausedPractice()+
+  '<section class="flow"><h2>Today\'s flow</h2><ol class="line">'+stops.map((x,i)=>line(x.done?"is-done":i===now?"is-now":"",x.t+(x.done?'<span class="sr-only">, done</span>':''),x.sub,x.a,x.end)).join("")+'</ol>'+pausedPractice()+GuidedStudy.entry()+
   '<div class="note-strip"><p><strong>Low energy?</strong> Do one untimed question.</p><button class="secondary" data-action="quick" data-kind="'+kind+'">One question</button></div></section>';
 }
 
@@ -134,7 +134,7 @@ function noteList(){
 }
 function notesPage(){
  if(BYID[noteOpen])return notePage(BYID[noteOpen]);
- return header("Notes")+StudyBenchmarkView.library()+'<label class="field"><span class="sr-only">Search notes</span><input type="search" class="search" id="notesearch" placeholder="asthma, magnesium, ไข้" value="'+esc(noteSearch)+'"></label>'+
+ return header("Notes")+GuidedStudy.entry()+StudyBenchmarkView.library()+'<label class="field"><span class="sr-only">Search notes</span><input type="search" class="search" id="notesearch" placeholder="asthma, magnesium, ไข้" value="'+esc(noteSearch)+'"></label>'+
   '<div class="segment note-show" role="group" aria-label="Which notes">'+[["all","All"],["fix","To fix"],["star","Starred"]].map(([k,t])=>'<button data-action="note-show" data-show="'+k+'" aria-pressed="'+(noteShow===k)+'">'+t+'</button>').join("")+'</div>'+
   '<div class="chips" role="group" aria-label="Ward">'+[{id:"",en:"All wards"},...WARDS].map(w=>'<button class="'+(w.id?'w-'+w.id:'')+'" data-action="note-ward" data-ward="'+w.id+'" aria-pressed="'+(noteWard===w.id)+'">'+w.en+'</button>').join("")+'</div>'+
   '<div id="notelist">'+noteList()+'</div>'+

@@ -58,8 +58,8 @@ const StudyMeqDepth=(()=>{
   }
   return out;
  }
- function split(id,key,weight){
-  const list=MEQ_DEPTH_SPLITS[id]?.[key];if(!list)return [];
+ function split(id,key,weight,markingEdition){
+  const list=MEQ_DEPTH_SPLITS[id]?.[key]||(markingEdition!==3?MEQ_REVIEW_SPLITS[id]?.[key]:undefined);if(!list)return [];
   const units=list.reduce((n,[w])=>n+w,0);
   return list.map(([w,label])=>({weight:weight*w/units,label}));
  }

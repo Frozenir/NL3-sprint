@@ -22,30 +22,37 @@ function renderMEQExam(s){
  const c=eCase(s),pages=PaperEditions.pages(c.id,s),p=pages[s.page],t=remained(s),last=!s.guided&&t<=60,end=s.page+1>=pages.length;
  return '<div class="room meq'+(last?" last":"")+'" id="room"><header class="band paper-band"><div class="band-top">'+(s.guided?'<p class="time">Practice<span class="time-note">no clock</span>':'<p class="time" role="timer"><span id="simClock">'+minutesText(t)+'</span>')+(s.queue.length>1?'<span class="time-note">case '+(s.unit+1)+' of '+s.queue.length+'</span>':'')+'</p><button class="room-link" data-sim-action="leave">Leave</button></div><p class="room-warning" id="simWarning" role="status" '+(last?'':'hidden')+'>'+(last?MEQ_WARNING:'')+'</p>'+pageStops(pages.length,s.page,"Page")+'</header>'+storageStatus()+
   '<main class="paper"><h1 class="sr-only">Page '+(s.page+1)+' of '+pages.length+'</h1><div class="paper-case" tabindex="0" role="region" aria-label="Case"><p class="stem" lang="th">'+esc(p.scenario).replace(/\n/g,"<br>")+'</p>'+(picturesOn()&&ResultPictures.MAP[c.id+":"+s.page]?ResultPictures.card(c.id+":"+s.page,s.guided?p.results?.[0]?.[1]:"")+(c.id==="m41"?resultTable(p.results.slice(1)):""):resultTable(p.results))+'</div><div class="paper-work">'+
-  p.questions.map((q,i)=>'<section class="question"><div class="ask-row"><h2 class="ask" id="ask'+i+'">'+esc(q.ask)+'</h2><span>'+q.marks+' คะแนน</span></div><textarea class="examanswer" aria-labelledby="ask'+i+'" '+(s.sealed?"disabled":"")+' data-examanswer="'+i+'" placeholder="เขียนคำตอบ">'+esc(s.answers[s.page+"-"+i]||"")+'</textarea>'+(s.guided&&s.sealed?pageCheck(s,c,q,s.page+"-"+i):'')+'</section>').join("")+
+  p.questions.map((q,i)=>'<section class="question"><div class="ask-row"><h2 class="ask" id="ask'+i+'">'+esc(q.ask)+'</h2><span>'+q.marks+' คะแนน</span></div>'+(s.sealed?'<div class="sealed-answer"><span class="sealed-label">Submitted answer</span><p>'+esc(s.answers[s.page+"-"+i]?.trim()?s.answers[s.page+"-"+i]:"No answer submitted")+'</p></div>':'<textarea class="examanswer" aria-labelledby="ask'+i+'" data-examanswer="'+i+'" placeholder="เขียนคำตอบ">'+esc(s.answers[s.page+"-"+i]||"")+'</textarea>')+(s.guided&&s.sealed?pageCheck(s,c,q,s.page+"-"+i):'')+'</section>').join("")+
   '</div></main><footer class="paper-foot">'+(s.guided?(s.sealed?'<p id="pageMarks" role="status">'+pageMarksText(s)+'</p>':'<button class="secondary" data-sim-action="next-page">'+(end?"Skip to marks":"Skip check")+'</button>')+'<button class="room-primary" data-sim-action="'+(s.sealed?"next-page":"seal")+'">'+(!s.sealed?"Check my answer":end?"See my marks":"Next page")+'</button>':
    s.sealed?'<p role="status"><strong>Handed in.</strong> The next page opens when the clock reaches 0:00.</p><button class="secondary" data-sim-action="next-page">Skip the wait</button>':'<p>Saved as you type. You can\'t come back to this page.</p><button class="room-primary" data-sim-action="seal">Hand in page</button>')+'</footer></div>';
 }
 
 // Practice only: the marks for one question, straight under the answer. Ticks carry over to the review.
 function componentMark(r,id,x,answer,can,review=false){
- const a=MarkingAssist,options=a.choices(id,r,x),split=options.length>1,warning=a.safety(id,r,x),flag=a.unsafe(x);
+ const a=MarkingAssist,options=a.choices(id,r,x),split=options.length>1,warning=a.safety(id,r,x),flag=a.unsafe(x),excluded=!!(warning&&r.checked?.[flag]);
  const attr=k=>review?'data-reviewuid="'+esc(r.uid)+'" data-reviewkey="'+esc(k)+'"':'data-pagekey="'+esc(k)+'"';
- const input=(k,label)=>'<input type="checkbox" '+attr(k)+(r.checked?.[k]?' checked':'')+(can?'':' disabled')+' aria-label="'+esc(label)+'">';
+ const input=(k,label,isPart=false)=>'<input type="checkbox" '+attr(k)+(isPart?' data-component-choice':'')+(r.checked?.[k]?' checked':'')+(can&&(!isPart||!excluded)?'':' disabled')+' aria-label="'+esc(label)+'">';
  const suspect=can&&warning?a.conflict(id,x,answer):null;
- const hint=p=>{const e=can?a.cue(p.label,answer):null;return e?'<small class="component-evidence">Possible equivalent: “'+esc(e)+'”. Confirm the whole point.</small>':'';};
- return '<li class="component-block"><div class="component-head"><strong>'+esc(x.label)+'</strong><span class="component-total" data-componentkey="'+esc(x.id)+'" data-weight="'+x.weight+'">'+fmtMark(StrictRubric.meqEarned(r,x,id))+' / '+fmtMark(x.weight)+'</span></div>'+
-  '<div class="component-choices">'+options.map(p=>'<label class="component-choice">'+input(p.key,"Award "+p.label)+'<span>'+esc(split?p.label:"Award this criterion")+hint(p)+'</span><strong>'+fmtMark(p.weight)+'</strong></label>').join("")+'</div>'+
-  (warning?'<div class="component-safety">'+(suspect?'<p class="component-warning">Check possible unsafe contradiction: “'+esc(suspect)+'”. Verify the clinical context before assigning marks.</p>':'')+'<label class="component-choice">'+input(flag,"Exclude this criterion for unsafe contradiction")+'<span>Unsafe contradiction — exclude this criterion</span></label><p class="help">This overrides the selected components only for this criterion (0 marks; no negative marks).</p></div>':'')+
-  StudyBenchmarkView.criterion(id,x.id,r,x.weight,x.critical)+'</li>';
+ const hint=p=>{const e=can&&!suspect?a.cue(p.label,answer):null;return e?'<small class="component-evidence">Possible match: “'+esc(e)+'”. Verify the full criterion.</small>':'';};
+ const total='<span class="component-total" data-componentkey="'+esc(x.id)+'" data-weight="'+x.weight+'">'+fmtMark(StrictRubric.meqEarned(r,x,id))+' / '+fmtMark(x.weight)+(excluded?' · excluded':'')+'</span>';
+ const head=split?'<div class="component-head"><strong>'+esc(x.label)+'</strong>'+total+'</div>':
+  '<label class="component-choice component-head component-single">'+input(options[0].key,"Award "+x.label,true)+'<span><strong>'+esc(x.label)+'</strong>'+hint(options[0])+'</span>'+total+'</label>';
+ return '<li class="component-block'+(excluded?' is-excluded':'')+'" data-answer-present="'+(can?'true':'false')+'">'+head+
+  (split?'<div class="component-choices">'+options.map(p=>'<label class="component-choice">'+input(p.key,"Award "+p.label,true)+'<span>'+esc(p.label)+hint(p)+'</span><strong>'+fmtMark(p.weight)+'</strong></label>').join("")+'</div>':'')+
+  (warning?'<div class="component-safety"><p><strong>Safety rule:</strong> '+esc(warning)+'</p>'+(suspect?'<p class="component-warning">Possible unsafe contradiction: “'+esc(suspect)+'”. Verify the context before marking.</p>':'')+'<label class="component-choice">'+input(flag,"Exclude this criterion for unsafe contradiction")+'<span>Exclude this criterion (unsafe contradiction)</span></label><small class="component-excluded" '+(excluded?'':'hidden')+'>Excluded: 0 marks. Uncheck the safety flag to restore your component selections.</small></div>':'')+
+  StudyBenchmarkView.criterion(id,x.id,r,x.weight,x.critical,true)+'</li>';
 }
 function refreshComponentMarks(r,id){
  document.querySelectorAll?.("[data-componentkey]").forEach(el=>{
-  const key=el.dataset.componentkey,x={id:key,weight:Number(el.dataset.weight)};
-  el.textContent=fmtMark(StrictRubric.meqEarned(r,x,id))+" / "+fmtMark(x.weight);
+  const key=el.dataset.componentkey,x={id:key,weight:Number(el.dataset.weight)},excluded=!!(MarkingAssist.safety(id,r,x)&&r.checked?.[MarkingAssist.unsafe(x)]);
+  el.textContent=fmtMark(StrictRubric.meqEarned(r,x,id))+" / "+fmtMark(x.weight)+(excluded?" · excluded":"");
+  const block=el.closest?.(".component-block");if(!block)return;
+  block.classList.toggle("is-excluded",excluded);
+  block.querySelectorAll("[data-component-choice]").forEach(input=>{input.disabled=excluded||block.dataset.answerPresent!=="true";});
+  const note=block.querySelector(".component-excluded");if(note)note.hidden=!excluded;
  });
 }
-const componentInstructions="Award only the independent parts you actually wrote; clinically equivalent Thai or English counts. Check the context of any suggested match. Exclude a safety-critical criterion if your answer contradicts its safety rule.";
+const componentInstructions="Tick only the parts you wrote. Clinically equivalent Thai/English answers count. Exclude unsafe contradictions when applicable. Marks are rounded for display.";
 function pageCheck(s,c,q,key){
  const answer=s.answers[key]||"",can=!!answer.trim(),rule=StudyBenchmark.questionRule(c.id,key,s);
  return '<div class="page-check">'+(rule?'<p class="help">'+esc(rule)+'</p>':'')+(can?'':'<p class="help">You left this blank, so there is nothing to tick.</p>')+(MarkingAssist.active(c.id,s)?'<p class="help">'+componentInstructions+'</p>':'')+'<ul class="ticks component-list">'+StrictRubric.meqPoints(c.id,key,q).map(x=>{if(MarkingAssist.active(c.id,s))return componentMark(s,c.id,x,answer,can);const k="meq2:"+x.id,seen=can&&!StudyBenchmark.get(c.id,s)?StudyUpgrade.evidence(x.label,answer):null;return '<li><label><input type="checkbox" data-pagekey="'+esc(k)+'" '+(s.checked?.[k]?'checked':'')+(can?'':' disabled')+'><span>'+esc(x.label)+(seen?'<span class="help"> You wrote “'+esc(seen)+'”</span>':'')+'</span><strong>'+fmtMark(x.weight)+'</strong></label>'+StudyBenchmarkView.criterion(c.id,x.id,s,x.weight,x.critical)+'</li>';}).join("")+'</ul>'+

@@ -51,7 +51,7 @@ function settleUnit(early=false){
  let s=sim(),c=eCase(s);if(!s||s.phase!=="running"||!c)return;
  let uid=s.uid+"-"+s.unit;if(simRecord(uid))return;
  let r={uid,id:c.id,kind:c.kind,at:sNow(),answers:{...s.answers},transcript:[...s.transcript],report:s.report||"",checked:{...s.checked},reviewed:false,early,score:null,rubricVersion:2,contentEdition:PaperEditions.edition(s),guided:!!s.guided};
- if(s.markingEdition===MarkingAssist.VERSION)r.markingEdition=s.markingEdition;
+ if(MarkingAssist.supports(s.markingEdition))r.markingEdition=s.markingEdition;
  if(r.kind==="OSCE")StrictRubric.init(r);
  state.simHistory.push(r);s.completed.push(uid);
  const total=s.kind==="MEQ"?PaperEditions.pages(c.id,s).reduce((n,p)=>n+p.questions.length,0):1;

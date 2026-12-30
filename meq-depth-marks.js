@@ -288,3 +288,36 @@ m78:{"5-0:0":"Continue methimazole despite warning signs of agranulocytosis with
 m79:{"4-0:2":"Diltiazem/verapamil despite low EF.","4-0:3":"Unprotected elective cardioversion of prolonged/uncertain AF."},
 m80:{"5-0:0":"Delay urgent ophthalmic antibiotic care for unavailable testing.","5-0:2":"Unsupervised topical steroid, patch or home anesthetic."}
 };
+
+/* Review edition 4: preserve version 3 allocations; these additional blocks
+   use only independently identifiable elements of the existing authored key.
+   Relative units are educational editorial allocations, not examiner marks. */
+const MEQ_REVIEW_SPLITS={
+ m41:{"3-0:4":[[2,"Communicate symptom and ECG times"],[1,"Communicate vital signs"],[1,"Communicate RV findings"],[1,"Communicate treatments already given"]]},
+ m42:{"3-0:4":[[3,"Control fluid overload with a loop diuretic if appropriate"],[1,"Strict fluid balance"]]},
+ m43:{"2-0:2":[[2,"Assess airway and ventilation"],[2,"Urgent skilled airway team if airway protection is inadequate"]]},
+ m44:{"1-0:0":[[2,"Provide analgesia; do not withhold pain relief"],[2,"Reassess"]]},
+ m45:{"3-0:0":[[2,"ABCDE assessment"],[1,"Monitor"],[2,"Call senior clinician"]]},
+ m47:{"3-0:0":[[1,"Blood cultures"],[1,"CBC"],[1,"Glucose"],[1,"Renal function and electrolytes"]]},
+ m48:{"3-0:3":[[1,"Oxygen"],[1,"IV access"],[2,"Rapid isotonic crystalloid"],[1,"Reassess response"]]},
+ m49:{"3-0:0":[[3,"IV isotonic crystalloid"],[2,"Assess perfusion and fluid status"]]},
+ m50:{"3-0:1":[[2,"Quantitative β-hCG"],[1,"CBC"],[1,"Blood group/Rh"],[1,"Crossmatch"]]},
+ m51:{"3-0:1":[[2,"CBC including platelets"],[1,"Creatinine"],[1,"AST/ALT"],[1,"Assess urine protein"]]},
+ m52:{
+  "3-0:0":[[2,"Call obstetric haemorrhage team"],[1,"ABC assessment"],[1,"Monitoring"],[1,"IV access"]],
+  "3-0:3":[[2,"IV fluids/blood products guided by haemodynamics and bleeding"],[1,"CBC"],[1,"Coagulation and fibrinogen"],[1,"Crossmatch"]]
+ },
+ m54:{"3-0:0":[[2,"Assess ABC and perfusion"],[1,"IV access"],[2,"Fluids as needed"]]},
+ m55:{
+  "3-0:1":[[1,"No routine EEG in this well child with simple febrile seizure without concerning findings"],[1,"No routine neuroimaging in this well child without concerning findings"],[1,"No routine LP in this well child without concerning findings"]],
+  "3-0:3":[[2,"Acute seizure protocol if ongoing convulsion ≥5 min"],[2,"Benzodiazepine as indicated for ongoing convulsion"]]
+ },
+ m56:{"3-0:3":[[2,"Oxygen if hypoxaemic"],[3,"Early senior/airway team if severe"]]},
+ m58:{"3-0:0":[[1,"CBC"],[1,"Liver profile"],[1,"Albumin"],[1,"INR"],[1,"Renal function and electrolytes"]]},
+ m59:{"3-0:0":[[3,"Immediate ECG and cardiac monitoring"],[2,"Repeat specimen if needed without delaying treatment"]]},
+ m61:{"3-0:3":[[1,"Pelvic stabilisation if indicated"],[1,"Early trauma team"],[2,"Definitive haemorrhage control"]]},
+ m62:{"3-0:0":[[1,"Mask"],[1,"Good ventilation"],[2,"Airborne precautions until infectiousness is assessed"]]},
+ m63:{"3-0:2":[[2,"Replace ongoing losses"],[1,"Reassess tolerance"],[1,"Reassess clinical hydration"]]},
+ m68:{"4-0:4":[[2,"Recognise high-risk UGIB requiring admission"],[1,"Resuscitation"],[2,"Urgent endoscopic assessment"]]},
+ m78:{"2-0:0":[[2,"TSH"],[1,"Free T4"],[1,"Free or total T3 when indicated"]]}
+};

@@ -32,11 +32,17 @@ const StudyUpgrade=(()=>{
  function items(r){
    const c=BYID[r.id];if(!c)return [];
    if(r.kind==="OSCE")return (StrictRubric.prepare(r)||[]).map(x=>({...x,key:"strict:"+x.id,domain:x.category,index:0}));
-   return PaperEditions.pages(r.id,r).flatMap((p,pi)=>p.questions.flatMap((q,qi)=>StrictRubric.meqPoints(r.id,pi+"-"+qi,q).map(x=>({...x,key:"meq2:"+x.id,domain:MarkingAssist.active(r.id,r)?questionDomain(q):PilotMEQ[r.id]?(domainOverrides[r.id]?.[pi]||domainNames[pi]):"Written MEQ",index:PilotMEQ[r.id]?pi:Math.min(Math.max(pi-2,0),c.qs.length-1)}))));
+   return PaperEditions.pages(r.id,r).flatMap((p,pi)=>p.questions.flatMap((q,qi)=>StrictRubric.meqPoints(r.id,pi+"-"+qi,q).map(x=>({...x,critical:!!(x.critical||MarkingAssist.safety(r.id,r,x)),key:"meq2:"+x.id,domain:MarkingAssist.active(r.id,r)?questionDomain(q):PilotMEQ[r.id]?(domainOverrides[r.id]?.[pi]||domainNames[pi]):"Written MEQ",index:PilotMEQ[r.id]?pi:Math.min(Math.max(pi-2,0),c.qs.length-1)}))));
  }
  const earned=(r,x)=>r.kind==="MEQ"?StrictRubric.meqEarned(r,x):r.checked?.[x.key]?x.weight:0;
+ function missedDetail(r,x){
+   if(!MarkingAssist.active(r.id,r))return "";
+   if(!r.answers?.[MarkingAssist.question(x)]?.trim())return "No answer submitted";
+   if(MarkingAssist.safety(r.id,r,x)&&r.checked?.[MarkingAssist.unsafe(x)])return "Unsafe contradiction — 0 for criterion";
+   return MarkingAssist.parts(r.id,r,x).filter(p=>!r.checked?.[p.key]).map(p=>p.label).join("; ");
+ }
  function mistakes(records){
-   return currentReviewed(records).flatMap(r=>items(r).filter(x=>earned(r,x)<x.weight-1e-8).map(x=>({...x,id:r.id,record:r.uid,at:r.at,kind:r.kind,label:x.label,missing:x.weight-earned(r,x),detail:MarkingAssist.active(r.id,r)?(MarkingAssist.safety(r.id,r,x)&&r.checked?.[MarkingAssist.unsafe(x)]?"Unsafe contradiction — 0 for criterion":MarkingAssist.parts(r.id,r,x).filter(p=>!r.checked?.[p.key]).map(p=>p.label).join("; ")):""}))).sort((a,b)=>Number(!!b.critical)-Number(!!a.critical)||b.weight-a.weight||a.at-b.at);
+   return currentReviewed(records).flatMap(r=>items(r).filter(x=>earned(r,x)<x.weight-1e-8).map(x=>({...x,id:r.id,record:r.uid,at:r.at,kind:r.kind,label:x.label,missing:x.weight-earned(r,x),detail:missedDetail(r,x)}))).sort((a,b)=>Number(!!b.critical)-Number(!!a.critical)||b.missing-a.missing||a.at-b.at);
  }
  function domains(r){
    const groups={};
@@ -48,7 +54,7 @@ const StudyUpgrade=(()=>{
    if(!r)return rs.length?20:70;
    const interval=(r.score>=80?72:r.score>=50?24:6)*3600000;
    const due=now-r.at>=interval;
-   const misses=items(r).filter(x=>x.critical&&!r.checked?.[x.key]).length;
+   const misses=items(r).filter(x=>x.critical&&earned(r,x)<x.weight-1e-8).length;
    return due?100+(100-r.score)/2+Math.min(misses,5):10+(100-r.score)/5;
  }
  // These exact text cues are only suggestions, never marks. Do not infer clinical intention.

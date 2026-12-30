@@ -187,16 +187,22 @@ check("Every MEQ can be practised without a clock, checked page by page, and sav
  for(const [id] of ids.filter(x=>x[1]==="MEQ")){
   const h=harness(),run=h.run;h.click("guided",{kind:"MEQ",id});h.click("begin");
   assert.equal(run("sim().guided"),true);h.advance(3600000);assert.equal(run("sim().phase"),"running");assert.equal(run("sim().page"),0);
-  const pages=run("MEQ_EXAM."+id+".length");let ticked=0;
+  const pages=run("MEQ_EXAM."+id+".length");let ticked=0,expected=0;
   for(let p=0;p<pages;p++){
    assert.equal(run("sim().page"),p);run('saveAnswer(0,"คำตอบ")');assert.doesNotMatch(h.root.innerHTML,/data-pagekey/);
-   h.click("seal");assert.match(h.root.innerHTML,/data-pagekey/);const k="meq2:"+p+"-0:0";
+   h.click("seal");
+   const control=h.root.innerHTML.match(/data-pagekey="([^"]+)"/);assert.ok(control,"sealed marking control");
+   const k=control[1],choice=JSON.parse(run('JSON.stringify(MarkingAssist.choices(eCase().id,sim(),StrictRubric.meqPoints(eCase().id,sim().page+"-0",PaperEditions.pages(eCase().id,sim())[sim().page].questions[0])[0])[0])'));
+   assert.equal(k,choice.key);expected+=choice.weight;
    h.event("change",{matches:s=>s==="[data-pagekey]",dataset:{pagekey:k},checked:true});ticked++;
+   assert.equal(run("sim().checked["+JSON.stringify(k)+"]"),true,"actual rendered control records credit");
    if(p===1){const r=harness(h.storage);assert.equal(r.run("storageReadBlocked"),false);assert.equal(r.run("Object.keys(sim().checked).length"),2);}
    h.click("next-page");
   }
   assert.equal(run("sim().phase"),"review");assert.equal(run("Object.values(state.simHistory[0].checked).filter(Boolean).length"),ticked);
-  run("scoreRecord(sim().completed[0])");assert.ok(run("state.simHistory[0].score")>0);
+  run("scoreRecord(sim().completed[0])");
+  assert.ok(Math.abs(run("StrictRubric.meqMeasure(state.simHistory[0]).earned")-expected)<1e-8);
+  assert.ok(run("state.simHistory[0].score")>0);
  }
 });
 check("Skip the wait gives the next timed page its full time; a page that is not handed in cannot be skipped",()=>{
