@@ -25,7 +25,7 @@ check("Unexplained cancer, HIV or seizure first aid cannot be supplied by patien
  for(const id of ["o14","o25","o15"]){const r=resolve(id,"ช่วยทวนสิ่งที่หมออธิบายหน่อยค่ะ");assert.doesNotMatch(r.text,/เป็นมะเร็ง|ผลยืนยันการติดเชื้อ|ต้องตะแคง|กินยาต่อเนื่อง/);assert.equal(r.facts.length,0);}
 });
 check("Every pre-release MEQ paper is preserved byte-for-byte as JSON",()=>{
- const prev=Object.fromEntries(Object.keys(MEQ_EXAM).map(id=>[id,P.pages(id,{})]));
+ const prev=Object.fromEntries(Object.keys(MEQ_EXAM).filter(id=>!["m81","m82"].includes(id)).map(id=>[id,P.pages(id,{})]));
  assert.equal(digest(prev),"4409a0ff81bbfed06057e2c46084ec483d1577b8b894336ced26988e92a76e75");
 });
 check("Original o11 rubric including history answer is preserved exactly",()=>{
@@ -73,14 +73,14 @@ check("Previous o11 encounter uses its original scoring denominator and vaccine 
 });
 check("Odd archived pending pills do not inflate progress or appear in Today",()=>{
  run('state=fresh();state.simHistory=[];state.simSession=null;session=null;for(const [i,q] of BYID.m01.qs.entries())state.results["m01:"+i]={id:"m01",index:i,rating:"confident",score:1,points:1,total:1,due:1,at:1};state.toPop=["m01","m01","bad-id"];tab="progress";render()');
- assert.match(html.innerHTML,/81 left in your pack/);assert.doesNotMatch(html.innerHTML,/data-action="pop" data-id="m01"/);
+ assert.match(html.innerHTML,/88 left in your pack/);assert.doesNotMatch(html.innerHTML,/data-action="pop" data-id="m01"/);
  assert.equal(run('activeWaiting().length'),0);assert.equal(run('validateBackup(state).toPop.length'),0);assert.ok(run('validateBackup(state).results["m01:0"]'));
  run('tab="today";render()');assert.doesNotMatch(html.innerHTML,/pill[s]? ready to pop/);
 });
 check("Real active waiting pill is counted exactly once and archived records stay in Notes",()=>{
  run('for(const [i,q] of BYID.m61.qs.entries())state.results["m61:"+i]={id:"m61",index:i,rating:"confident",score:1,points:1,total:1,due:1,at:1};state.toPop=["m01","m61","m61"];tab="progress";render()');
- assert.match(html.innerHTML,/81 left in your pack/);assert.match(html.innerHTML,/data-action="pop" data-id="m61"/);
- run('state.toPop=[];render()');assert.match(html.innerHTML,/80 left in your pack/);assert.match(html.innerHTML,/1 old MEQ paper/);
+ assert.match(html.innerHTML,/88 left in your pack/);assert.match(html.innerHTML,/data-action="pop" data-id="m61"/);
+ run('state.toPop=[];render()');assert.match(html.innerHTML,/87 left in your pack/);assert.match(html.innerHTML,/1 old MEQ paper/);
 });
 check("Edition metadata roundtrips through backup without changing old attempts",()=>{
  const d=run('validateBackup({...fresh(),simHistory:[{uid:"old",id:"m61",kind:"MEQ",at:1,rubricVersion:2,reviewed:true,score:25,answers:{"3-0":"old"},transcript:[],checked:{}},{uid:"new",id:"m61",kind:"MEQ",at:2,rubricVersion:2,contentEdition:2,reviewed:true,score:30,answers:{"3-0":"new"},transcript:[],checked:{}}]})');

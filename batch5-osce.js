@@ -196,7 +196,7 @@ const Batch5OSCE=(()=>{
  };
  for(const [id,rows] of Object.entries(everyday))specs[id][3].push(...rows.map(([fact,pattern])=>[fact,pattern,specs[id][3].find(x=>x[0]===fact)[2]]));
  function installRubrics({set,allH,A,E,T,P}){const helpers={A,E,T,P};for(const [id,c] of Object.entries(cases))set(id,allH(id),c.rubric.map(([type,...args])=>helpers[type](...args)),{notes:"Original station, educational checklist only. Critical and uncertain criteria require review."});}
- return {cases,specs,installRubrics};
+ return {cases,specs,installRubrics,kit:{add,f,a,e,t,p,action,counsel,follow,danger,own,ask,everyday}};
 })();
 
 for(const r of Object.values(REF))if(!SOURCES.some(s=>s[1]===r[1]))SOURCES.push([...r,"Clinical reference; apply local Thai/hospital protocols where they differ."]);

@@ -6,7 +6,7 @@ for(const [,f] of fs.readFileSync("index.html","utf8").matchAll(/<script src="([
 const run=s=>vm.runInContext(s,ctx),{OSCE,BYID,StrictRubric:R,StudyBenchmark:B,PaperEditions:P,OSCE_DEPTH_MARKS:M,OSCE_DEPTH_CONTENT:C,StudyBenchmarkView:V}=run("({OSCE,BYID,StrictRubric,StudyBenchmark,PaperEditions,OSCE_DEPTH_MARKS,OSCE_DEPTH_CONTENT,StudyBenchmarkView})")||{};
 const current={contentEdition:P.CURRENT};let n=0,criteria=0,manual=0,facts=0;
 const check=(name,fn)=>{fn();n++;};
-check("full OSCE coverage",()=>{assert.equal(OSCE.length,41);assert.equal(Object.keys(C).length,39);assert.equal(Object.keys(B.topics).length,81);assert.ok(OSCE.every(c=>B.get(c.id)));});
+check("full OSCE coverage",()=>{assert.equal(OSCE.length,46);assert.equal(Object.keys(C).length,44);assert.equal(Object.keys(B.topics).length,88);assert.ok(OSCE.every(c=>B.get(c.id)));});
 for(const c of OSCE){
  const t=B.get(c.id),items=R.station(c.id).items;
  check(c.id+" referenced comprehensive note and study walkthrough",()=>{assert.ok(t.quick.length>=4&&t.sections.length>=5&&t.approach.length>=5);assert.ok(t.refs.length>=1&&t.refs.every(([l,u])=>l&&u.startsWith("https://")));});
@@ -41,7 +41,7 @@ for(const c of OSCE){
 check("one search covers every note; wards split them by exam",()=>{
  run("state=fresh();state.simHistory=[];state.simSession=null;session=null;tab='library';openNote('');noteSearch='o40';render()");
  assert.match(html.innerHTML,/1 note found/);assert.match(html.innerHTML,/data-id="o40"/);
- run("noteSearch='';render()");assert.match(html.innerHTML,/OSCE, 41/);assert.match(html.innerHTML,/MEQ, 40/);
+ run("noteSearch='';render()");assert.match(html.innerHTML,/OSCE, 46/);assert.match(html.innerHTML,/MEQ, 42/);
  for(const kind of ["OSCE","MEQ"]){let seen=[];for(const w of run("WARDS.map(w=>w.id)")){run("StudyBenchmarkView.kind("+JSON.stringify(kind)+");noteWard="+JSON.stringify(w)+";render()");seen.push(...[...html.innerHTML.matchAll(/data-action="note" data-id="(\w+)"/g)].map(m=>m[1]));}
   assert.deepEqual(seen.sort(),Array.from(kind==="OSCE"?OSCE:run("ACTIVE_MEQ"),c=>c.id).sort());}
  run("noteWard='';StudyBenchmarkView.kind('OSCE')");
