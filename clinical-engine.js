@@ -245,7 +245,9 @@ const ClinicalEngine=(()=>{
    const family=/(?:ครอบครัว|ทางบ้าน|ญาติ|คนในบ้านมีใคร|คนที่บ้านมีใคร|family|parent|sibling)/.test(t);
    if(family){for(let x of rank)x.score+=x.f.id==="family"?24:x.f.id==="pmh"||x.f.id==="cardiac_history"||x.f.id==="concern"?-16:0}
    const allergy=/(?:แพ้ยา|แพ้อาหาร|ประวัติแพ้|allerg)/.test(t);
-   if(allergy){for(let x of rank)x.score+=x.f.id==="allergy"?20:x.f.id==="meds"?-9:0}
+   // Some scripts answer drug allergy inside another fact, such as "กินยาความดัน ไม่มีประวัติแพ้ยา".
+   const drugAllergy=/(?:แพ้ยา|ประวัติแพ้|allerg)/.test(t)&&!p.facts.some(f=>f.id==="allergy");
+   if(allergy){for(let x of rank)x.score+=x.f.id==="allergy"?20:drugAllergy&&/แพ้ยา/.test(x.f.answer)?13:x.f.id==="meds"?-9:0}
    const past=/เคย.*(?:ก่อน|มาแล้ว)|previous|before|first time/.test(t);
    if(past){for(let x of rank)if(x.f.id==="previous"||x.f.id==="prior_uti")x.score+=13;}
    if(/ครั้งสุดท้าย|ครั้งล่าสุด|last menstrual|last period|\blmp\b/.test(t)){let x=rank.find(x=>x.f.id==="lmp");if(x)x.score+=26;}
