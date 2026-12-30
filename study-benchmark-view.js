@@ -79,9 +79,11 @@ const StudyBenchmarkView=(()=>{
  const sentences=text=>text.split(/(?<=[^\s.]{3}\.) (?=[A-Z])/);
  // The MEQ page contexts are printed with their questions under Steps, so the full note keeps to the medicine.
  const sections=c=>StudyBenchmark.get(c.id).sections.filter(([h])=>c.kind==="OSCE"||!/^Page \d+ · case context$/.test(h));
+ // The real paper wants the drug written out, so each MEQ note lists what to write.
+ const doses=c=>c.kind==="MEQ"&&MEQ_DOSES[c.id]?'<section class="depth-section depth-doses"><h2>Doses to write</h2>'+bullets(MEQ_DOSES[c.id])+'<p class="help">Write drug, dose, route and timing. Adult doses unless it says child. Hospital protocols differ, and no clinician has reviewed this list.</p></section>':"";
  function note(c,missed,cover){
   const t=StudyBenchmark.get(c.id),w=wardOf(c);if(!t)return "";
-  return '<section class="depth-note" aria-label="Study note">'+tabs()+'<div class="depth-content">'+(mode==="quick"?'<section class="pocket w-'+w+'"><div class="stitch"><h2>Quick review</h2>'+quickList(c.kind==="MEQ"?t.quick.filter(x=>x!==c.pitfall):t.quick)+(t.quick.some(x=>/^watch out/i.test(x))?"":'<p class="pitfall"><strong>Watch out.</strong> '+esc(c.pitfall)+'</p>')+'</div></section>':mode==="clinical"?sections(c).map(([h,b])=>'<section class="depth-section"><h2>'+esc(h)+'</h2>'+bullets(c.kind==="MEQ"?b.flatMap(sentences):b)+'</section>').join(""):cover||coverButton()+walkthrough(c,missed))+(mode==="walkthrough"&&cover?"":references(t))+'</div></section>';
+  return '<section class="depth-note" aria-label="Study note">'+tabs()+'<div class="depth-content">'+(mode==="quick"?'<section class="pocket w-'+w+'"><div class="stitch"><h2>Quick review</h2>'+quickList(c.kind==="MEQ"?t.quick.filter(x=>x!==c.pitfall):t.quick)+(t.quick.some(x=>/^watch out/i.test(x))?"":'<p class="pitfall"><strong>Watch out.</strong> '+esc(c.pitfall)+'</p>')+'</div></section>'+doses(c):mode==="clinical"?sections(c).map(([h,b])=>'<section class="depth-section"><h2>'+esc(h)+'</h2>'+bullets(c.kind==="MEQ"?b.flatMap(sentences):b)+'</section>').join(""):cover||coverButton()+walkthrough(c,missed))+(mode==="walkthrough"&&cover?"":references(t))+'</div></section>';
  }
  return {answers,library,ward,found,note,criterion,tip,answer,models,mode:()=>mode,libraryKind:()=>libraryKind,kind:k=>{if(k==="OSCE"||k==="MEQ")libraryKind=k;},reset:()=>{mode="quick";},select:k=>{if(modes.some(m=>m[0]===k))mode=k;}};
 })();

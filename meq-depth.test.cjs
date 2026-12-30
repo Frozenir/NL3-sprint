@@ -52,5 +52,13 @@ check("source-calibrated key distinctions",()=>{
  assert.match(B.answer("m77","5-0",current).join(" "),/17.5 mg/);
  assert.match(B.answer("m74","5-0",current).join(" "),/0.01–0.03 mg\/kg/);
 });
+check("doses to write are study only and stay out of a running exam",()=>{
+ const D=run("MEQ_DOSES"),ids=new Set(ACTIVE_MEQ.map(c=>c.id));
+ for(const [id,list] of Object.entries(D)){assert.ok(ids.has(id),id);assert.ok(list.length&&list.every(x=>typeof x==="string"&&x.length>10),id);}
+ run("StudyBenchmarkView.select('quick')");
+ assert.match(run("StudyBenchmarkView.note(BYID.m52,new Set(),'')"),/Doses to write[\s\S]*Oxytocin 10 units/);
+ assert.doesNotMatch(run("StudyBenchmarkView.note(BYID.o17,new Set(),'')"),/Doses to write/);
+ for(const f of ["meq-view.js","marking-assist.js","strict-rubric.js"])assert.doesNotMatch(fs.readFileSync(f,"utf8"),/MEQ_DOSES/);
+});
 check("offline assets",()=>{const sw=fs.readFileSync("sw.js","utf8");for(const f of ["meq-depth-content.js","meq-depth-marks.js","meq-depth-worked.js","meq-depth.js"])assert.ok(sw.includes('"./'+f+'"')&&fs.existsSync(f));});
 console.log(n+" MEQ depth checks passed; "+qs+" questions, "+criteria+" criteria; "+splitCount+" compound blocks, "+worked+" worked answers, "+safetyCount+" safety warnings.");

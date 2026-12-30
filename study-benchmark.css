@@ -50,3 +50,5 @@
 .sealed-answer{margin-top:8px;padding:10px 16px;background:var(--ink);color:#fff;border-radius:20px 20px 4px 20px;overflow-wrap:anywhere}.sealed-label{display:block;font-size:15px;line-height:20px;opacity:.85}.sealed-answer p{white-space:pre-wrap}
 /* On a phone the three parts of a note stay in reach while you scroll */
 @media(max-width:899px){.depth-modes{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:3;box-shadow:0 0 0 8px #fff}.note-grid{display:flex;flex-direction:column;gap:24px}.my-note{margin-top:0}}
+
+.depth-doses{margin-top:28px}

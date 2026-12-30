@@ -76,7 +76,7 @@ const GuidedExpansion=(()=>{
  rapid:[r("What makes croup severe here?","Resting stridor with marked work of breathing and reduced air entry.","Behavior, oxygenation and fatigue refine severity."),r("Typical croup investigation?","Clinical diagnosis; no routine radiograph or blood/viral test.","Avoid agitation and treatment delay."),r("Minimum observation after nebulized adrenaline per RCH?","Three hours, longer if recurrent symptoms or limited access.","Discharge only if no resting stridor and clinically suitable.")]
  },
  {
- id:"gs-dengue",title:"Dengue with warning signs",system:"Paediatrics",priority:"Emergency",
+ id:"gs-dengue",title:"Dengue with warning signs",system:"Medicine",priority:"Emergency",
  stem:"หญิงไทยอายุ 19 ปี ไข้สูงมา 4 วัน วันนี้ไข้เริ่มลงแต่ปวดท้องและคลื่นไส้มากขึ้น อยู่ในชุมชนที่มีผู้ป่วยไข้เลือดออก",
  task:"ซัก warning signs ประเมิน perfusion แปล trend CBC และวางแผนดูแลอย่างปลอดภัย",
  key:["The critical phase may begin as fever falls; clinical condition and perfusion are more useful than fever alone.","Warning signs include severe abdominal pain, persistent vomiting, mucosal bleeding, fluid accumulation, altered behavior, hepatomegaly and rising hematocrit.","Dengue with warning signs requires inpatient monitoring, tailored isotonic fluid therapy, reassessment and avoiding unnecessary platelets/NSAIDs."],
@@ -99,7 +99,7 @@ const GuidedExpansion=(()=>{
  p("Serial CBC/Hct, vitals including pulse pressure, I/O; renal/liver/electrolytes as clinically indicated","Use trends to guide fluids and detect complications.",true)],"Do not automatically diagnose severe dengue or transfuse platelets solely at 64,000/µL."),
  q("Management","Plan immediate treatment and monitoring.","Continues vomiting; cannot sustain oral hydration. No shock currently.","Admission, isotonic fluids titrated to perfusion, reassess before additional fluid.",[
  p("Admit to facility with frequent clinical/lab monitoring and call senior team","Warning signs at defervescence require observation.",true),
- p("Give isotonic crystalloid using weight-based local dengue pathway because oral intake inadequate; reassess after initial fluid and titrate to perfusion and hematocrit","Avoid fixed unmonitored fluid or overload.",true),
+ p("Give isotonic crystalloid because oral intake is inadequate. Thai 2566 adult example without shock and Hct up about 20%: start 80–100 mL/h, counting what she drinks, then titrate to perfusion, urine and Hct","Avoid fixed unmonitored fluid or overload.",true),
  p("Regular reassessment of pulse pressure, urine output, cap refill, respiratory signs and Hct; reduce fluids as leakage resolves","Differentiate worsening leakage from occult bleeding."),
  p("Paracetamol if needed; avoid aspirin/NSAIDs, routine steroids and prophylactic platelet transfusion; consider blood for clinically significant bleeding","Reduce bleeding risk and unnecessary treatment.")],"Do not provide standard maintenance plus unlimited boluses without phase-specific reassessment."),
  q("Explain & safety-net","Explain to patient in Thai why she still needs hospitalization and what symptoms to report.","Patient asks: ไข้ลงแล้วทำไมยังกลับบ้านไม่ได้","Defervescence risk, monitoring, bleeding/poor perfusion and mosquito prevention.",[
