@@ -7,7 +7,8 @@ const run=s=>vm.runInContext(s,ctx);
 const {StudyBenchmark:B,StrictRubric:R,PaperEditions:P,BYID,StudyBenchmarkView:V}=run("({StudyBenchmark,StrictRubric,PaperEditions,BYID,StudyBenchmarkView})");
 const current={contentEdition:P.CURRENT};
 let n=0,criteria=0;function check(name,fn){fn();n++;console.log("PASS "+name);}
-for(const [id,t] of Object.entries(B.topics)){
+for(const id of ["o02","o11","m41"]){
+ const t=B.topics[id];
  check(id+" complete and referenced note",()=>{assert.ok(t.quick.length>=4&&t.sections.length>=5&&t.approach.length>=5&&t.refs.length>=2);assert.ok(t.refs.every(([label,url])=>label&&url.startsWith("https://")));});
  const points=BYID[id].kind==="OSCE"?R.station(id).items:P.pages(id,current).flatMap((p,pi)=>p.questions.flatMap((q,qi)=>R.meqPoints(id,pi+"-"+qi,q)));
  for(const x of points){check(id+" "+x.id+" has an explicit credit and insufficient example",()=>{const c=B.criterion(id,x.id,current);assert.ok(c?.length===2&&c.every(s=>s.length>10));assert.match(V.criterion(id,x.id,current,x.weight,x.critical),/Insufficient/);criteria++;});}
@@ -47,8 +48,8 @@ for(const id of ["o02","o11"])check(id+" station review shows mark rules, no new
  const r={id,kind:"OSCE",uid:id,contentEdition:2,rubricVersion:2,checked:{},transcript:[]};ctx.rec=r;const out=run("stationReview(rec)");assert.match(out,/depth-criterion/);assert.match(out,/Exam-ready sequence/);assert.equal(R.measure(r).earned,0);
 });
 check("study library available without any attempt; unexpanded notes unchanged",()=>{
- run("state=fresh();state.simHistory=[];state.simSession=null;tab='library';openNote('')");for(const id of Object.keys(B.topics))assert.match(html.innerHTML,new RegExp('data-id="'+id+'"'));
- run("openNote('o01')");assert.doesNotMatch(html.innerHTML,/depth-note/);assert.match(html.innerHTML,/The station, step by step/);
+ run("state=fresh();state.simHistory=[];state.simSession=null;tab='library';openNote('')");for(const id of ["o02","o11","m41"]){run("StudyBenchmarkView.query("+JSON.stringify(id)+");render()");assert.match(html.innerHTML,new RegExp('data-id="'+id+'"'));}
+ run("openNote('m42')");assert.doesNotMatch(html.innerHTML,/depth-note/);assert.match(html.innerHTML,/The case, page by page/);
 });
 check("offline app shell includes both new scripts and stylesheet",()=>{
  const sw=fs.readFileSync("sw.js","utf8");

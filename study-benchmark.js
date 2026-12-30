@@ -150,6 +150,7 @@ const StudyBenchmark=(()=>{
    }
   }
  };
+ Object.assign(topics,StudyOsceDepth.build());
  // Match the current edition only. Historic papers are deliberately untouched.
  const get=(id,record)=>!record||PaperEditions.edition(record)===PaperEditions.CURRENT?topics[id]:undefined;
  return Object.freeze({topics,get,criterion:(id,key,record)=>get(id,record)?.criteria[key],answer:(id,key,record)=>get(id,record)?.answers?.[key]});

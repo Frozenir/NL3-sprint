@@ -39,3 +39,21 @@
 @media (min-width:900px){.note-grid:has(.depth-note){grid-template-columns:minmax(220px,.75fr) minmax(0,1.55fr);gap:30px}}
 @media (max-width:600px){.depth-content,.depth-notehead{padding:.9rem}.depth-tabs button{flex-basis:100px}.depth-markhead{align-items:flex-start}.depth-criterion{grid-column:1/-1}}
 @media (max-width:899px){.note-grid:has(.depth-note){display:flex;flex-direction:column;gap:1rem}.note-grid:has(.depth-note) .note-main{order:-1}.note-grid:has(.depth-note) .note-steps{margin-top:1rem}}
+
+.depth-filters{display:flex;align-items:end;gap:.7rem;flex-wrap:wrap;margin:.7rem 0}
+.depth-filters .depth-tabs{flex:1 1 210px;border:1px solid #d0dfd9;border-radius:8px;padding:.25rem}
+.depth-filters .depth-tabs button{flex:1 1 50px;min-width:0;padding:.5rem}
+.depth-filters .field{flex:1 1 140px;max-width:240px;margin:0}
+.depth-filters select{width:100%;font:inherit;padding:.48rem .55rem;border:1px solid #b7cfc4;border-radius:8px;background:white;color:#173c33}
+.depth-pages{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:.8rem 0 0;font-size:.84rem}
+.depth-pages button:disabled{opacity:.45}
+.depth-library .field{margin-top:.6rem}
+/* The desktop notes route was a two-column review list. Make the independent
+   library a full-width top section, keeping the legacy filters/list below. */
+@media (min-width:1100px){
+ .page-library:has(>#notelist):has(>.depth-library){grid-template-rows:auto auto auto auto auto auto auto auto;row-gap:12px}
+ .page-library:has(>#notelist):has(>.depth-library)>h1:first-child{grid-column:1/-1;grid-row:1}
+ .page-library:has(>#notelist):has(>.depth-library)>.depth-library{grid-column:1/-1;grid-row:2;margin:0 0 1rem}
+ .page-library:has(>#notelist):has(>.depth-library)>#notelist{grid-column:2;grid-row:3/6}
+ .depth-library .depth-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
