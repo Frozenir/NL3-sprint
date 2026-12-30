@@ -22,7 +22,7 @@ function renderMEQExam(s){
  const c=eCase(s),pages=PaperEditions.pages(c.id,s),p=pages[s.page],t=remained(s),last=!s.guided&&t<=60,end=s.page+1>=pages.length;
  return '<div class="room meq'+(last?" last":"")+'" id="room"><header class="band paper-band"><div class="band-top">'+(s.guided?'<p class="time">Practice<span class="time-note">no clock</span>':'<p class="time" role="timer"><span id="simClock">'+minutesText(t)+'</span>')+(s.queue.length>1?'<span class="time-note">case '+(s.unit+1)+' of '+s.queue.length+'</span>':'')+'</p><button class="room-link" data-sim-action="leave">Leave</button></div><p class="room-warning" id="simWarning" role="status" '+(last?'':'hidden')+'>'+(last?MEQ_WARNING:'')+'</p>'+pageStops(pages.length,s.page,"Page")+'</header>'+storageStatus()+
   '<main class="paper"><h1 class="sr-only">Page '+(s.page+1)+' of '+pages.length+'</h1><div class="paper-case" tabindex="0" role="region" aria-label="Case"><p class="stem" lang="th">'+esc(p.scenario).replace(/\n/g,"<br>")+'</p>'+(picturesOn()&&ResultPictures.MAP[c.id+":"+s.page]?ResultPictures.card(c.id+":"+s.page,s.guided?p.results?.[0]?.[1]:"")+(c.id==="m41"?resultTable(p.results.slice(1)):""):resultTable(p.results))+'</div><div class="paper-work">'+
-  p.questions.map((q,i)=>'<section class="question"><div class="ask-row"><h2 class="ask" id="ask'+i+'">'+esc(q.ask)+'</h2><span>'+q.marks+' คะแนน</span></div>'+(s.sealed?'<div class="sealed-answer"><span class="sealed-label">Submitted answer</span><p>'+esc(s.answers[s.page+"-"+i]?.trim()?s.answers[s.page+"-"+i]:"No answer submitted")+'</p></div>':'<textarea class="examanswer" aria-labelledby="ask'+i+'" data-examanswer="'+i+'" placeholder="เขียนคำตอบ">'+esc(s.answers[s.page+"-"+i]||"")+'</textarea>')+(s.guided&&s.sealed?pageCheck(s,c,q,s.page+"-"+i):'')+'</section>').join("")+
+  p.questions.map((q,i)=>'<section class="question"><div class="ask-row"><h2 class="ask" id="ask'+i+'">'+esc(q.ask)+'</h2><span>'+q.marks+' คะแนน</span></div>'+(s.sealed?'<div class="sealed-answer"><span class="sealed-label">You wrote</span><p>'+esc(s.answers[s.page+"-"+i]?.trim()?s.answers[s.page+"-"+i]:"Nothing")+'</p></div>':'<textarea class="examanswer" aria-labelledby="ask'+i+'" data-examanswer="'+i+'" placeholder="เขียนคำตอบ">'+esc(s.answers[s.page+"-"+i]||"")+'</textarea>')+(s.guided&&s.sealed?pageCheck(s,c,q,s.page+"-"+i):'')+'</section>').join("")+
   '</div></main><footer class="paper-foot">'+(s.guided?(s.sealed?'<p id="pageMarks" role="status">'+pageMarksText(s)+'</p>':'<button class="secondary" data-sim-action="next-page">'+(end?"Skip to marks":"Skip check")+'</button>')+'<button class="room-primary" data-sim-action="'+(s.sealed?"next-page":"seal")+'">'+(!s.sealed?"Check my answer":end?"See my marks":"Next page")+'</button>':
    s.sealed?'<p role="status"><strong>Handed in.</strong> The next page opens when the clock reaches 0:00.</p><button class="secondary" data-sim-action="next-page">Skip the wait</button>':'<p>Saved as you type. You can\'t come back to this page.</p><button class="room-primary" data-sim-action="seal">Hand in page</button>')+'</footer></div>';
 }
@@ -33,29 +33,29 @@ function componentMark(r,id,x,answer,can,review=false){
  const attr=k=>review?'data-reviewuid="'+esc(r.uid)+'" data-reviewkey="'+esc(k)+'"':'data-pagekey="'+esc(k)+'"';
  const input=(k,label,isPart=false)=>'<input type="checkbox" '+attr(k)+(isPart?' data-component-choice':'')+(r.checked?.[k]?' checked':'')+(can&&(!isPart||!excluded)?'':' disabled')+' aria-label="'+esc(label)+'">';
  const suspect=can&&warning?a.conflict(id,x,answer):null;
- const hint=p=>{const e=can&&!suspect?a.cue(p.label,answer):null;return e?'<small class="component-evidence">Possible match: “'+esc(e)+'”. Verify the full criterion.</small>':'';};
- const total='<span class="component-total" data-componentkey="'+esc(x.id)+'" data-weight="'+x.weight+'">'+fmtMark(StrictRubric.meqEarned(r,x,id))+' / '+fmtMark(x.weight)+(excluded?' · excluded':'')+'</span>';
+ const hint=p=>{const e=can&&!suspect?a.cue(p.label,answer):null;return e?'<small class="component-evidence">You wrote “'+esc(e)+'”. Check it says all of this.</small>':'';};
+ const total='<span class="component-total" data-componentkey="'+esc(x.id)+'" data-weight="'+x.weight+'">'+fmtMark(StrictRubric.meqEarned(r,x,id))+' / '+fmtMark(x.weight)+(excluded?' · no mark':'')+'</span>';
  const head=split?'<div class="component-head"><strong>'+esc(x.label)+'</strong>'+total+'</div>':
   '<label class="component-choice component-head component-single">'+input(options[0].key,"Award "+x.label,true)+'<span><strong>'+esc(x.label)+'</strong>'+hint(options[0])+'</span>'+total+'</label>';
  return '<li class="component-block'+(excluded?' is-excluded':'')+'" data-answer-present="'+(can?'true':'false')+'">'+head+
   (split?'<div class="component-choices">'+options.map(p=>'<label class="component-choice">'+input(p.key,"Award "+p.label,true)+'<span>'+esc(p.label)+hint(p)+'</span><strong>'+fmtMark(p.weight)+'</strong></label>').join("")+'</div>':'')+
-  (warning?'<div class="component-safety"><p><strong>Safety rule:</strong> '+esc(warning)+'</p>'+(suspect?'<p class="component-warning">Possible unsafe contradiction: “'+esc(suspect)+'”. Verify the context before marking.</p>':'')+'<label class="component-choice">'+input(flag,"Exclude this criterion for unsafe contradiction")+'<span>Exclude this criterion (unsafe contradiction)</span></label><small class="component-excluded" '+(excluded?'':'hidden')+'>Excluded: 0 marks. Uncheck the safety flag to restore your component selections.</small></div>':'')+
-  StudyBenchmarkView.criterion(id,x.id,r,x.weight,x.critical,true)+'</li>';
+  (warning?'<div class="component-safety"><p><strong>No mark if:</strong> '+esc(warning)+'</p>'+(suspect?'<p class="component-warning">You may have written this: “'+esc(suspect)+'”. Read it again before you tick.</p>':'')+'<label class="component-choice">'+input(flag,"I wrote this unsafe answer, so no mark: "+x.label)+'<span>I wrote this, so no mark</span></label><small class="component-excluded" '+(excluded?'':'hidden')+'>0 marks. Untick this to get your ticks back.</small></div>':'')+
+  StudyBenchmarkView.tip(id,x.id,r,x.weight,x.critical)+'</li>';
 }
 function refreshComponentMarks(r,id){
  document.querySelectorAll?.("[data-componentkey]").forEach(el=>{
   const key=el.dataset.componentkey,x={id:key,weight:Number(el.dataset.weight)},excluded=!!(MarkingAssist.safety(id,r,x)&&r.checked?.[MarkingAssist.unsafe(x)]);
-  el.textContent=fmtMark(StrictRubric.meqEarned(r,x,id))+" / "+fmtMark(x.weight)+(excluded?" · excluded":"");
+  el.textContent=fmtMark(StrictRubric.meqEarned(r,x,id))+" / "+fmtMark(x.weight)+(excluded?" · no mark":"");
   const block=el.closest?.(".component-block");if(!block)return;
   block.classList.toggle("is-excluded",excluded);
   block.querySelectorAll("[data-component-choice]").forEach(input=>{input.disabled=excluded||block.dataset.answerPresent!=="true";});
   const note=block.querySelector(".component-excluded");if(note)note.hidden=!excluded;
  });
 }
-const componentInstructions="Tick only the parts you wrote. Clinically equivalent Thai/English answers count. Exclude unsafe contradictions when applicable. Marks are rounded for display.";
+const componentInstructions="Tick only what you wrote. The same meaning in Thai or English counts.";
 function pageCheck(s,c,q,key){
- const answer=s.answers[key]||"",can=!!answer.trim(),rule=StudyBenchmark.questionRule(c.id,key,s);
- return '<div class="page-check">'+(rule?'<p class="help">'+esc(rule)+'</p>':'')+(can?'':'<p class="help">You left this blank, so there is nothing to tick.</p>')+(MarkingAssist.active(c.id,s)?'<p class="help">'+componentInstructions+'</p>':'')+'<ul class="ticks component-list">'+StrictRubric.meqPoints(c.id,key,q).map(x=>{if(MarkingAssist.active(c.id,s))return componentMark(s,c.id,x,answer,can);const k="meq2:"+x.id,seen=can&&!StudyBenchmark.get(c.id,s)?StudyUpgrade.evidence(x.label,answer):null;return '<li><label><input type="checkbox" data-pagekey="'+esc(k)+'" '+(s.checked?.[k]?'checked':'')+(can?'':' disabled')+'><span>'+esc(x.label)+(seen?'<span class="help"> You wrote “'+esc(seen)+'”</span>':'')+'</span><strong>'+fmtMark(x.weight)+'</strong></label>'+StudyBenchmarkView.criterion(c.id,x.id,s,x.weight,x.critical)+'</li>';}).join("")+'</ul>'+
+ const answer=s.answers[key]||"",can=!!answer.trim();
+ return '<div class="page-check">'+(can?'':'<p class="help">You left this blank, so there is nothing to tick.</p>')+(can&&MarkingAssist.active(c.id,s)?'<p class="help">'+componentInstructions+'</p>':'')+'<ul class="ticks component-list">'+StrictRubric.meqPoints(c.id,key,q).map(x=>{if(MarkingAssist.active(c.id,s))return componentMark(s,c.id,x,answer,can);const k="meq2:"+x.id,seen=can?StudyUpgrade.evidence(x.label,answer):null;return '<li><label><input type="checkbox" data-pagekey="'+esc(k)+'" '+(s.checked?.[k]?'checked':'')+(can?'':' disabled')+'><span>'+esc(x.label)+(seen?'<span class="help"> You wrote “'+esc(seen)+'”</span>':'')+'</span><strong>'+fmtMark(x.weight)+'</strong></label>'+StudyBenchmarkView.tip(c.id,x.id,s,x.weight,x.critical)+'</li>';}).join("")+'</ul>'+
   (StudyBenchmarkView.answer(c.id,key,s)||(ownAnswer(q)?'<h3>Model answer</h3><p>'+esc(q.answer).replace(/\n/g,"<br>")+'</p>':''))+(q.why?'<h3>Why it matters</h3><p>'+esc(q.why)+'</p>':'')+'</div>';
 }
 function pageMarksText(s){
@@ -69,9 +69,9 @@ const meqAnswered=r=>Object.values(r.answers||{}).some(a=>String(a).trim());
 function meqStatus(r){return r.reviewed?"Saved":!meqAnswered(r)?"Nothing was written in this case, so no marks can be given.":"Tick what you wrote, then save.";}
 function meqMark(r,x,answer,can){
  if(MarkingAssist.active(r.id,r))return componentMark(r,r.id,x,answer,can,true);
- const key="meq2:"+x.id,on=!!r.checked?.[key],seen=!on&&can&&!StudyBenchmark.get(r.id,r)?StudyUpgrade.evidence(x.label,answer):null;
+ const key="meq2:"+x.id,on=!!r.checked?.[key],seen=!on&&can?StudyUpgrade.evidence(x.label,answer):null;
  return '<li class="mark"><label class="mark-own"><input type="checkbox" data-reviewuid="'+r.uid+'" data-reviewkey="'+esc(key)+'" '+(on?'checked':'')+(can?'':' disabled')+'><span class="sr-only">I wrote this: '+esc(x.label)+'</span></label><div class="mark-row"><strong>'+esc(x.label)+'</strong><span class="mark-pts" data-markkey="'+esc(key)+'" data-weight="'+x.weight+'">'+markPoints(on,x.weight)+'</span></div>'+
-  (seen?'<div class="mark-body"><p class="mark-quote"><span class="sr-only">You wrote: </span>“'+esc(seen)+'”</p><p class="mark-note">This may earn it. Check the meaning.</p></div>':'')+StudyBenchmarkView.criterion(r.id,x.id,r,x.weight,x.critical)+'</li>';
+  (seen?'<div class="mark-body"><p class="mark-quote"><span class="sr-only">You wrote: </span>“'+esc(seen)+'”</p><p class="mark-note">This may earn it. Check the meaning.</p></div>':'')+StudyBenchmarkView.tip(r.id,x.id,r,x.weight,x.critical)+'</li>';
 }
 const recap=c=>fold({uid:"recap"},c.id,"Remember","",'<div class="fold-text"><ul>'+c.summary.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p class="review-watch">'+esc(c.pitfall)+'</p>'+refLinks(c.refs)+'</div>');
 function meqReview(r){

@@ -102,19 +102,17 @@ function begin(c,index=0,mode="full"){if(session?.id===c.id){tab="quiz";render()
 function startSmart(kind,quick){let p=selectCase(kind,quick);begin(p.c,p.i,quick?"quick":"full")}
 function completeRating(rating){let c=BYID[session.id],q=getQ(),points=(session.checked||[]).length,total=q.points.length,xp=10+Math.round(5*points/Math.max(total,1)),delay=rating==="again"?6:rating==="building"?24:72,was=caseDone(c);state.results[keyFor(c.id,session.index)]={id:c.id,index:session.index,rating,score:points/total,points,total,due:Date.now()+delay*3600000,at:Date.now(),contentEdition:PaperEditions.edition(session),answer:session.answer||""};state.xp+=xp;let dt=today();state.daily[dt]??={meq:0,osce:0,xp:0};state.daily[dt][c.kind==="MEQ"?"meq":"osce"]++;state.daily[dt].xp+=xp;session.earned+=xp;session.steps++;session.points+=points;session.total+=total;queuePop(c,was);if(session.mode==="full"&&c.kind==="MEQ"&&session.index<c.qs.length-1){session.index++;session.answer="";session.checked=[];session.revealed=false;session.timerStart=null;session.elapsed=0;save();render();window.scrollTo(0,0);notify("Saved. Next step.");}else{fin={xp:session.earned,steps:session.steps,points:session.points,total:session.total,kind:c.kind,id:c.id};session=null;tab="finish";save();render();window.scrollTo(0,0)}}
 document.addEventListener("click",e=>{let el=e.target.closest("[data-action]");if(!el)return;let a=el.dataset.action,k=el.dataset.kind,id=el.dataset.id;
- if(a==="nav"){caseWard="";caseSearch="";noteOpen="";switchTab(el.dataset.tab)}
+ if(a==="nav"){caseWard="";caseSearch="";noteOpen="";noteWard="";noteSearch="";GuidedStudy.home();switchTab(el.dataset.tab)}
  else if(a==="settings"){switchTab("settings")}
  else if(a==="ward"){caseWard=el.dataset.ward;caseSearch="";if(k)examKind=k;switchTab("exam")}
- else if(a==="notes-all"){notesAll=!notesAll;render()}
  else if(a==="mode"){state.timed=el.dataset.timed==="1";save();render()}
  else if(a==="note"){openNote(id||"")}
  else if(a==="depth-library-kind"){StudyBenchmarkView.kind(k||"");render()}
- else if(a==="depth-library-page"){StudyBenchmarkView.page(Number(el.dataset.page)||0)}
  else if(a==="note-depth-mode"){StudyBenchmarkView.select(el.dataset.mode);render()}
  else if(a==="note-show"){noteShow=el.dataset.show;render()}
- else if(a==="note-ward"){noteWard=el.dataset.ward;render()}
+ else if(a==="note-ward"){noteWard=el.dataset.ward;noteOpen="";noteSearch="";render();window.scrollTo({top:0,behavior:"instant"})}
  else if(a==="note-star"){state.bookmarks=state.bookmarks.includes(id)?state.bookmarks.filter(x=>x!==id):[...state.bookmarks,id];save();render()}
- else if(a==="note-cover"){noteCover=!noteCover;noteSeen.clear();render()}
+ else if(a==="note-cover"){noteCover=!noteCover;noteSeen.clear();render();const b=document.getElementById("noteCoverBtn");b?.focus({preventScroll:true});b?.scrollIntoView({block:"start"})}
  else if(a==="note-reveal"){revealPoint(el)}
  else if(a==="pop"){popPill(id)}
  else if(a==="quick"){startSmart(k,true)}
@@ -134,10 +132,9 @@ document.addEventListener("click",e=>{let el=e.target.closest("[data-action]");i
 document.addEventListener("input",e=>{if(e.target.id==="answerbox"&&session){session.answer=e.target.value;save()}
  if(e.target.id==="myNote")keepMyNote(e.target);
  if(e.target.id==="casesearch"){caseSearch=e.target.value;$("#caselist").innerHTML=caseResults()}
- if(e.target.id==="depthLibrarySearch")StudyBenchmarkView.query(e.target.value);
- if(e.target.id==="notesearch"){noteSearch=e.target.value;$("#notelist").innerHTML=noteList()}
+ if(e.target.id==="notesearch"){noteSearch=e.target.value;$("#notesbody").innerHTML=notesBody()}
 });
-document.addEventListener("change",async e=>{if(e.target.id==="depthLibraryWard")StudyBenchmarkView.ward(e.target.value);if(e.target.matches("[data-point]")&&session){let i=Number(e.target.dataset.point);session.checked=session.checked||[];session.checked=e.target.checked?[...new Set([...session.checked,i])]:session.checked.filter(v=>v!==i);$("#checkCount").textContent=session.checked.length+"/"+getQ().points.length;save()}
+document.addEventListener("change",async e=>{if(e.target.matches("[data-point]")&&session){let i=Number(e.target.dataset.point);session.checked=session.checked||[];session.checked=e.target.checked?[...new Set([...session.checked,i])]:session.checked.filter(v=>v!==i);$("#checkCount").textContent=session.checked.length+"/"+getQ().points.length;save()}
  if(e.target.id==="importFile"&&e.target.files.length){try{
   const data=validateBackup(JSON.parse(await e.target.files[0].text()));
   if(!confirm("Replace progress on this device with this backup? Export your current progress first if you want to keep it.")){e.target.value="";return;}

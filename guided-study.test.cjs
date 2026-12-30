@@ -36,16 +36,16 @@ check("MEQ guide includes all 253 original current questions with exact marks an
 check("Home and Notes have study route; guided page has no first case answer",()=>{
  run('tab="today";render()');assert.match(html.innerHTML,/data-tab="study"/);
  run('tab="library";noteOpen="";render()');assert.match(html.innerHTML,/data-tab="study"/);
- run('tab="study";render()');assert.match(html.innerHTML,/Guided study/);assert.match(html.innerHTML,/253/);assert.doesNotMatch(html.innerHTML,/Dexamethasone 0.6 mg\/kg/);
+ run('tab="study";render()');assert.match(html.innerHTML,/Guided study/);assert.match(html.innerHTML,/MEQ, 40/);assert.doesNotMatch(html.innerHTML,/Dexamethasone 0.6 mg\/kg/);
 });
 check("Learn mode shows all five stages with case-specific credit and referenced rationale",()=>{
- act("learn",{id:"gs-croup"});assert.match(html.innerHTML,/7.2 mg/);assert.match(html.innerHTML,/Common mistake/);assert.match(html.innerHTML,/Clinical references/);assert.match(html.innerHTML,/Safety-critical/);
+ act("learn",{id:"gs-croup"});assert.match(html.innerHTML,/7.2 mg/);assert.match(html.innerHTML,/Watch out/);assert.match(html.innerHTML,/Clinical references/);assert.match(html.innerHTML,/Safety step/);
 });
 check("Practice hides current key and future findings until revealed; hints optional",()=>{
- act("start-topic",{id:"gs-croup"});assert.doesNotMatch(html.innerHTML,/Exam-ready answer|7.2 mg|Stridor at rest, marked/);
- act("hint");assert.match(html.innerHTML,/Clarify stridor at rest/);assert.doesNotMatch(html.innerHTML,/Exam-ready answer/);
- act("reveal");assert.doesNotMatch(html.innerHTML,/Exam-ready answer/); // blank text doesn't unlock or score
- act("spoken");assert.match(html.innerHTML,/Exam-ready answer/);assert.doesNotMatch(html.innerHTML,/7.2 mg/);
+ act("start",{id:"gs-croup"});assert.doesNotMatch(html.innerHTML,/Tick what you had|7.2 mg|Stridor at rest, marked/);
+ act("hint");assert.match(html.innerHTML,/Clarify stridor at rest/);assert.doesNotMatch(html.innerHTML,/Tick what you had/);
+ act("reveal");assert.doesNotMatch(html.innerHTML,/Tick what you had/); // blank text doesn't unlock or score
+ act("spoken");assert.match(html.innerHTML,/Tick what you had/);assert.doesNotMatch(html.innerHTML,/7.2 mg/);
 });
 check("Self-marking saves individual points, never updates mock history or official mastery",()=>{
  const before=digest();
@@ -53,7 +53,7 @@ check("Self-marking saves individual points, never updates mock history or offic
  assert.equal(run('GuidedStudy.record("g:gs-croup:0").checked.length'),2);
  assert.equal(fields.gsScore.textContent,"2 / 4 marks");
  act("save-next");assert.equal(run('GuidedStudy.record("g:gs-croup:0").reviewed'),true);
- assert.equal(digest(),before);assert.doesNotMatch(html.innerHTML,/Exam-ready answer/);assert.match(html.innerHTML,/continuous stridor at rest/);
+ assert.equal(digest(),before);assert.doesNotMatch(html.innerHTML,/Tick what you had/);assert.match(html.innerHTML,/continuous stridor at rest/);
 });
 check("Backup preserves new drafts and rejects invalid marks/unrecognized keys",()=>{
  const s=run('validateBackup(JSON.parse(JSON.stringify(state)))');
@@ -62,17 +62,17 @@ check("Backup preserves new drafts and rejects invalid marks/unrecognized keys",
  assert.equal(bad.answers["g:gs-croup:0"].revealed,false);assert.equal(bad.answers["g:gs-croup:0"].checked.length,0);assert.deepEqual([...bad.answers["g:gs-croup:1"].checked],[1]);assert.equal(bad.answers["g:unknown:0"],undefined);
 });
 check("MEQ selection, original page result, current answer reveal; no exam score",()=>{
- const before=digest();act("library");act("filter",{id:"m"});assert.match(html.innerHTML,/40 MEQ cases/);
- act("open-meq",{id:"m41"});assert.match(html.innerHTML,/data-guided-action="choose-meq"/);
- act("choose-meq",{key:"m:m41:0-0"});assert.match(html.innerHTML,/Page 1/);assert.doesNotMatch(html.innerHTML,/Exam-ready answer/);
- act("spoken");assert.match(html.innerHTML,/Model response/);assert.match(html.innerHTML,/Mark scheme/);assert.equal(digest(),before);
+ const before=digest();act("library");act("filter",{id:"m"});assert.equal((html.innerHTML.match(/data-guided-action="open"/g)||[]).length,40);
+ act("open",{id:"m41"});assert.match(html.innerHTML,/data-guided-action="choose"/);assert.ok(!html.innerHTML.includes(run("esc(BYID.m41.title)")));
+ act("choose",{key:"m:m41:0-0"});assert.match(html.innerHTML,/Page 1/);assert.doesNotMatch(html.innerHTML,/Tick what you had/);
+ act("spoken");assert.match(html.innerHTML,/Exam-ready answer/);assert.match(html.innerHTML,/0 \/ \d+ marks/);assert.equal(digest(),before);
 });
 check("Rapid recall mixed mode supplies 30 items and answer gating",()=>{
- act("library");act("filter",{id:"r"});assert.match(html.innerHTML,/Mixed recall/);act("all-rapid");assert.match(html.innerHTML,/1 \/ 30/);assert.doesNotMatch(html.innerHTML,/Exam-ready answer/);act("spoken");assert.match(html.innerHTML,/88–92%/);
+ act("library");act("filter",{id:"r"});assert.match(html.innerHTML,/All 30, mixed/);act("all-rapid");assert.match(html.innerHTML,/Recall 1 of 30/);assert.doesNotMatch(html.innerHTML,/Tick what you had/);act("spoken");assert.match(html.innerHTML,/88–92%/);
 });
 check("Timed examination prevents study page reveal and new module doesn't mutate the active attempt",()=>{
  run('state=fresh();session=null;state.simSession=null;startSim("OSCE",1,"o01");launchUnit();tab="study";render()');
- assert.match(html.innerHTML,/Study answers are locked/);assert.doesNotMatch(html.innerHTML,/Exam-ready answer|Rapid recalls/);const before=run("JSON.stringify(state.simSession)");act("spoken");assert.equal(run("JSON.stringify(state.simSession)"),before);
+ assert.match(html.innerHTML,/Study answers are locked/);assert.doesNotMatch(html.innerHTML,/Tick what you had|Recall, 30/);const before=run("JSON.stringify(state.simSession)");act("spoken");assert.equal(run("JSON.stringify(state.simSession)"),before);
 });
 check("All new assets are local and offline cached",()=>{
  const sw=fs.readFileSync("sw.js","utf8"),index=fs.readFileSync("index.html","utf8");

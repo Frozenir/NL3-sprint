@@ -41,7 +41,7 @@ const GuidedExpansion=(()=>{
  rapid:[r("Target oxygen saturation in acute COPD with risk of hypercapnia?","88–92% pending blood gases, with controlled oxygen.","Avoid both hypoxemia and excess oxygen."),r("When is NIV particularly relevant?","Persistent acute hypercapnic respiratory acidosis after initial treatment, if suitable and monitored.","NIV supports ventilation; reassess failure promptly."),r("What sputum feature helps guide antibiotics?","New purulence, interpreted with increased volume/dyspnea, previous cultures and severity.","Antibiotics are not indicated for every exacerbation.")]
  },
  {
- id:"gs-croup",title:"Croup",system:"Pediatrics",priority:"Emergency",
+ id:"gs-croup",title:"Croup",system:"Paediatrics",priority:"Emergency",
  stem:"เด็กชายอายุ 2 ปี น้ำหนัก 12 กก. ไอเสียงก้อง มีเสียงดังเวลาเข้า หายใจลำบากตอนกลางคืน มา ER กับมารดา",
  task:"ประเมิน upper airway obstruction โดยไม่ทำให้เด็ก agitated เลือกการรักษาตาม severity และให้คำแนะนำผู้ปกครอง",
  key:["Typical croup: barking cough, hoarse voice and inspiratory stridor after viral symptoms; clinical diagnosis.","Distinguish moderate/severe obstruction using stridor at rest, retractions, air entry and behavior; hypoxia is a late sign.","Keep the child calm; severe disease needs nebulized adrenaline, dexamethasone, senior support and observation."],
@@ -76,7 +76,7 @@ const GuidedExpansion=(()=>{
  rapid:[r("What makes croup severe here?","Resting stridor with marked work of breathing and reduced air entry.","Behavior, oxygenation and fatigue refine severity."),r("Typical croup investigation?","Clinical diagnosis; no routine radiograph or blood/viral test.","Avoid agitation and treatment delay."),r("Minimum observation after nebulized adrenaline per RCH?","Three hours, longer if recurrent symptoms or limited access.","Discharge only if no resting stridor and clinically suitable.")]
  },
  {
- id:"gs-dengue",title:"Dengue with warning signs",system:"Medicine / Pediatrics",priority:"Emergency",
+ id:"gs-dengue",title:"Dengue with warning signs",system:"Paediatrics",priority:"Emergency",
  stem:"หญิงไทยอายุ 19 ปี ไข้สูงมา 4 วัน วันนี้ไข้เริ่มลงแต่ปวดท้องและคลื่นไส้มากขึ้น อยู่ในชุมชนที่มีผู้ป่วยไข้เลือดออก",
  task:"ซัก warning signs ประเมิน perfusion แปล trend CBC และวางแผนดูแลอย่างปลอดภัย",
  key:["The critical phase may begin as fever falls; clinical condition and perfusion are more useful than fever alone.","Warning signs include severe abdominal pain, persistent vomiting, mucosal bleeding, fluid accumulation, altered behavior, hepatomegaly and rising hematocrit.","Dengue with warning signs requires inpatient monitoring, tailored isotonic fluid therapy, reassessment and avoiding unnecessary platelets/NSAIDs."],
@@ -181,7 +181,7 @@ const GuidedExpansion=(()=>{
  rapid:[r("Classic appendicitis pain migration?","Periumbilical visceral pain to localized right lower quadrant pain.","Parietal peritoneal irritation localizes pain."),r("Why order pregnancy testing?","Assess ectopic pregnancy and guide imaging/management in reproductive-age patient.","Never omit relevant reproductive differential."),r("Does analgesia need to wait for the surgeon?","No: provide adequate analgesia and reassess while arranging surgical review.","Pain relief does not replace ongoing assessment.")]
  },
  {
- id:"gs-hfmd",title:"Hand, foot and mouth disease",system:"Pediatrics",priority:"Counselling",
+ id:"gs-hfmd",title:"Hand, foot and mouth disease",system:"Paediatrics",priority:"Counselling",
  stem:"เด็กหญิง 3 ปี ไข้ 2 วัน เจ็บปาก ไม่อยากกินข้าว มีตุ่มตามมือและเท้า มารดากังวลว่าจะเกิดภาวะแทรกซ้อน",
  task:"ประเมินเด็กที่มี fever and rash ให้ differential และ counselling รวมป้องกันการระบาด",
  key:["Typical HFMD involves painful mouth lesions plus vesicles on hands/feet; other enterovirus presentations overlap.","Key practical concerns are hydration and rare neurologic or cardiorespiratory deterioration.","Uncomplicated disease is treated supportively; educate family about symptom relief, hydration, hygiene and return precautions."],
@@ -216,7 +216,7 @@ const GuidedExpansion=(()=>{
  rapid:[r("Typical HFMD distribution?","Oral ulcers with vesicular rash on palms and soles (may involve buttocks/other sites).","Distribution helps distinguish mimics."),r("Most common practical complication?","Dehydration from painful swallowing.","Monitor intake and urination."),r("What are urgent neurologic signs?","Altered responsiveness, abnormal jerks, seizure or new weakness, and respiratory distress.","Escalate rather than provide reassurance remotely.")]
  },
  {
- id:"gs-pancreas",title:"Acute pancreatitis",system:"Surgery / Medicine",priority:"Emergency",
+ id:"gs-pancreas",title:"Acute pancreatitis",system:"Surgery",priority:"Emergency",
  stem:"ชายไทย 42 ปี ปวดลิ้นปี่รุนแรงร้าวไปหลัง 12 ชั่วโมง คลื่นไส้อาเจียน เคยมีนิ่วถุงน้ำดี",
  task:"ประเมิน acute epigastric pain แปลผล lipase หาสาเหตุและความรุนแรง แล้วเสนอแผนการรักษา",
  key:["Diagnose acute pancreatitis with two of three: characteristic pain, lipase/amylase at least three times upper normal limit, characteristic imaging.","Look for biliary cause, alcohol, triglycerides, medication and other causes; evaluate organ dysfunction rather than relying on lipase magnitude.","Early monitored isotonic hydration, analgesia, early oral feeding when tolerated and cause-specific care; no routine prophylactic antibiotics."],

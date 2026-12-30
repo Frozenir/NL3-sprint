@@ -15,15 +15,17 @@ for(const c of OSCE){
  for(const x of items)check(c.id+" "+x.id+" valid non-credit example",()=>{
   const a=B.criterion(c.id,x.id,current);
   assert.ok(a?.length>=2&&a[0].length>10&&a[1].length>4,c.id+" "+x.id+" "+JSON.stringify(a));assert.ok(!a[0].includes("undefined")&&!a[1].includes("undefined"));
-  assert.match(V.criterion(c.id,x.id,current,x.weight,x.critical),/Insufficient/);
-  if(x.critical)assert.match(V.criterion(c.id,x.id,current,x.weight,true),/Safety-critical/);
+  const say=run("(i,l)=>sayIt(BYID[i],StrictRubric.station(i).items.find(x=>x.id===l))")(c.id,x.id);
+  if(x.fact){assert.ok(say,"No Thai question "+c.id+" "+x.id);assert.ok(V.criterion(c.id,x.id,current,x.weight,x.critical,say).includes('lang="th"'));}
+  if(a.length===2)assert.match(V.criterion(c.id,x.id,current,x.weight,x.critical,say),/Insufficient/);else assert.equal(V.tip(c.id,x.id,current,x.weight,x.critical),"");
+  if(!x.fact)assert.doesNotMatch(a.join(" "),/State this explicitly|Explicitly request or demonstrate|Name this specific|Demonstrate the required/,"Generic rule "+c.id+" "+x.id);
   if(M[c.id]?.[x.id])manual++; if(a[2])facts++;criteria++;
  });
  check(c.id+" accessible before an attempt and all modes",()=>{
   run("state=fresh();state.simHistory=[];state.simSession=null;session=null;tab='library';openNote("+JSON.stringify(c.id)+")");
-  assert.match(html.innerHTML,/Quick review/);assert.match(html.innerHTML,/Key points for the exam/);
+  assert.match(html.innerHTML,/Quick review/);assert.doesNotMatch(html.innerHTML,/Watch out\.[^]*Watch out\./);
   run("StudyBenchmarkView.select('clinical');render()");assert.match(html.innerHTML,/depth-section/);
-  run("StudyBenchmarkView.select('walkthrough');render()");assert.match(html.innerHTML,/Mark scheme/);assert.match(html.innerHTML,/Insufficient/);
+  run("StudyBenchmarkView.select('walkthrough');render()");assert.match(html.innerHTML,/Exam-ready sequence/);assert.match(html.innerHTML,/Insufficient/);
   assert.equal(run("state.simHistory.length"),0);
  });
  check(c.id+" old editions never show new guidance",()=>assert.equal(B.get(c.id,{}),undefined));
@@ -33,15 +35,31 @@ for(const c of OSCE){
  });
  check(c.id+" review shows guidance but no new automatic credit",()=>{
   const r={id:c.id,kind:"OSCE",uid:c.id,contentEdition:2,rubricVersion:2,checked:{},transcript:[]};ctx.rec=r;
-  const out=run("stationReview(rec)");assert.match(out,/depth-criterion/);assert.equal(R.measure(r).earned,0);assert.equal(R.measure(r).total,items.reduce((a,x)=>a+x.weight,0));
+  const out=run("stationReview(rec)");assert.match(out,/depth-tip/);assert.doesNotMatch(out,/<details class="fold depth-tip"[^>]*\sopen/);assert.equal(R.measure(r).earned,0);assert.equal(R.measure(r).total,items.reduce((a,x)=>a+x.weight,0));
  });
 }
-check("study search and format filtering",()=>{
- run("state=fresh();state.simHistory=[];state.simSession=null;session=null;tab='library';openNote('');StudyBenchmarkView.query('o40');render()");
- assert.match(html.innerHTML,/1 matching study topic/);assert.match(html.innerHTML,/data-id="o40"/);
- run("StudyBenchmarkView.query('');StudyBenchmarkView.kind('MEQ');render()");assert.match(html.innerHTML,/40 matching study topics/);assert.match(html.innerHTML,/data-id="m41"/);
- run("StudyBenchmarkView.kind('OSCE');render()");assert.match(html.innerHTML,/41 matching study topics/);
- run("StudyBenchmarkView.kind('');StudyBenchmarkView.query('');render()");assert.match(html.innerHTML,/81 matching study topics/);assert.match(html.innerHTML,/Page 1 of 9/);
+check("one search covers every note; wards split them by exam",()=>{
+ run("state=fresh();state.simHistory=[];state.simSession=null;session=null;tab='library';openNote('');noteSearch='o40';render()");
+ assert.match(html.innerHTML,/1 note found/);assert.match(html.innerHTML,/data-id="o40"/);
+ run("noteSearch='';render()");assert.match(html.innerHTML,/OSCE, 41/);assert.match(html.innerHTML,/MEQ, 40/);
+ for(const kind of ["OSCE","MEQ"]){let seen=[];for(const w of run("WARDS.map(w=>w.id)")){run("StudyBenchmarkView.kind("+JSON.stringify(kind)+");noteWard="+JSON.stringify(w)+";render()");seen.push(...[...html.innerHTML.matchAll(/data-action="note" data-id="(\w+)"/g)].map(m=>m[1]));}
+  assert.deepEqual(seen.sort(),Array.from(kind==="OSCE"?OSCE:run("ACTIVE_MEQ"),c=>c.id).sort());}
+ run("noteWard='';StudyBenchmarkView.kind('OSCE')");
 });
-check("all three new files in service worker assets",()=>{const sw=fs.readFileSync("sw.js","utf8");for(const f of ["osce-depth-content.js","osce-depth-marks.js","osce-depth.js"])assert.ok(sw.includes('"./'+f+'"'));});
+check("Thai words find the right study note",()=>{
+ for(const [q,id] of [["ไข้","o13"],["ปวดหัว","o04"],["หอบ","o32"],["หอบหืด","o32"],["ตัวเหลือง","o20"],["ท้องเสีย เด็ก","o17"],["นมแม่","o36"]]){run("noteSearch="+JSON.stringify(q)+";render()");assert.ok(html.innerHTML.includes('data-id="'+id+'"'),q);}
+ run("noteSearch='xyz';render()");assert.match(html.innerHTML,/0 notes found/);run("noteSearch=''");
+ assert.ok(run("ACTIVE_BANK.every(c=>NOTE_WORDS[c.id])"));
+});
+check("quick review names the key treatment",()=>{
+ for(const [id,...words] of [["o01","aspirin","PCI"],["o27","epinephrine 1 mg"],["o32","salbutamol","ipratropium","prednisolone","magnesium"],["o35","expectant","misoprostol","aspiration"],["o37","copper IUD","levonorgestrel","ulipristal"]])for(const w of words)assert.ok(B.get(id).quick.join(" ").includes(w),id+" "+w);
+ for(const c of OSCE)assert.doesNotMatch(B.get(c.id).quick.join(" "),/\.\./);
+});
+check("own notes come before the library, and testing yourself hides the answers",()=>{
+ run("state=fresh();state.simHistory=[];state.myNotes={o32:'x'};tab='library';openNote('')");
+ assert.ok(html.innerHTML.indexOf('id="notelist"')<html.innerHTML.indexOf("depth-library"));assert.match(html.innerHTML,/has your note/);
+ run("openNote('o32')");assert.ok(html.innerHTML.indexOf("Practise, no clock")<html.innerHTML.indexOf("depth-note"));
+ run("StudyBenchmarkView.select('walkthrough');noteCover=true;render()");assert.doesNotMatch(html.innerHTML,/depth-marklist|Quick review|<h2>Remember/);run("noteCover=false");
+});
+check("all three new files in service worker assets",()=>{const sw=fs.readFileSync("sw.js","utf8");for(const f of ["osce-depth-content.js","osce-depth-marks.js","osce-depth.js","osce-quick.js","osce-mark-tips.js","note-words.js"])assert.ok(sw.includes('"./'+f+'"'));});
 console.log(n+" OSCE study-depth checks passed; "+criteria+" OSCE criteria covered; "+manual+" custom overrides, "+facts+" fact-specific case responses");

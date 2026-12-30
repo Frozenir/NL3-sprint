@@ -1,106 +1,52 @@
-/* Additive study-depth styles; no room/timer layout changes. */
-.depth-library{margin:0 0 1.5rem;padding:1rem;background:#eef5f2;border:1px solid #cdded8;border-radius:14px;color:#173c33}
-.depth-library .sectionhead{align-items:center;gap:.5rem}
-.depth-library h2,.depth-note h2{margin:.2rem 0}
-.depth-label{font-size:.75rem;font-weight:700;color:#46655d;letter-spacing:.01em}
-.depth-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:.65rem;margin-top:.8rem}
-.depth-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:.45rem;padding:.9rem;min-height:115px;border:1px solid #d2dfda;background:#fff;color:#153c32;border-radius:10px}
-.depth-card:hover,.depth-card:focus-visible{border-color:#408b77;background:#f7fcfa}
-.depth-card strong{font-size:1.05rem;line-height:1.3}
-.depth-link{margin-top:auto;font-size:.83rem;font-weight:700;color:#1c725c}
-.depth-link svg{width:.9em;height:.9em}
-.note-main{min-width:0}
-.depth-note{margin:0 0 1.5rem;border:1px solid #d0dfd9;border-radius:14px;overflow:hidden;background:#fff;color:#172d28}
-.depth-notehead{padding:1.2rem;background:#eef5f2}
-.depth-tabs{display:flex;flex-wrap:wrap;padding:.5rem;gap:.4rem;border-bottom:1px solid #d0dfd9;background:#f8fbfa}
-.depth-tabs button{flex:1 1 120px;padding:.65rem .5rem;font-size:.85rem;border:1px solid transparent;border-radius:7px;background:transparent;color:#365b50;line-height:1.25}
-.depth-tabs button[aria-pressed=true]{background:#d5e9e1;border-color:#a6cbbd;color:#143f32;font-weight:700}
-.depth-content{padding:1.2rem;line-height:1.55;overflow-wrap:anywhere}
-.depth-content h3{margin:.25rem 0 .5rem;color:#1c5141}
-.depth-section{padding:.9rem 0;border-bottom:1px solid #e1ebe6}
-.depth-bullets,.depth-walkthrough ol{padding-left:1.2rem;margin:.5rem 0}
-.depth-bullets li,.depth-walkthrough ol li{margin:.5rem 0}
-.depth-sources{margin-top:1rem;padding:.65rem;background:#f4f7f5;border-radius:8px;font-size:.84rem}
-.depth-sources summary,.depth-group summary{cursor:pointer;font-weight:700}
-.depth-sources a{color:#146950;overflow-wrap:anywhere}
-.depth-marklist{list-style:none;padding:0;margin:.5rem 0}
-.depth-marklist>li{padding:.65rem 0;border-bottom:1px solid #e0e8e4}
-.depth-markhead{display:flex;justify-content:space-between;gap:.5rem;align-items:baseline}
-.depth-markhead span{color:#316b58;white-space:nowrap;font-weight:700}
-.depth-criterion{grid-column:2 / -1;margin:.5rem 0 .25rem;padding:.65rem .75rem;border-left:3px solid #72a894;background:#f1f7f4;border-radius:0 7px 7px 0;color:#173e32;font-size:.85rem;line-height:1.5;overflow-wrap:anywhere}
-.depth-criterion p{margin:.2rem 0}
-.depth-criterion .depth-insufficient{color:#70432a}
-.depth-safety{color:#9e3e28;font-weight:600}
-.depth-group{border:1px solid #d7e2dd;border-radius:8px;margin:.7rem 0;padding:.7rem}
-.depth-question{margin-top:.75rem}
-.depth-answer{margin:.7rem 0;padding:.7rem .9rem;background:#eaf3ef;border-radius:8px;color:#173e32}
-.depth-answer h3{margin:0}
-.page-check .depth-criterion{margin-left:1.4rem}
-@media (min-width:900px){.note-grid:has(.depth-note){grid-template-columns:minmax(220px,.75fr) minmax(0,1.55fr);gap:30px}}
-@media (max-width:600px){.depth-content,.depth-notehead{padding:.9rem}.depth-tabs button{flex-basis:100px}.depth-markhead{align-items:flex-start}.depth-criterion{grid-column:1/-1}}
-@media (max-width:899px){.note-grid:has(.depth-note){display:flex;flex-direction:column;gap:1rem}.note-grid:has(.depth-note) .note-main{order:-1}.note-grid:has(.depth-note) .note-steps{margin-top:1rem}}
+/* Notes: the same colours, shapes and sizes as the rest of the app. */
+.notes-grid>*,.note-main{min-width:0}#notesbody>.help{margin:12px 0 0}#notesbody>h2{margin-top:24px}
+.depth-library,.your-notes,.look-up,.guided-card{margin-top:24px}
+.depth-library .segment{max-width:420px}
+.guided-card h2{font-size:26px;line-height:36px}
+.look-up .fold{margin-top:8px}
+.my-note{margin-top:28px}.note-side .my-note{margin-top:0}
+.depth-modes{margin-top:0}.depth-modes button{padding:6px 8px}
+.depth-content{line-height:26px;overflow-wrap:anywhere}
+.depth-content .pocket .stitch{display:flex;flex-direction:column;gap:8px}.depth-content .pitfall{background:#fff}
+.page-check>.help{margin-bottom:10px}
+.depth-content h3{margin:20px 0 4px}
+.depth-section+.depth-section{margin-top:20px;padding-top:16px;border-top:2px solid var(--paper)}
+.depth-bullets,.depth-walkthrough ol{padding-left:20px;margin:4px 0}
+.depth-bullets li,.depth-walkthrough ol li{margin:8px 0}.depth-section .depth-bullets{max-width:70ch}
+.depth-sources{margin-top:16px}
+.depth-sources ul{padding-left:20px}.depth-sources a{display:inline-block;padding:9px 0;color:var(--ink);overflow-wrap:anywhere}.depth-sources .help{padding:4px 0 12px}
+.depth-content .sectionhead{padding-bottom:12px}.depth-content .sectionhead .help{flex:1 1 200px}
+.depth-marklist{list-style:none;padding:0 0 12px;margin:0}
+.depth-marklist>li{padding:12px 0;border-top:2px solid var(--paper)}
+.depth-markhead{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.depth-markhead>span{white-space:nowrap;font-weight:700}
+.depth-criterion{font-size:16px;line-height:24px;overflow-wrap:anywhere}
+.depth-criterion p{margin:6px 0 0}
+.depth-insufficient{color:var(--soft)}
+.depth-safety{padding:6px 12px;background:var(--pink);border-radius:4px 14px 14px 14px}
+.depth-parts{list-style:none;margin:8px 0 0;padding:0}.depth-parts li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:2px solid var(--paper)}
+.depth-criterion .depth-say{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:4px 16px 16px 16px;background:var(--butter);font-weight:700}
+.depth-case{margin:0 0 12px}.depth-question{margin-top:20px}.depth-question>.help{margin:8px 0}
+.depth-answer{margin:10px 0;padding:10px 14px;background:var(--paper);border-radius:4px 16px 16px 16px}.depth-answer h3{margin:0}.depth-answer :is(ul,ol){padding-left:20px;margin:4px 0}.depth-answer li{margin:4px 0}
+#noteCoverBtn{scroll-margin-top:72px}
+/* The rule for one mark, behind a tap */
+.fold.depth-tip{border:0}.fold.depth-tip>summary{display:inline-flex;gap:10px;min-height:44px;font-size:15px;line-height:22px;color:var(--soft)}
+.depth-tip>.depth-criterion{padding:2px 14px 12px;background:var(--paper);border-radius:4px 16px 16px 16px}.depth-tip .depth-parts li{border-color:var(--tint)}
 
-.depth-filters{display:flex;align-items:end;gap:.7rem;flex-wrap:wrap;margin:.7rem 0}
-.depth-filters .depth-tabs{flex:1 1 210px;border:1px solid #d0dfd9;border-radius:8px;padding:.25rem}
-.depth-filters .depth-tabs button{flex:1 1 50px;min-width:0;padding:.5rem}
-.depth-filters .field{flex:1 1 140px;max-width:240px;margin:0}
-.depth-filters select{width:100%;font:inherit;padding:.48rem .55rem;border:1px solid #b7cfc4;border-radius:8px;background:white;color:#173c33}
-.depth-pages{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:.8rem 0 0;font-size:.84rem}
-.depth-pages button:disabled{opacity:.45}
-.depth-library .field{margin-top:.6rem}
-/* The desktop notes route was a two-column review list. Make the independent
-   library a full-width top section, keeping the legacy filters/list below. */
-@media (min-width:1100px){
- .page-library:has(>#notelist):has(>.depth-library){grid-template-rows:auto auto auto auto auto auto auto auto;row-gap:12px}
- .page-library:has(>#notelist):has(>.depth-library)>h1:first-child{grid-column:1/-1;grid-row:1}
- .page-library:has(>#notelist):has(>.depth-library)>.depth-library{grid-column:1/-1;grid-row:2;margin:0 0 1rem}
- .page-library:has(>#notelist):has(>.depth-library)>#notelist{grid-column:2;grid-row:3/6}
- .depth-library .depth-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-
-/* Component guidance is visually subordinate to the scored criterion. */
-.depth-submarks{margin:.55rem 0 .25rem;border-top:1px solid #d0dfd9;padding-top:.4rem}
-.depth-submarks summary{font-weight:700;cursor:pointer;color:#235c49}
-.depth-submarks ul{list-style:none;margin:.35rem 0;padding:0}
-.depth-submarks li{display:flex;justify-content:space-between;gap:.6rem;padding:.35rem 0;border-bottom:1px dashed #cdded8}
-.depth-submarks li strong{white-space:nowrap;color:#235c49}
-.depth-case-context{background:#f4f7f6;border-radius:7px;padding:.65rem;line-height:1.65}
-.depth-rationale{border-left:2px solid #accabf;padding-left:.65rem}
-.depth-calibration{margin:.7rem 0}
-
-/* Versioned partial marks; independent keyboard-accessible controls. */
-.component-list,.marks:has(>.component-block){list-style:none;padding:0}
-.component-block{display:block!important;padding:.75rem .65rem!important;border:1px solid #d0dfd9!important;border-radius:10px;margin:.6rem 0;background:#fff;color:#193d32;overflow-wrap:anywhere}
-.component-head{display:flex;justify-content:space-between;gap:.65rem;align-items:flex-start;margin-bottom:.45rem}
-.component-total{font-weight:700;color:#245f4d;white-space:nowrap;font-variant-numeric:tabular-nums}
-.component-choices{display:flex;flex-direction:column;gap:.2rem}
-.component-block .component-choice{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:.65rem;text-align:left;padding:.45rem .2rem;cursor:pointer}
-.component-choice input{width:18px;height:18px;margin:.1rem 0 0;accent-color:#2c8068}
-.component-choice input:disabled{cursor:not-allowed}
-.component-choice strong{white-space:nowrap;color:#245f4d}
-.component-evidence{display:block;color:#365b50;margin-top:.25rem;font-size:.8rem}
-.component-safety{border-top:1px solid #e5d2ca;margin-top:.35rem;padding-top:.35rem;color:#9e3e28}
-.component-warning{color:#9e3e28;font-weight:600}
-.component-block .depth-criterion{margin-left:0}
-
-/* Compact marking workspace: preserve submitted text without a tall disabled field. */
-.sealed-answer{background:var(--paper);border:1px solid var(--foil);border-radius:12px;padding:.65rem .85rem;margin:.55rem 0 .75rem;overflow-wrap:anywhere}
-.sealed-label{display:block;font-size:.75rem;font-weight:700;color:var(--soft);margin-bottom:.2rem}
-.sealed-answer p{white-space:pre-wrap;margin:0;line-height:1.5}
-.component-block{position:relative;padding:.55rem .7rem!important;margin:.45rem 0}
+/* Marking an MEQ in parts: each part has its own tick, the total sits at the top right */
+.marks:has(>.component-block){list-style:none;padding:0}
 .on-line:has(>.marks>.component-block)::before{display:none}
-.component-head{margin-bottom:.25rem}
-.component-block .component-single{margin:0;min-height:44px;border-top:0}
-.component-block .component-choice{min-height:44px;border-top:0;align-items:center;line-height:1.45}
-.component-choice input{width:20px;height:20px;flex:none}
-.component-block .component-safety{margin-top:.4rem;padding:.5rem;background:#fff8f3;border:1px solid #e4c4b3;border-radius:7px}
-.component-safety p{margin:.2rem 0;font-size:.87rem;line-height:1.4}
-.component-excluded{font-weight:700;color:#9e3e28}
-.component-block.is-excluded{border-color:#c16a52!important}
-.component-block.is-excluded .component-total{color:#9e3e28}
-.component-block.is-excluded .component-choices,.component-block.is-excluded .component-single>span:not(.component-total){opacity:.58}
-.component-block.is-excluded .component-evidence{display:none}
-.component-block .depth-criterion-compact{margin:.25rem 0 0;padding:.35rem .55rem;border-left-width:2px;background:#f5f8f6}
-.depth-criterion-compact>summary{cursor:pointer;font-size:.8rem;font-weight:700;color:#275d4c;line-height:1.4}
-.depth-criterion-compact[open]>summary{margin-bottom:.4rem}
-@media(max-width:600px){.component-head{gap:.35rem}.component-total{font-size:.83rem}.component-block .component-choice{gap:.45rem}.component-block .component-single{grid-template-columns:auto minmax(0,1fr) auto}.component-block.is-excluded .component-total{white-space:normal;text-align:right}.component-block .component-single strong{font-size:.94rem}}
+.on-line:has(>.marks>.component-block)>:is(h2,.review-help,.fold>summary){padding-left:0}
+.component-block{padding:12px 0;border-top:2px solid var(--paper);overflow-wrap:anywhere}
+.component-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.component-total{flex:none;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.component-block .component-choice{display:flex;align-items:flex-start;gap:14px;min-height:44px;padding:9px 0;border:0;cursor:pointer}
+.component-block .component-single{padding:0}
+.component-choice>span:not(.component-total){flex:1;min-width:0}.component-choice>strong{flex:none;font-variant-numeric:tabular-nums}
+.component-choice input{appearance:auto;flex:none;width:26px;height:26px;margin:0;accent-color:var(--ink);cursor:pointer}.component-choice input:disabled{cursor:default}
+.component-evidence{display:block;margin-top:4px;font-size:15px;line-height:22px;color:var(--soft)}
+.component-safety{margin-top:6px;padding:10px 14px 4px;background:var(--pink);border-radius:4px 16px 16px 16px;font-size:16px;line-height:24px}
+.component-warning{font-weight:700}.component-safety p+p{margin-top:6px}.component-excluded{display:block;padding-bottom:8px;font-size:15px;font-weight:700}.component-excluded[hidden]{display:none}
+.component-block.is-excluded :is(.component-choices,.component-single>span:not(.component-total)){opacity:.55}.component-block.is-excluded .component-evidence{display:none}
+.sealed-answer{margin-top:8px;padding:10px 16px;background:var(--ink);color:#fff;border-radius:20px 20px 4px 20px;overflow-wrap:anywhere}.sealed-label{display:block;font-size:15px;line-height:20px;opacity:.85}.sealed-answer p{white-space:pre-wrap}
+/* On a phone the three parts of a note stay in reach while you scroll */
+@media(max-width:899px){.depth-modes{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:3;box-shadow:0 0 0 8px #fff}.note-grid{display:flex;flex-direction:column;gap:24px}.my-note{margin-top:0}}

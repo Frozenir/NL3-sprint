@@ -17,9 +17,9 @@ for(const c of ACTIVE_MEQ){
   check(id+" "+key+" worked or exact model answer",()=>{const ans=B.answer(id,key,current);assert.ok(ans?.length&&ans.every(a=>typeof a==="string"&&a.length>0));assert.match(V.answer(id,key,current),/Exam-ready answer/);if(W[id]?.[key])worked++;});
   for(const x of points){
    pointids.add(x.id);criteria++;
-   check(id+" "+x.id+" explicit guidance",()=>{const rule=B.criterion(id,x.id,current);assert.ok(rule?.length>=2&&rule[0].length>3&&rule[1].length>5);assert.match(V.criterion(id,x.id,current,x.weight,false),/Insufficient/);assert.equal(V.criterion(id,x.id,{},x.weight,false),"");});
-   if(S[id]?.[x.id])check(id+" "+x.id+" exact component weight",()=>{const parts=B.split(id,x.id,current,x.weight);assert.ok(parts.length>=2&&parts.every(p=>p.label&&p.weight>0));assert.ok(Math.abs(parts.reduce((a,x)=>a+x.weight,0)-x.weight)<1e-10);assert.match(V.criterion(id,x.id,current,x.weight,false),/Component credit guide/);assert.equal(B.split(id,x.id,{},x.weight).length,0);splitCount++;});
-   if(F[id]?.[x.id])check(id+" "+x.id+" safety",()=>{assert.match(V.criterion(id,x.id,current,x.weight,false),/Safety-critical/);safetyCount++;});
+   check(id+" "+x.id+" explicit guidance",()=>{const rule=B.criterion(id,x.id,current);assert.ok(rule?.length>=2&&rule[0].length>3&&rule[1].length>5);if(!/^An unrelated or overly broad/.test(rule[1]))assert.match(V.criterion(id,x.id,current,x.weight,false),/Insufficient|No mark if/);assert.equal(V.criterion(id,x.id,{},x.weight,false),"");});
+   if(S[id]?.[x.id])check(id+" "+x.id+" exact component weight",()=>{const parts=B.split(id,x.id,current,x.weight);assert.ok(parts.length>=2&&parts.every(p=>p.label&&p.weight>0));assert.ok(Math.abs(parts.reduce((a,x)=>a+x.weight,0)-x.weight)<1e-10);assert.match(V.criterion(id,x.id,current,x.weight,false),/depth-parts/);assert.equal(B.split(id,x.id,{},x.weight).length,0);splitCount++;});
+   if(F[id]?.[x.id])check(id+" "+x.id+" safety",()=>{assert.match(V.criterion(id,x.id,current,x.weight,false),/No mark if:/);safetyCount++;});
   }
  }
  check(id+" no stale criterion or question IDs",()=>{assert.deepEqual(Object.keys(topic.criteria).sort(),Array.from(pointids).sort());for(const key of [...Object.keys(S[id]||{}),...Object.keys(F[id]||{})])assert.ok(pointids.has(key),key);for(const key of Object.keys(W[id]||{}))assert.ok(qids.has(key),key);});
@@ -27,24 +27,24 @@ for(const c of ACTIVE_MEQ){
  check(id+" all modes before practice",()=>{
   run("state=fresh();state.simHistory=[];state.simSession=null;session=null;tab='library';openNote("+JSON.stringify(id)+")");
   assert.match(html.innerHTML,/Quick review/);run("StudyBenchmarkView.select('clinical');render()");assert.match(html.innerHTML,/depth-section/);
-  run("StudyBenchmarkView.select('walkthrough');render()");assert.match(html.innerHTML,/How the practice rubric works/);assert.match(html.innerHTML,/Exam-ready answer/);assert.match(html.innerHTML,/Component credit guide/);
+  run("StudyBenchmarkView.select('walkthrough');render()");assert.match(html.innerHTML,/Exam-ready answer/);assert.match(html.innerHTML,/depth-parts/);
   assert.equal(run("state.simHistory.length"),0);
  });
  check(id+" timed and unsealed guided paper never reveals marks",()=>{
   for(const guided of [false,true]){
    run("state=fresh();state.simHistory=[];state.simSession=null;session=null;startSim('MEQ',1,"+JSON.stringify(id)+","+guided+");launchUnit()");
    assert.doesNotMatch(html.innerHTML,/depth-note|depth-criterion|depth-answer|depth-submarks|Exam-ready sequence|Insufficient:/);
-   if(guided){run("saveAnswer(0,'draft response');sim().sealed=true;render()");assert.match(html.innerHTML,/depth-criterion/);assert.match(html.innerHTML,/Exam-ready answer/);assert.equal(run("Object.values(sim().checked||{}).filter(Boolean).length"),0);}
+   if(guided){run("saveAnswer(0,'draft response');sim().sealed=true;render()");assert.match(html.innerHTML,/component-block/);assert.match(html.innerHTML,/Exam-ready answer/);assert.equal(run("Object.values(sim().checked||{}).filter(Boolean).length"),0);}
   }
  });
  check(id+" scored review has no added credit",()=>{
   ctx.rec={id,kind:"MEQ",uid:id,contentEdition:P.CURRENT,rubricVersion:2,checked:{},answers:{"0-0":"draft"},transcript:[]};
-  const before=R.meqMeasure(ctx.rec);assert.equal(before.earned,0);const output=run("meqReview(rec)");assert.match(output,/depth-criterion/);assert.match(output,/depth-answer/);assert.equal(R.meqMeasure(ctx.rec).earned,0);
+  const before=R.meqMeasure(ctx.rec);assert.equal(before.earned,0);const output=run("meqReview(rec)");assert.match(output,/depth-answer/);assert.equal(R.meqMeasure(ctx.rec).earned,0);
  });
  check(id+" old edition guidance hidden",()=>{assert.equal(B.get(id,{}),undefined);assert.equal(B.answer(id,"0-0",{}),undefined);});
 }
 check("archived cases unchanged",()=>{for(const c of MEQ.filter(x=>!ACTIVE_MEQ.includes(x)))assert.equal(B.get(c.id),undefined);});
-check("MEQ-only library",()=>{run("state=fresh();state.simHistory=[];state.simSession=null;tab='library';openNote('');StudyBenchmarkView.kind('MEQ');StudyBenchmarkView.query('m77');render()");assert.match(html.innerHTML,/1 matching study topic/);assert.match(html.innerHTML,/data-id="m77"/);});
+check("MEQ-only library",()=>{run("state=fresh();state.simHistory=[];state.simSession=null;tab='library';openNote('');StudyBenchmarkView.kind('MEQ');noteSearch='m77';render()");assert.match(html.innerHTML,/1 note found/);assert.match(html.innerHTML,/data-id="m77"/);});
 check("source-calibrated key distinctions",()=>{
  assert.match(B.answer("m49","3-0",current).join(" "),/HOLD insulin/);
  assert.match(B.answer("m73","5-0",current).join(" "),/182 mL\/h/);

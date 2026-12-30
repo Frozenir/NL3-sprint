@@ -37,8 +37,8 @@ const StudyUpgrade=(()=>{
  const earned=(r,x)=>r.kind==="MEQ"?StrictRubric.meqEarned(r,x):r.checked?.[x.key]?x.weight:0;
  function missedDetail(r,x){
    if(!MarkingAssist.active(r.id,r))return "";
-   if(!r.answers?.[MarkingAssist.question(x)]?.trim())return "No answer submitted";
-   if(MarkingAssist.safety(r.id,r,x)&&r.checked?.[MarkingAssist.unsafe(x)])return "Unsafe contradiction — 0 for criterion";
+   if(!r.answers?.[MarkingAssist.question(x)]?.trim())return "Left blank";
+   if(MarkingAssist.safety(r.id,r,x)&&r.checked?.[MarkingAssist.unsafe(x)])return "You wrote something unsafe here, so no mark";
    return MarkingAssist.parts(r.id,r,x).filter(p=>!r.checked?.[p.key]).map(p=>p.label).join("; ");
  }
  function mistakes(records){

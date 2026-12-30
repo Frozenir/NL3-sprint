@@ -217,8 +217,8 @@ check("Clock choice, stars and own notes survive a reload; bad values are droppe
  const b=harness({[key]:JSON.stringify(bad)});assert.equal(b.run("storageReadBlocked"),false);assert.equal(b.run("Object.keys(state.myNotes).length+state.bookmarks.length"),0);assert.equal(b.run("timed()"),false);
 });
 check("Every note opens, and its covered steps hide the text until tapped",()=>{
- const h=harness();for(const [id] of ids){h.run('openNote("'+id+'")');assert.match(h.root.innerHTML,/class="steps"/);assert.doesNotMatch(h.root.innerHTML,/undefined|NaN/);
-  const label=h.run('esc(noteSections(BYID["'+id+'"])[0].steps[0].label)');h.run("noteCover=true;render()");assert.ok(!h.root.innerHTML.includes('<span class="step-text">'+label));h.run('noteSeen.add("0-0");render()');assert.ok(h.root.innerHTML.includes('<span class="step-text">'+label));}
+ const h=harness();for(const [id] of ids){h.run('openNote("'+id+'");StudyBenchmarkView.select("walkthrough");render()');assert.match(h.root.innerHTML,/class="(steps|depth-marklist)"/);assert.doesNotMatch(h.root.innerHTML,/undefined|NaN/);
+  const label=h.run('esc(noteSections(BYID["'+id+'"])[0].steps[0].label)');h.run("noteCover=true;render()");assert.match(h.root.innerHTML,/class="steps"/);assert.ok(!h.root.innerHTML.includes('<span class="step-text">'+label));h.run('noteSeen.add("0-0");render()');assert.ok(h.root.innerHTML.includes('<span class="step-text">'+label));}
 });
 check("Editing a saved review clears dependent current score before re-save",()=>{
  const h=harness();h.run('startSim("OSCE",1,"o22");launchUnit()');h.send("Hello");h.run('settleUnit(true);scoreRecord(sim().completed[0])');

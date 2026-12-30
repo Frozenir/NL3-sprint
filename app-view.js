@@ -3,7 +3,7 @@ const WARDS=[["med","อายุรกรรม","Medicine"],["er","ฉุก�
 const WARD_BY=Object.fromEntries(WARDS.map(w=>[w.id,w]));
 const WARD_OF={Medicine:"med",Emergency:"er","Emergency medicine":"er","Emergency medicine / Anesthesia":"er","OB-GYN":"ob",Paediatrics:"ped",Surgery:"sur"};
 const wardOf=c=>WARD_OF[c.system]||"oth";
-let caseWard="",caseSearch="",noteSearch="",notesAll=false,noteOpen="",noteShow="all",noteWard="",noteCover=false,popping="";
+let caseWard="",caseSearch="",noteSearch="",noteOpen="",noteShow="all",noteWard="",noteCover=false,popping="";
 const noteSeen=new Set();
 const plural=(n,one,many=one+"s")=>n+" "+(n===1?one:many);
 
@@ -76,8 +76,8 @@ function home(){
  return '<header class="band today-band"><div class="band-top"><h1>'+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Bangkok",weekday:"long",day:"numeric",month:"long"}).format(new Date())+'</h1><button class="icon" data-action="settings" title="Settings">'+GEAR+'<span class="sr-only">Settings</span></button></div>'+
   '<div class="counts">'+countdown("OSCE",state.osceDate)+countdown("MEQ",state.meqDate)+'</div>'+(state.datesEstimated?'<p class="estimate">These dates are estimates. <button class="buttonlink" data-action="settings">Set yours</button></p>':'')+
   '<div class="scrub"><span class="pens" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><section class="pocket pocket-main"><div class="stitch"><h2>'+pocket.t+'</h2><p>'+pocket.p+'</p>'+(pocket.mode?modeSwitch():'')+'<button class="room-primary" '+pocket.a+'>'+pocket.b+'</button></div></section></div></header>'+
-  '<section class="flow"><h2>Today\'s flow</h2><ol class="line">'+stops.map((x,i)=>line(x.done?"is-done":i===now?"is-now":"",x.t+(x.done?'<span class="sr-only">, done</span>':''),x.sub,x.a,x.end)).join("")+'</ol>'+pausedPractice()+GuidedStudy.entry()+
-  '<div class="note-strip"><p><strong>Low energy?</strong> Do one untimed question.</p><button class="secondary" data-action="quick" data-kind="'+kind+'">One question</button></div></section>';
+  '<section class="flow"><h2>Today\'s flow</h2><ol class="line">'+stops.map((x,i)=>line(x.done?"is-done":i===now?"is-now":"",x.t+(x.done?'<span class="sr-only">, done</span>':''),x.sub,x.a,x.end)).join("")+'</ol>'+pausedPractice()+
+  '<div class="note-strip"><p><strong>Low energy?</strong> Do one untimed question.</p><button class="secondary" data-action="quick" data-kind="'+kind+'">One question</button></div>'+GuidedStudy.entry()+'</section>';
 }
 
 /* ---------- Cases ---------- */
@@ -113,33 +113,35 @@ function renderExamLobby(){
 }
 
 /* ---------- Notes ---------- */
-// The list shows cases already tried, so a note never gives one away. Each note opens on its own page.
+// "Your notes" holds the cases you tried, starred or wrote on. The whole library sits below it, by ward.
 // Marking the whole history is slow, so each drawing of the notes does it once.
 let missedNow=null;
 const noteMisses=id=>(missedNow??=StudyUpgrade.mistakes(visibleExamHistory())).filter(x=>x.id===id);
 const noteStarred=id=>state.bookmarks.includes(id);
 const recallCount=c=>{const f=HistoryModel.mappings[c.id];return HistoryModel.records.filter(r=>r.kind===c.kind&&r.family===f).length;};
+const noteMine=()=>BANK.filter(c=>caseTried(c)||noteStarred(c.id)||state.myNotes?.[c.id]);
 function noteRow(c){
  const w=WARD_BY[wardOf(c)],s=caseScore(c),miss=noteMisses(c.id).length;
  return '<li class="w-'+w.id+'"><button data-action="note" data-id="'+c.id+'"><span class="swatch" aria-hidden="true">'+(noteStarred(c.id)?STAR:'')+'</span><span class="line-text"><strong>'+esc(c.title)+'</strong><span>'+w.en+', '+c.kind+(FullRealismMEQ.archived.has(c.id)?', archived version':'')+(s===null?'':', '+Math.round(s)+'%')+(noteStarred(c.id)?', starred':'')+(state.myNotes?.[c.id]?', has your note':'')+'</span></span>'+(miss?'<span class="to-fix">'+miss+' to fix</span>':'')+'<span class="chev">'+NEXT+'</span></button></li>';
 }
-function noteList(){
+const NOTES_SHORT=5;
+function yourNotes(){
  missedNow=null;
- const q=noteSearch.trim().toLowerCase(),tried=BANK.filter(c=>caseTried(c)||(FullRealismMEQ.archived.has(c.id)&&(state.bookmarks.includes(c.id)||state.myNotes?.[c.id]))),pool=notesAll?ACTIVE_BANK.concat(tried.filter(c=>FullRealismMEQ.archived.has(c.id))):tried,last=c=>Math.max(0,...recordsOf(c).map(r=>r.at),...Object.values(state.results).filter(r=>r.id===c.id).map(r=>r.at));
- const fits={all:()=>true,fix:c=>noteMisses(c.id).length>0,star:c=>noteStarred(c.id)}[noteShow];
- const arr=pool.filter(c=>(!noteWard||wardOf(c)===noteWard)&&fits(c)&&(!q||[c.title,c.system,WARD_BY[wardOf(c)].en,WARD_BY[wardOf(c)].th,state.myNotes?.[c.id]||"",...c.summary].join(" ").toLowerCase().includes(q))).map(c=>[last(c),c]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
- const hidden=notesAll?0:ACTIVE_BANK.filter(c=>!caseTried(c)).length;
- return (arr.length?'<ul class="note-rows">'+arr.map(noteRow).join("")+'</ul>':'<p class="empty">'+(!pool.length?"No notes yet. Try a case and its note appears here.":noteShow==="star"&&!q&&!noteWard?"Nothing starred yet. Open a note and tap the star to keep it here for the night before.":noteShow==="fix"&&!q&&!noteWard?"Nothing to fix. Steps you miss in a saved review show up here.":"No note matches that.")+'</p>')+
-  '<div class="note-strip"><p>'+(hidden?'Standard review notes appear after you try a case. '+plural(hidden,"note is","notes are")+' hidden.':'You are seeing active notes and saved notes from archived versions.')+'</p>'+(hidden||notesAll&&ACTIVE_BANK.some(c=>!caseTried(c))?'<button class="secondary" data-action="notes-all">'+(notesAll?"Hide untried":"Show all")+'</button>':'')+'</div>';
+ const mine=noteMine(),last=c=>Math.max(0,...recordsOf(c).map(r=>r.at),...Object.values(state.results).filter(r=>r.id===c.id).map(r=>r.at));
+ if(!mine.length)return '<section class="your-notes"><h2>Your notes</h2><p class="help">Cases you try, star or write on are kept here.</p></section>';
+ const fits={all:()=>true,fix:c=>noteMisses(c.id).length>0,star:c=>noteStarred(c.id)},show=[["all","All"],["fix","To fix"],["star","Starred"]].map(([k,t])=>[k,t,mine.filter(fits[k])]);
+ const arr=(show.find(x=>x[0]===noteShow)||show[0])[2].map(c=>[last(c),c]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]),rest=arr.slice(NOTES_SHORT);
+ return '<section class="your-notes"><h2>Your notes</h2><div class="segment note-show" role="group" aria-label="Which of your notes">'+show.map(([k,t,a])=>'<button data-action="note-show" data-show="'+k+'" aria-pressed="'+(noteShow===k)+'">'+t+(a.length?', '+a.length:'')+'</button>').join("")+'</div><div id="notelist">'+
+  (arr.length?'<ul class="note-rows">'+arr.slice(0,NOTES_SHORT).map(noteRow).join("")+'</ul>'+(rest.length?more("mine","More of your notes",'<ul class="note-rows">'+rest.map(noteRow).join("")+'</ul>',rest.length):''):'<p class="empty">'+(noteShow==="star"?"Nothing starred yet. Open a note and tap the star to keep it here for the night before.":"Nothing to fix. Steps you miss in a saved review show up here.")+'</p>')+'</div></section>';
 }
+const lookUp=()=>'<section class="look-up"><h2>Look things up</h2><ul class="line">'+line("","Past exam topics","What came up in past recalls, and the council checklist",'data-action="nav" data-tab="history"')+'</ul>'+
+ more("shelf","Reference shelf",SOURCES.map(r=>'<p><a href="'+esc(r[1])+'" target="_blank" rel="noopener">'+esc(r[0])+'</a><br>'+esc(r[2])+'</p>').join("")+'<p>These notes are short study aids. For real patients, check Thai national guidance and your hospital\'s protocol.</p>',SOURCES.length)+'</section>';
+// Typing in the search box swaps everything under it for one list of results.
+const notesBody=()=>noteSearch.trim()?StudyBenchmarkView.found()+GuidedStudy.found(noteSearch):'<div class="notes-grid">'+GuidedStudy.card()+yourNotes()+StudyBenchmarkView.library()+lookUp()+'</div>';
 function notesPage(){
  if(BYID[noteOpen])return notePage(BYID[noteOpen]);
- return header("Notes")+GuidedStudy.entry()+StudyBenchmarkView.library()+'<label class="field"><span class="sr-only">Search notes</span><input type="search" class="search" id="notesearch" placeholder="asthma, magnesium, ไข้" value="'+esc(noteSearch)+'"></label>'+
-  '<div class="segment note-show" role="group" aria-label="Which notes">'+[["all","All"],["fix","To fix"],["star","Starred"]].map(([k,t])=>'<button data-action="note-show" data-show="'+k+'" aria-pressed="'+(noteShow===k)+'">'+t+'</button>').join("")+'</div>'+
-  '<div class="chips" role="group" aria-label="Ward">'+[{id:"",en:"All wards"},...WARDS].map(w=>'<button class="'+(w.id?'w-'+w.id:'')+'" data-action="note-ward" data-ward="'+w.id+'" aria-pressed="'+(noteWard===w.id)+'">'+w.en+'</button>').join("")+'</div>'+
-  '<div id="notelist">'+noteList()+'</div>'+
-  '<h2>Look things up</h2><ul class="line">'+line("","Past exam topics","What came up in past recalls, and the council checklist",'data-action="nav" data-tab="history"')+'</ul>'+
-  more("shelf","Reference shelf",SOURCES.map(r=>'<p><a href="'+esc(r[1])+'" target="_blank" rel="noopener">'+esc(r[0])+'</a><br>'+esc(r[2])+'</p>').join("")+'<p>These notes are short study aids. For real patients, check Thai national guidance and your hospital\'s protocol.</p>',SOURCES.length);
+ if(WARD_BY[noteWard])return StudyBenchmarkView.ward(WARD_BY[noteWard]);
+ return header("Notes")+'<label class="field"><span class="sr-only">Search notes</span><input type="search" class="search" id="notesearch" placeholder="Find a note: asthma, magnesium, ไข้" value="'+esc(noteSearch)+'"></label><div id="notesbody">'+notesBody()+'</div>';
 }
 function openNote(id){noteOpen=id;StudyBenchmarkView.reset();noteCover=false;noteSeen.clear();if(tab!=="library")tab="library";save();render();window.scrollTo({top:0,behavior:"instant"});document.querySelector(".page h1")?.focus({preventScroll:true});}
 // With the cover on, each step is a button that shows itself: say it first, then tap.
@@ -160,24 +162,26 @@ function noteSections(c){
  return MEQ_EXAM[c.id].flatMap((p,pi)=>p.questions.map((q,qi)=>({title:q.ask,steps:StrictRubric.meqPoints(c.id,pi+"-"+qi,q).map(x=>({label:x.label,critical:x.critical,missed:missed.has("meq2:"+x.id+"|"+x.label)})),answer:ownAnswer(q),why:q.why})));
 }
 const noteStepByKey=key=>{const [a,b]=key.split("-").map(Number);return noteStep(noteSections(BYID[noteOpen])[a].steps[b],key);};
+const coverButton=()=>'<div class="sectionhead"><p class="help">'+(noteCover?"Say each step first, then tap its bar to check.":"Hide the steps and see how many you can say.")+'</p><button class="secondary" id="noteCoverBtn" data-action="note-cover" aria-pressed="'+noteCover+'">'+(noteCover?"Show the steps":"Test yourself")+'</button></div>';
+const stepList=(c,sections)=>sections.map((x,i)=>'<h3>'+esc(x.title)+'</h3><ul class="steps">'+x.steps.map((y,k)=>noteStep(y,i+"-"+k)).join("")+'</ul>'+((x.answer||x.why)&&!noteCover?'<div class="step-why">'+(x.answer?'<p><strong>In short.</strong> '+esc(x.answer)+'</p>':'')+(x.why?'<p><strong>Why.</strong> '+esc(x.why)+'</p>':'')+'</div>':'')).join("");
 function notePage(c){
  missedNow=null;
- const w=WARD_BY[wardOf(c)],s=caseScore(c),star=noteStarred(c.id),miss=noteMisses(c.id),n=recallCount(c),sections=noteSections(c),pilot=PilotOSCE[c.id];
- return '<header class="band note-band w-'+w.id+'"><div class="band-top"><button class="back" data-action="note" data-id="">'+BACK+'All notes</button><button class="icon star" data-action="note-star" data-id="'+c.id+'" aria-pressed="'+star+'" title="'+(star?"Remove star":"Star this note")+'">'+STAR+'<span class="sr-only">Star this note</span></button></div><h1 tabindex="-1">'+esc(c.title)+'</h1><p>'+w.en+', '+c.kind+(s===null?'':', your last mark '+Math.round(s)+'%')+'</p>'+(n?'<p>This topic group came up '+plural(n,"time")+' in the '+c.kind+' recalls.</p>':'')+'</header>'+
- '<div class="note-grid"><div class="note-side"><section class="pocket w-'+w.id+'"><div class="stitch"><h2>Remember</h2><ul>'+c.summary.map(p=>'<li>'+esc(p)+'</li>').join("")+'</ul><p class="pitfall"><strong>Watch out.</strong> '+esc(c.pitfall)+'</p></div></section>'+
-  (miss.length?'<section class="fix-box"><h2>'+(miss.length>5?'Fix these first':'To fix')+'</h2><ul>'+miss.slice(0,5).map(x=>'<li>'+esc(x.label)+'</li>').join("")+'</ul>'+(miss.length>5?'<p class="help">'+(miss.length-5)+' more are marked in the steps.</p>':'')+'</section>':'')+
-  '<section class="my-note"><h2><label for="myNote">Your own note</label></h2><textarea class="examanswer" id="myNote" data-id="'+c.id+'" placeholder="สูตรจำ, a dose, what caught you out">'+esc(state.myNotes?.[c.id]||"")+'</textarea><p class="help">Saves as you type.</p></section>'+
-  '<div class="submitrow"><button class="room-primary" data-sim-action="guided" data-kind="'+c.kind+'" data-id="'+c.id+'">Practise, no clock</button><button class="secondary" '+startAttrs(c.kind,c.id)+'>Timed</button></div></div>'+
- '<div class="note-main">'+StudyBenchmarkView.note(c)+'<section class="note-steps"><div class="sectionhead"><h2>'+(c.kind==="OSCE"?"The station, step by step":"The case, page by page")+'</h2><button class="secondary" id="noteCoverBtn" data-action="note-cover" aria-pressed="'+noteCover+'">'+(noteCover?"Show all":"Test yourself")+'</button></div>'+(noteCover?'<p class="help">Say each step first, then tap its bar to check.</p>':'')+
-  sections.map((x,i)=>'<h3>'+esc(x.title)+'</h3><ul class="steps">'+x.steps.map((y,k)=>noteStep(y,i+"-"+k)).join("")+'</ul>'+((x.answer||x.why)&&!noteCover?'<div class="step-why">'+(x.answer?'<p><strong>In short.</strong> '+esc(x.answer)+'</p>':'')+(x.why?'<p><strong>Why.</strong> '+esc(x.why)+'</p>':'')+'</div>':'')).join("")+
-  (pilot&&!noteCover?more("n-"+c.id,"Model approach and why",'<p>'+esc(pilot.answer)+'</p><p>'+esc(pilot.explanation)+'</p><ul>'+pilot.pitfalls.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'):'')+refLinks(c.refs)+'</section></div></div>';
+ const w=WARD_BY[wardOf(c)],s=caseScore(c),star=noteStarred(c.id),miss=noteMisses(c.id),n=recallCount(c),study=StudyBenchmark.get(c.id),steps=StudyBenchmarkView.mode()==="walkthrough",pilot=PilotOSCE[c.id],mine=state.myNotes?.[c.id]||"",missed=new Set(miss.map(x=>x.key+"|"+x.label)),covered=noteCover&&(steps||!study);
+ const myNote='<section class="my-note"><h2><label for="myNote">Your own note</label></h2><textarea class="examanswer" id="myNote" data-id="'+c.id+'" placeholder="สูตรจำ, a dose, what caught you out">'+esc(mine)+'</textarea><p class="help">Saves as you type.</p></section>';
+ // Older papers have no study note, so they keep the short recap and the plain list of steps.
+ const body=study?StudyBenchmarkView.note(c,missed,covered?coverButton()+stepList(c,noteSections(c)):""):
+  (covered?'':'<section class="pocket w-'+w.id+'"><div class="stitch"><h2>Remember</h2><ul>'+c.summary.map(p=>'<li>'+esc(p)+'</li>').join("")+'</ul><p class="pitfall"><strong>Watch out.</strong> '+esc(c.pitfall)+'</p></div></section>')+'<section class="note-steps"><h2>'+(c.kind==="OSCE"?"The station, step by step":"The case, page by page")+'</h2>'+coverButton()+stepList(c,noteSections(c))+refLinks(c.refs)+'</section>';
+ return '<header class="band note-band w-'+w.id+'"><div class="band-top"><button class="back" data-action="note" data-id="">'+BACK+(noteWard?w.en+" notes":"All notes")+'</button><button class="icon star" data-action="note-star" data-id="'+c.id+'" aria-pressed="'+star+'" title="'+(star?"Remove star":"Star this note")+'">'+STAR+'<span class="sr-only">Star this note</span></button></div><h1 tabindex="-1">'+esc(c.title)+'</h1><p>'+w.en+', '+c.kind+(s===null?'':', your last mark '+Math.round(s)+'%')+'</p>'+(n?'<p>This topic group came up '+plural(n,"time")+' in the '+c.kind+' recalls.</p>':'')+'</header>'+
+ '<div class="note-grid"><div class="note-side"><div class="submitrow"><button class="room-primary" data-sim-action="guided" data-kind="'+c.kind+'" data-id="'+c.id+'">Practise, no clock</button><button class="secondary" '+startAttrs(c.kind,c.id)+'>Timed</button></div>'+
+  (miss.length&&!covered?'<section class="fix-box"><h2>'+(miss.length>5?'Fix these first':'To fix')+'</h2><ul>'+miss.slice(0,5).map(x=>'<li>'+esc(x.label)+'</li>').join("")+'</ul>'+(miss.length>5?'<p class="help">'+(miss.length-5)+' more are marked under Steps.</p>':'')+'</section>':'')+(mine?myNote:'')+'</div>'+
+ '<div class="note-main">'+body+(pilot&&!covered&&steps?more("n-"+c.id,"Model approach and why",'<p>'+esc(pilot.answer)+'</p><p>'+esc(pilot.explanation)+'</p><ul>'+pilot.pitfalls.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'):'')+'</div>'+(mine?'':myNote)+'</div>';
 }
 function keepMyNote(el){(state.myNotes??={})[el.dataset.id]=el.value;if(!el.value.trim())delete state.myNotes[el.dataset.id];save();}
 
 /* ---------- My pack ---------- */
 function mistakePanel(limit){
  const items=StudyUpgrade.mistakes(visibleExamHistory());if(!items.length)return "";
- return '<section><h2>Steps you missed</h2><ul class="line">'+items.slice(0,limit).map(x=>line("",esc(x.label),esc(BYID[x.id].title)+(x.critical?", safety step":"")+(x.detail?" · "+esc(x.detail):""),'data-action="mistake" data-id="'+x.id+'" data-index="'+x.index+'"')).join("")+'</ul>'+(items.length>limit?'<p class="help">Showing the '+limit+' that matter most, of '+items.length+'.</p>':'')+'</section>';
+ return '<section><h2>Steps you missed</h2><ul class="line">'+items.slice(0,limit).map(x=>line("",esc(x.label),esc(BYID[x.id].title)+(x.critical?", safety step":"")+(x.detail?". "+esc(x.detail):""),'data-action="mistake" data-id="'+x.id+'" data-index="'+x.index+'"')).join("")+'</ul>'+(items.length>limit?'<p class="help">Showing the '+limit+' that matter most, of '+items.length+'.</p>':'')+'</section>';
 }
 function packWards(){
  return WARDS.map(w=>{const all=ACTIVE_BANK.filter(c=>wardOf(c)===w.id),done=all.filter(caseDone),s=done.map(caseScore).filter(x=>x!==null);return {...w,all,done,avg:s.length?s.reduce((a,b)=>a+b,0)/s.length:null};}).sort((a,b)=>(a.avg===null)-(b.avg===null)||(a.avg-b.avg));
