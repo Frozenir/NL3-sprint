@@ -107,6 +107,7 @@ document.addEventListener("click",e=>{let el=e.target.closest("[data-action]");i
  else if(a==="notes-all"){notesAll=!notesAll;render()}
  else if(a==="mode"){state.timed=el.dataset.timed==="1";save();render()}
  else if(a==="note"){openNote(id||"")}
+ else if(a==="note-depth-mode"){StudyBenchmarkView.select(el.dataset.mode);render()}
  else if(a==="note-show"){noteShow=el.dataset.show;render()}
  else if(a==="note-ward"){noteWard=el.dataset.ward;render()}
  else if(a==="note-star"){state.bookmarks=state.bookmarks.includes(id)?state.bookmarks.filter(x=>x!==id):[...state.bookmarks,id];save();render()}
