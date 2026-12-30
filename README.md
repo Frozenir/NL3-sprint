@@ -1,5 +1,12 @@
 # NL3 Sprint
 
+## Guided study and one set of Notes (30 December 2026)
+
+- **Guided study** (Today, or the Notes tab) has 10 step-by-step topics and 30 quick recalls for learning before a test. It never adds marks to exam records.
+- **Notes** has one page for each case: Quick, Full note and Steps, with your own note above them. Search takes Thai or English. MEQ notes also list the doses to write (`meq-doses.js`, study only, not scored).
+- Files: `guided-study-view.js`, `guided-expansion.js`, `study-benchmark-view.js` and their styles. They use the colour and type variables at the top of `style.css`; do not add separate colours.
+- New medical text has not been reviewed by a clinician. Run every `*.test.cjs` file before a release, and change the cache name in `sw.js` when a file is added.
+
 ## v1.1 production-readiness candidate
 
 - Preserves the desktop split-pane layout, improved investigation tables, and revised clinical content. Unknown historical details remain unknown; simulated patients do not infer absence of fever or alcohol use from missing facts, and teach-back does not imply understanding before counselling.

@@ -1,30 +1,54 @@
-/* Study notes: the same colours, shapes and sizes as the rest of the app. */
-.note-lists{min-width:0}.note-lists>h2{margin-top:8px}
-.depth-library{margin:28px 0}
-.depth-kind{max-width:420px}
-.depth-pages{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 0;font-size:16px}
-.note-main{min-width:0}
-.depth-note{margin:28px 0 0}
+/* Notes: the same colours, shapes and sizes as the rest of the app. */
+.notes-grid>*,.note-main{min-width:0}#notesbody>.help{margin:12px 0 0}#notesbody>h2{margin-top:24px}
+.depth-library,.your-notes,.look-up,.guided-card{margin-top:24px}
+.depth-library .segment{max-width:420px}
+.guided-card h2{font-size:26px;line-height:36px}
+.look-up .fold{margin-top:8px}
+.my-note{margin-top:28px}.note-side .my-note{margin-top:0}
+.depth-modes{margin-top:0}.depth-modes button{padding:6px 8px}
 .depth-content{line-height:26px;overflow-wrap:anywhere}
+.depth-content .pocket .stitch{display:flex;flex-direction:column;gap:8px}.depth-content .pitfall{background:#fff}
+.page-check>.help{margin-bottom:10px}
 .depth-content h3{margin:20px 0 4px}
-.depth-section{padding-bottom:16px;border-bottom:2px solid var(--paper)}
-.depth-bullets,.depth-walkthrough ol{padding-left:20px;margin:8px 0}
-.depth-bullets li,.depth-walkthrough ol li{margin:8px 0}
-.depth-sources{margin-top:12px}
-.depth-sources ul{padding-left:20px}.depth-sources a{display:inline-block;padding:9px 0;color:var(--ink);overflow-wrap:anywhere}
-.depth-marklist{list-style:none;padding:0;margin:0}
+.depth-section+.depth-section{margin-top:20px;padding-top:16px;border-top:2px solid var(--paper)}
+.depth-bullets,.depth-walkthrough ol{padding-left:20px;margin:4px 0}
+.depth-bullets li,.depth-walkthrough ol li{margin:8px 0}.depth-section .depth-bullets{max-width:70ch}
+.depth-sources{margin-top:16px}
+.depth-sources ul{padding-left:20px}.depth-sources a{display:inline-block;padding:9px 0;color:var(--ink);overflow-wrap:anywhere}.depth-sources .help{padding:4px 0 12px}
+.depth-content .sectionhead{padding-bottom:12px}.depth-content .sectionhead .help{flex:1 1 200px}
+.depth-marklist{list-style:none;padding:0 0 12px;margin:0}
 .depth-marklist>li{padding:12px 0;border-top:2px solid var(--paper)}
 .depth-markhead{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.depth-markhead>span{white-space:nowrap;font-weight:700}
 .depth-criterion{font-size:16px;line-height:24px;overflow-wrap:anywhere}
 .depth-criterion p{margin:6px 0 0}
 .depth-insufficient{color:var(--soft)}
+.depth-safety{padding:6px 12px;background:var(--pink);border-radius:4px 14px 14px 14px}
+.depth-parts{list-style:none;margin:8px 0 0;padding:0}.depth-parts li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:2px solid var(--paper)}
 .depth-criterion .depth-say{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:4px 16px 16px 16px;background:var(--butter);font-weight:700}
-.depth-question{margin-top:12px}
-.depth-answer{margin:10px 0;padding:10px 14px;background:var(--paper);border-radius:4px 16px 16px 16px}.depth-answer h3{margin:0}
+.depth-case{margin:0 0 12px}.depth-question{margin-top:20px}.depth-question>.help{margin:8px 0}
+.depth-answer{margin:10px 0;padding:10px 14px;background:var(--paper);border-radius:4px 16px 16px 16px}.depth-answer h3{margin:0}.depth-answer :is(ul,ol){padding-left:20px;margin:4px 0}.depth-answer li{margin:4px 0}
+#noteCoverBtn{scroll-margin-top:72px}
 /* The rule for one mark, behind a tap */
 .fold.depth-tip{border:0}.fold.depth-tip>summary{display:inline-flex;gap:10px;min-height:44px;font-size:15px;line-height:22px;color:var(--soft)}
-.depth-tip>.depth-criterion{padding:2px 14px 12px;background:var(--paper);border-radius:4px 16px 16px 16px}
-.page-check .depth-tip{margin-left:36px}
-@media (min-width:900px){.depth-note{margin-top:0}.depth-note+.note-steps{margin-top:32px}.depth-library{margin-top:36px}}
-@media (min-width:1100px){.depth-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}.depth-rows li:nth-child(2){border-top:0}}
-#noteCoverBtn{scroll-margin-top:16px}
+.depth-tip>.depth-criterion{padding:2px 14px 12px;background:var(--paper);border-radius:4px 16px 16px 16px}.depth-tip .depth-parts li{border-color:var(--tint)}
+
+/* Marking an MEQ in parts: each part has its own tick, the total sits at the top right */
+.marks:has(>.component-block){list-style:none;padding:0}
+.on-line:has(>.marks>.component-block)::before{display:none}
+.on-line:has(>.marks>.component-block)>:is(h2,.review-help,.fold>summary){padding-left:0}
+.component-block{padding:12px 0;border-top:2px solid var(--paper);overflow-wrap:anywhere}
+.component-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.component-total{flex:none;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.component-block .component-choice{display:flex;align-items:flex-start;gap:14px;min-height:44px;padding:9px 0;border:0;cursor:pointer}
+.component-block .component-single{padding:0}
+.component-choice>span:not(.component-total){flex:1;min-width:0}.component-choice>strong{flex:none;font-variant-numeric:tabular-nums}
+.component-choice input{appearance:auto;flex:none;width:26px;height:26px;margin:0;accent-color:var(--ink);cursor:pointer}.component-choice input:disabled{cursor:default}
+.component-evidence{display:block;margin-top:4px;font-size:15px;line-height:22px;color:var(--soft)}
+.component-safety{margin-top:6px;padding:10px 14px 4px;background:var(--pink);border-radius:4px 16px 16px 16px;font-size:16px;line-height:24px}
+.component-warning{font-weight:700}.component-safety p+p{margin-top:6px}.component-excluded{display:block;padding-bottom:8px;font-size:15px;font-weight:700}.component-excluded[hidden]{display:none}
+.component-block.is-excluded :is(.component-choices,.component-single>span:not(.component-total)){opacity:.55}.component-block.is-excluded .component-evidence{display:none}
+.sealed-answer{margin-top:8px;padding:10px 16px;background:var(--ink);color:#fff;border-radius:20px 20px 4px 20px;overflow-wrap:anywhere}.sealed-label{display:block;font-size:15px;line-height:20px;opacity:.85}.sealed-answer p{white-space:pre-wrap}
+/* On a phone the three parts of a note stay in reach while you scroll */
+@media(max-width:899px){.depth-modes{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:3;box-shadow:0 0 0 8px #fff}.note-grid{display:flex;flex-direction:column;gap:24px}.my-note{margin-top:0}}
+
+.depth-doses{margin-top:28px}

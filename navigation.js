@@ -2,13 +2,13 @@
 (()=>{
  if(!window.addEventListener)return;
  const memory=new Map();let at=0,skip=false,dead=false;
- const keyOf=v=>[v.tab,v.tab==="exam"?v.ward:"",v.tab==="library"?v.note:"",v.tab==="sim-record"?v.record:""].join("|");
- const look=()=>({tab,ward:caseWard,note:noteOpen,record:simViewRecord,kind:examKind,find:caseSearch});
+ const keyOf=v=>[v.tab,v.tab==="exam"?v.ward:"",v.tab==="library"?v.note||"ward:"+(v.noteWard||""):"",v.tab==="study"&&v.study?v.study.view+":"+(["case","learn","practice"].includes(v.study.view)?v.study.selected:""):"",v.tab==="sim-record"?v.record:""].join("|");
+ const look=()=>({tab,ward:caseWard,note:noteOpen,noteWard,noteFind:noteSearch,study:tab==="study"?GuidedStudy.place():null,record:simViewRecord,kind:examKind,find:caseSearch});
  const write=(how,entry)=>{try{history[how]({nl3:at,view:entry.view,prev:entry.prev},"");}catch(e){dead=true;}};
  function show(v){
   // Going back out of a station is the same as Leave: it stays open, unless it was only a door.
   if(tab==="sim"&&v.tab!=="sim"&&unopened(sim()))state.simSession=null;
-  tab=v.tab;caseWard=v.ward||"";noteOpen=v.note||"";caseSearch=v.find||"";examKind=v.kind||examKind;if(v.tab==="sim-record")simViewRecord=v.record;
+  tab=v.tab;caseWard=v.ward||"";noteOpen=v.note||"";noteWard=v.noteWard||"";noteSearch=v.noteFind||"";if(v.tab==="study")GuidedStudy.restore(v.study);caseSearch=v.find||"";examKind=v.kind||examKind;if(v.tab==="sim-record")simViewRecord=v.record;
   if(tab==="quiz"&&!session||tab==="finish"&&!fin||tab==="sim-record"&&!simRecord(simViewRecord))tab="today";
   if(tab==="sim")tickExam();save();draw();
  }
@@ -18,7 +18,7 @@
   const view=look(),key=keyOf(view);if(key===keyOf(before.view)){before.view=view;return;}
   if(key===before.prev){skip=true;history.back();return;}
   // Stations, cases and reviews are left behind for good; lists keep their place for Back.
-  if(["sim","quiz","finish","sim-record"].includes(before.view.tab)){before.view=view;before.y=0;write("replaceState",before);return;}
+  if(["sim","quiz","finish","sim-record"].includes(before.view.tab)||before.view.study?.view==="practice"||before.view.study?.view==="finish"){before.view=view;before.y=0;write("replaceState",before);return;}
   before.y=y;const next={view,prev:keyOf(before.view),y:0};at++;memory.set(at,next);write("pushState",next);
  };
  window.addEventListener("popstate",e=>{
@@ -28,7 +28,7 @@
   if(!quiet)show(entry.view);else entry.view=look();
   if(entry.y)window.scrollTo(0,entry.y);
  });
- document.addEventListener("input",e=>{const now=memory.get(at);if(now&&e.target.id==="casesearch")now.view.find=caseSearch;});
+ document.addEventListener("input",e=>{const now=memory.get(at);if(now&&e.target.id==="casesearch")now.view.find=caseSearch;if(now&&e.target.id==="notesearch")now.view.noteFind=noteSearch;});
  try{history.scrollRestoration="manual";}catch(e){}
  // A reload returns to the same screen, so a running station is not lost behind Today.
  const kept=history.state?.nl3!==undefined?history.state:null;at=kept?.nl3||0;memory.set(at,{view:kept?.view||look(),prev:kept?.prev,y:0});

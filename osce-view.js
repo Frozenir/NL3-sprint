@@ -74,14 +74,14 @@ function patchRoom(s){
 const isStationReview=r=>r?.kind==="OSCE"&&r.rubricVersion===2;
 const strictKey=x=>"strict:"+x.id;
 const sayIt=(c,x)=>x.fact?OSCE_PHRASES[c.id]?.[x.label]||"":"";
-const evidenceNote=x=>({contradicted:"This may say the opposite. Count it only if you are sure.","needs-review":"Not certain. Check the wording."})[x.evidence.status]||(x.critical?"Safety step. Confirm that you did it.":"");
+const evidenceNote=x=>x.evidence.kind==="equivalence"?"You may have said this in other words. Count it if the meaning is the same.":({contradicted:"This may say the opposite. Count it only if you are sure.","needs-review":"Not certain. Check the wording."})[x.evidence.status]||(x.critical?"Safety step. Confirm that you did it.":"");
 function reviewMark(r,c,x,missed){
  const key=strictKey(x),on=!!r.checked?.[key],e=x.evidence,say=missed&&!e?sayIt(c,x):"";
  return '<li class="mark"><label class="mark-own"><input type="checkbox" data-reviewuid="'+r.uid+'" data-reviewkey="'+key+'" '+(on?'checked':'')+(!hasCandidate(r)?' disabled':'')+'><span class="sr-only">I did this: '+esc(x.label)+'</span></label>'+
   '<div class="mark-row"><strong>'+esc(x.label)+'</strong><span class="mark-pts" data-markkey="'+key+'" data-weight="'+x.weight+'">'+markPoints(on,x.weight)+'</span></div><div class="mark-body">'+
   (e?'<p class="mark-quote"><span class="sr-only">You said: </span>“'+esc(e.text)+'”</p>'+(e.otherText?'<p class="mark-quote">“'+esc(e.otherText)+'”</p>':'')+(!on&&evidenceNote(x)?'<p class="mark-note">'+evidenceNote(x)+'</p>':''):'')+
   (say?'<p class="mark-say" lang="th"><span class="sr-only" lang="en">You could ask: </span>'+esc(say)+'</p>':'')+
-  (x.explain?'<p class="mark-note">In this case: '+esc(x.explain)+'</p>':'')+(missed?StudyBenchmarkView.tip(c.id,x.id,r):'')+
+  (x.explain?'<p class="mark-note">In this case: '+esc(x.explain)+'</p>':'')+(missed?StudyBenchmarkView.tip(c.id,x.id,r,x.weight,x.critical):'')+
   '</div></li>';
 }
 const markPoints=(on,w)=>on?'+'+w:'0 of '+w;

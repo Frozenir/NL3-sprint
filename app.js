@@ -35,7 +35,7 @@ function validateBackup(data){
  const texts=x=>dict(x)&&Object.values(x).every(v=>typeof v==="string");
  const transcript=x=>Array.isArray(x)&&x.every(m=>dict(m)&&["candidate","patient","examiner"].includes(m.role)&&typeof m.text==="string"&&(!m.facts||(Array.isArray(m.facts)&&m.facts.every(f=>typeof f==="string"))));
  const checks=x=>dict(x)&&Object.values(x).every(v=>typeof v==="boolean");
- const validEdition=r=>r.contentEdition===undefined||[1,PaperEditions.CURRENT].includes(r.contentEdition);
+ const validEdition=r=>(r.contentEdition===undefined||[1,PaperEditions.CURRENT].includes(r.contentEdition))&&(r.markingEdition===undefined||MarkingAssist.supports(r.markingEdition));
  if(!dict(data)||(data.schemaVersion!==undefined&&data.schemaVersion!==1)||!dict(data.results)||!dict(data.daily)||!nonneg(data.xp))fail();
  const d={...fresh(),simHistory:[],simSession:null,...data};
  if(!date(d.meqDate)||!date(d.osceDate)||!Array.isArray(d.bookmarks)||typeof d.datesEstimated!=="boolean")fail();
@@ -67,6 +67,7 @@ function validateBackup(data){
  if(!nonneg(d.lastBackup))delete d.lastBackup;
  for(const k of ["timed","bells","pictures"])if(typeof d[k]!=="boolean")delete d[k];
  d.bookmarks=[...new Set(d.bookmarks.filter(id=>!!BYID[id]))];
+ if(d.guidedStudy!==undefined)d.guidedStudy=GuidedStudyData.clean(d.guidedStudy);
  d.myNotes=Object.fromEntries(Object.entries(dict(d.myNotes)?d.myNotes:{}).filter(([id,x])=>!!BYID[id]&&typeof x==="string"&&x.trim()));
  return d;
 }
@@ -90,7 +91,7 @@ function selectCase(kind,quick=false){
 function recommend(){const m=daysTo(state.meqDate),o=daysTo(state.osceDate);if(m>=0&&o>=0)return m<=o?"MEQ":"OSCE";if(m>=0)return "MEQ";if(o>=0)return "OSCE";return "MEQ"}
 function getQ(){return PaperEditions.guided(session.id,session.index,session)}
 function timeLabel(){if(!session)return "";let duration=BYID[session.id].kind==="OSCE"?300:120,elapsed=session.timerStart?Math.floor((Date.now()-session.timerStart)/1000):session.elapsed||0,remaining=Math.max(0,duration-elapsed);return (session.timerStart?"":"Start ")+Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0")}
-function render(){clearInterval(tickTimer);if(tab==="quiz"&&session){root.innerHTML=wrap(quiz());tickTimer=setInterval(()=>{let t=$("#timerLabel");if(t)t.textContent=timeLabel()},300)}else if(tab==="finish"&&fin)root.innerHTML=wrap(finishPage());else root.innerHTML=wrap(tab==="library"?notesPage():tab==="progress"?packPage():tab==="settings"?settings():home());}
+function render(){clearInterval(tickTimer);if(tab==="quiz"&&session){root.innerHTML=wrap(quiz());tickTimer=setInterval(()=>{let t=$("#timerLabel");if(t)t.textContent=timeLabel()},300)}else if(tab==="finish"&&fin)root.innerHTML=wrap(finishPage());else root.innerHTML=wrap(tab==="study"?GuidedStudy.page():tab==="library"?notesPage():tab==="progress"?packPage():tab==="settings"?settings():home());}
 function switchTab(next){tab=next;fin=null;save();render();window.scrollTo({top:0,behavior:"instant"})}
 // One message at a time, in a region screen readers announce. Longer messages stay longer.
 function notify(msg){
@@ -101,17 +102,15 @@ function begin(c,index=0,mode="full"){if(session?.id===c.id){tab="quiz";render()
 function startSmart(kind,quick){let p=selectCase(kind,quick);begin(p.c,p.i,quick?"quick":"full")}
 function completeRating(rating){let c=BYID[session.id],q=getQ(),points=(session.checked||[]).length,total=q.points.length,xp=10+Math.round(5*points/Math.max(total,1)),delay=rating==="again"?6:rating==="building"?24:72,was=caseDone(c);state.results[keyFor(c.id,session.index)]={id:c.id,index:session.index,rating,score:points/total,points,total,due:Date.now()+delay*3600000,at:Date.now(),contentEdition:PaperEditions.edition(session),answer:session.answer||""};state.xp+=xp;let dt=today();state.daily[dt]??={meq:0,osce:0,xp:0};state.daily[dt][c.kind==="MEQ"?"meq":"osce"]++;state.daily[dt].xp+=xp;session.earned+=xp;session.steps++;session.points+=points;session.total+=total;queuePop(c,was);if(session.mode==="full"&&c.kind==="MEQ"&&session.index<c.qs.length-1){session.index++;session.answer="";session.checked=[];session.revealed=false;session.timerStart=null;session.elapsed=0;save();render();window.scrollTo(0,0);notify("Saved. Next step.");}else{fin={xp:session.earned,steps:session.steps,points:session.points,total:session.total,kind:c.kind,id:c.id};session=null;tab="finish";save();render();window.scrollTo(0,0)}}
 document.addEventListener("click",e=>{let el=e.target.closest("[data-action]");if(!el)return;let a=el.dataset.action,k=el.dataset.kind,id=el.dataset.id;
- if(a==="nav"){caseWard="";caseSearch="";noteOpen="";switchTab(el.dataset.tab)}
+ if(a==="nav"){caseWard="";caseSearch="";noteOpen="";noteWard="";noteSearch="";GuidedStudy.home();switchTab(el.dataset.tab)}
  else if(a==="settings"){switchTab("settings")}
  else if(a==="ward"){caseWard=el.dataset.ward;caseSearch="";if(k)examKind=k;switchTab("exam")}
- else if(a==="notes-all"){notesAll=!notesAll;render()}
  else if(a==="mode"){state.timed=el.dataset.timed==="1";save();render()}
  else if(a==="note"){openNote(id||"")}
  else if(a==="depth-library-kind"){StudyBenchmarkView.kind(k||"");render()}
- else if(a==="depth-library-page"){StudyBenchmarkView.page(Number(el.dataset.page)||0)}
  else if(a==="note-depth-mode"){StudyBenchmarkView.select(el.dataset.mode);render()}
  else if(a==="note-show"){noteShow=el.dataset.show;render()}
- else if(a==="note-ward"){noteWard=el.dataset.ward;StudyBenchmarkView.refresh();render()}
+ else if(a==="note-ward"){noteWard=el.dataset.ward;noteOpen="";noteSearch="";render();window.scrollTo({top:0,behavior:"instant"})}
  else if(a==="note-star"){state.bookmarks=state.bookmarks.includes(id)?state.bookmarks.filter(x=>x!==id):[...state.bookmarks,id];save();render()}
  else if(a==="note-cover"){noteCover=!noteCover;noteSeen.clear();render();const b=document.getElementById("noteCoverBtn");b?.focus({preventScroll:true});b?.scrollIntoView({block:"start"})}
  else if(a==="note-reveal"){revealPoint(el)}
@@ -133,7 +132,7 @@ document.addEventListener("click",e=>{let el=e.target.closest("[data-action]");i
 document.addEventListener("input",e=>{if(e.target.id==="answerbox"&&session){session.answer=e.target.value;save()}
  if(e.target.id==="myNote")keepMyNote(e.target);
  if(e.target.id==="casesearch"){caseSearch=e.target.value;$("#caselist").innerHTML=caseResults()}
- if(e.target.id==="notesearch"){noteSearch=e.target.value;$("#notelist").innerHTML=noteList();StudyBenchmarkView.refresh()}
+ if(e.target.id==="notesearch"){noteSearch=e.target.value;$("#notesbody").innerHTML=notesBody()}
 });
 document.addEventListener("change",async e=>{if(e.target.matches("[data-point]")&&session){let i=Number(e.target.dataset.point);session.checked=session.checked||[];session.checked=e.target.checked?[...new Set([...session.checked,i])]:session.checked.filter(v=>v!==i);$("#checkCount").textContent=session.checked.length+"/"+getQ().points.length;save()}
  if(e.target.id==="importFile"&&e.target.files.length){try{

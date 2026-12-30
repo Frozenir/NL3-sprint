@@ -1,0 +1,22 @@
+/* Guided study: bands, pockets, stops and ticks come from style.css. Only the arrangement is here. */
+.guided-study>.topline{margin-bottom:0}
+.study-tools .field{margin-bottom:12px}.study-tools .help{margin-bottom:8px}
+#gsLibrary+.help{margin-top:20px}#gsLibrary{margin-top:8px}
+.guided-study .ward-band+*{margin-top:20px}
+.study-story{display:flex;flex-direction:column;gap:16px;min-width:0}.study-story .newdata{margin:0}.study-story .pocket ul{padding-left:20px}.study-story .pocket li{margin-top:8px}
+.study-cols>*+*{margin-top:20px}.study-cols{min-width:0}
+.study-ask{margin:14px 0 4px;font-weight:700}
+.study-bar{margin:14px 0 6px;background:#ffffff80}
+.study-points{margin-top:8px}.study-points .study-row{display:flex;gap:14px;padding:10px 0;border-top:2px solid var(--paper)}
+.study-point{flex:1;min-width:0;overflow-wrap:anywhere}.study-point .help{display:block;margin-top:2px}.study-mark{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
+.study-points .depth-tip{margin-left:40px}.study-points .study-row+.depth-tip{margin-left:0}.study-points .depth-tip>summary{margin-top:-6px}
+.study-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.study-actions .room-primary{flex:1 1 100%}.study-actions .secondary{flex:1 1 auto}
+.study-foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;padding-top:16px;border-top:2px solid var(--paper)}.study-foot .room-primary{flex:1 1 100%;order:-1}.study-foot .secondary{flex:1 1 auto}.study-foot:empty{display:none}
+#gsAnswer{padding-top:20px;scroll-margin-top:12px}#gsAnswer .pitfall,#gsAnswer>.newdata{margin-top:12px}
+.paper-work .wrote{white-space:normal}
+.study-review{margin-top:20px}.study-review .submitrow{margin-top:20px}
+.guided-study h1:focus-visible{outline:0}
+@media(min-width:900px){
+ .guided-study .band{margin:0;border-radius:32px;padding:24px 32px 28px}.guided-study .paper-band{padding:12px 32px 20px}
+ .study-actions .room-primary,.study-foot .room-primary{flex:none;min-width:220px}.study-actions .secondary,.study-foot .secondary{flex:none}.study-foot .room-primary{order:0;margin-left:auto}
+}

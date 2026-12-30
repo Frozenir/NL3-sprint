@@ -510,14 +510,14 @@ check("Old MEQ papers are explained in My pack and left out of the count",()=>{
 check("My pack, wards and notes follow what has been tried",()=>{
  const before=run('JSON.stringify([state,session,tab])');
  run('state={...fresh(),simHistory:[],simSession:null};session=null;tab="library";render()');
- assert.match(html.innerHTML,/81 notes are hidden/);assert.ok(!html.innerHTML.includes(run('BYID.m46.title')));
+ assert.match(html.innerHTML,/Cases you try, star or write on are kept here/);assert.ok(!html.innerHTML.includes(run('BYID.m46.title')));
  run('examKind="MEQ";caseWard="med";tab="exam";render()');assert.ok(!html.innerHTML.includes(run('esc(BYID.m46.title)')));
  assert.equal(run('WARDS.reduce((n,w)=>n+ACTIVE_BANK.filter(c=>wardOf(c)===w.id).length,0)'),81);
  run('caseWard="";begin(BYID.m46);completeRating("confident");completeRating("confident")');assert.equal(run('state.toPop.length'),0);
  run('completeRating("confident");completeRating("confident");completeRating("confident")');assert.equal(run('state.toPop.join()'),"m46");assert.match(html.innerHTML,/Tap the pill to pop it/);
  run('tab="progress";render()');assert.match(html.innerHTML,/81 left in your pack/);
  run('popPill("m46");popping="";render()');assert.match(html.innerHTML,/80 left in your pack/);
- run('tab="library";render()');assert.match(html.innerHTML,/80 notes are hidden/);assert.ok(html.innerHTML.includes(run('esc(BYID.m46.title)')));
+ run('tab="library";render()');assert.match(html.innerHTML,/id="notelist"/);assert.ok(html.innerHTML.includes(run('esc(BYID.m46.title)')));
  assert.equal(run('validateBackup({...JSON.parse(JSON.stringify(state)),toPop:["nope","m46","m46"],lastBackup:"x"}).toPop.join()'),"m46");
  context.__b=before;run('[state,session,tab]=JSON.parse(__b);render()');
 });

@@ -187,16 +187,22 @@ check("Every MEQ can be practised without a clock, checked page by page, and sav
  for(const [id] of ids.filter(x=>x[1]==="MEQ")){
   const h=harness(),run=h.run;h.click("guided",{kind:"MEQ",id});h.click("begin");
   assert.equal(run("sim().guided"),true);h.advance(3600000);assert.equal(run("sim().phase"),"running");assert.equal(run("sim().page"),0);
-  const pages=run("MEQ_EXAM."+id+".length");let ticked=0;
+  const pages=run("MEQ_EXAM."+id+".length");let ticked=0,expected=0;
   for(let p=0;p<pages;p++){
    assert.equal(run("sim().page"),p);run('saveAnswer(0,"คำตอบ")');assert.doesNotMatch(h.root.innerHTML,/data-pagekey/);
-   h.click("seal");assert.match(h.root.innerHTML,/data-pagekey/);const k="meq2:"+p+"-0:0";
+   h.click("seal");
+   const control=h.root.innerHTML.match(/data-pagekey="([^"]+)"/);assert.ok(control,"sealed marking control");
+   const k=control[1],choice=JSON.parse(run('JSON.stringify(MarkingAssist.choices(eCase().id,sim(),StrictRubric.meqPoints(eCase().id,sim().page+"-0",PaperEditions.pages(eCase().id,sim())[sim().page].questions[0])[0])[0])'));
+   assert.equal(k,choice.key);expected+=choice.weight;
    h.event("change",{matches:s=>s==="[data-pagekey]",dataset:{pagekey:k},checked:true});ticked++;
+   assert.equal(run("sim().checked["+JSON.stringify(k)+"]"),true,"actual rendered control records credit");
    if(p===1){const r=harness(h.storage);assert.equal(r.run("storageReadBlocked"),false);assert.equal(r.run("Object.keys(sim().checked).length"),2);}
    h.click("next-page");
   }
   assert.equal(run("sim().phase"),"review");assert.equal(run("Object.values(state.simHistory[0].checked).filter(Boolean).length"),ticked);
-  run("scoreRecord(sim().completed[0])");assert.ok(run("state.simHistory[0].score")>0);
+  run("scoreRecord(sim().completed[0])");
+  assert.ok(Math.abs(run("StrictRubric.meqMeasure(state.simHistory[0]).earned")-expected)<1e-8);
+  assert.ok(run("state.simHistory[0].score")>0);
  }
 });
 check("Skip the wait gives the next timed page its full time; a page that is not handed in cannot be skipped",()=>{
@@ -211,8 +217,8 @@ check("Clock choice, stars and own notes survive a reload; bad values are droppe
  const b=harness({[key]:JSON.stringify(bad)});assert.equal(b.run("storageReadBlocked"),false);assert.equal(b.run("Object.keys(state.myNotes).length+state.bookmarks.length"),0);assert.equal(b.run("timed()"),false);
 });
 check("Every note opens, and its covered steps hide the text until tapped",()=>{
- const h=harness();for(const [id] of ids){h.run('openNote("'+id+'")');assert.match(h.root.innerHTML,/class="steps"/);assert.doesNotMatch(h.root.innerHTML,/undefined|NaN/);
-  const label=h.run('esc(noteSections(BYID["'+id+'"])[0].steps[0].label)');h.run("noteCover=true;render()");assert.ok(!h.root.innerHTML.includes('<span class="step-text">'+label));h.run('noteSeen.add("0-0");render()');assert.ok(h.root.innerHTML.includes('<span class="step-text">'+label));}
+ const h=harness();for(const [id] of ids){h.run('openNote("'+id+'");StudyBenchmarkView.select("walkthrough");render()');assert.match(h.root.innerHTML,/class="(steps|depth-marklist)"/);assert.doesNotMatch(h.root.innerHTML,/undefined|NaN/);
+  const label=h.run('esc(noteSections(BYID["'+id+'"])[0].steps[0].label)');h.run("noteCover=true;render()");assert.match(h.root.innerHTML,/class="steps"/);assert.ok(!h.root.innerHTML.includes('<span class="step-text">'+label));h.run('noteSeen.add("0-0");render()');assert.ok(h.root.innerHTML.includes('<span class="step-text">'+label));}
 });
 check("Editing a saved review clears dependent current score before re-save",()=>{
  const h=harness();h.run('startSim("OSCE",1,"o22");launchUnit()');h.send("Hello");h.run('settleUnit(true);scoreRecord(sim().completed[0])');
