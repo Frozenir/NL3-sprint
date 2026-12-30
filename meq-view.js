@@ -30,7 +30,7 @@ function renderMEQExam(s){
 // Practice only: the marks for one question, straight under the answer. Ticks carry over to the review.
 function pageCheck(s,c,q,key){
  const answer=s.answers[key]||"",can=!!answer.trim();
- return '<div class="page-check">'+(can?'':'<p class="help">You left this blank, so there is nothing to tick.</p>')+'<ul class="ticks">'+StrictRubric.meqPoints(c.id,key,q).map(x=>{const k="meq2:"+x.id,seen=can&&!StudyBenchmark.get(c.id,s)?StudyUpgrade.evidence(x.label,answer):null;return '<li><label><input type="checkbox" data-pagekey="'+esc(k)+'" '+(s.checked?.[k]?'checked':'')+(can?'':' disabled')+'><span>'+esc(x.label)+(seen?'<span class="help"> You wrote “'+esc(seen)+'”</span>':'')+'</span><strong>'+x.weight+'</strong></label>'+StudyBenchmarkView.criterion(c.id,x.id,s,x.weight,x.critical)+'</li>';}).join("")+'</ul>'+
+ return '<div class="page-check">'+(can?'':'<p class="help">You left this blank, so there is nothing to tick.</p>')+'<ul class="ticks">'+StrictRubric.meqPoints(c.id,key,q).map(x=>{const k="meq2:"+x.id,seen=can?StudyUpgrade.evidence(x.label,answer):null;return '<li><label><input type="checkbox" data-pagekey="'+esc(k)+'" '+(s.checked?.[k]?'checked':'')+(can?'':' disabled')+'><span>'+esc(x.label)+(seen?'<span class="help"> You wrote “'+esc(seen)+'”</span>':'')+'</span><strong>'+x.weight+'</strong></label>'+StudyBenchmarkView.tip(c.id,x.id,s)+'</li>';}).join("")+'</ul>'+
   (StudyBenchmarkView.answer(c.id,key,s)||(ownAnswer(q)?'<h3>Model answer</h3><p>'+esc(q.answer).replace(/\n/g,"<br>")+'</p>':''))+(q.why?'<h3>Why it matters</h3><p>'+esc(q.why)+'</p>':'')+'</div>';
 }
 function pageMarksText(s){
@@ -43,9 +43,9 @@ function pageMarks(){const el=document.getElementById("pageMarks");if(el)el.inne
 const meqAnswered=r=>Object.values(r.answers||{}).some(a=>String(a).trim());
 function meqStatus(r){return r.reviewed?"Saved":!meqAnswered(r)?"Nothing was written in this case, so no marks can be given.":"Tick what you wrote, then save.";}
 function meqMark(r,x,answer,can){
- const key="meq2:"+x.id,on=!!r.checked?.[key],seen=!on&&can&&!StudyBenchmark.get(r.id,r)?StudyUpgrade.evidence(x.label,answer):null;
+ const key="meq2:"+x.id,on=!!r.checked?.[key],seen=!on&&can?StudyUpgrade.evidence(x.label,answer):null;
  return '<li class="mark"><label class="mark-own"><input type="checkbox" data-reviewuid="'+r.uid+'" data-reviewkey="'+esc(key)+'" '+(on?'checked':'')+(can?'':' disabled')+'><span class="sr-only">I wrote this: '+esc(x.label)+'</span></label><div class="mark-row"><strong>'+esc(x.label)+'</strong><span class="mark-pts" data-markkey="'+esc(key)+'" data-weight="'+x.weight+'">'+markPoints(on,x.weight)+'</span></div>'+
-  (seen?'<div class="mark-body"><p class="mark-quote"><span class="sr-only">You wrote: </span>“'+esc(seen)+'”</p><p class="mark-note">This may earn it. Check the meaning.</p></div>':'')+StudyBenchmarkView.criterion(r.id,x.id,r,x.weight,x.critical)+'</li>';
+  (seen?'<div class="mark-body"><p class="mark-quote"><span class="sr-only">You wrote: </span>“'+esc(seen)+'”</p><p class="mark-note">This may earn it. Check the meaning.</p></div>':'')+StudyBenchmarkView.tip(r.id,x.id,r)+'</li>';
 }
 const recap=c=>fold({uid:"recap"},c.id,"Remember","",'<div class="fold-text"><ul>'+c.summary.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p class="review-watch">'+esc(c.pitfall)+'</p>'+refLinks(c.refs)+'</div>');
 function meqReview(r){

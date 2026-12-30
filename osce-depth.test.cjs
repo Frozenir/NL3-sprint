@@ -15,8 +15,10 @@ for(const c of OSCE){
  for(const x of items)check(c.id+" "+x.id+" valid non-credit example",()=>{
   const a=B.criterion(c.id,x.id,current);
   assert.ok(a?.length>=2&&a[0].length>10&&a[1].length>4,c.id+" "+x.id+" "+JSON.stringify(a));assert.ok(!a[0].includes("undefined")&&!a[1].includes("undefined"));
-  assert.match(V.criterion(c.id,x.id,current,x.weight,x.critical),/Insufficient/);
-  if(x.critical)assert.match(V.criterion(c.id,x.id,current,x.weight,true),/Safety-critical/);
+  const say=run("(i,l)=>sayIt(BYID[i],StrictRubric.station(i).items.find(x=>x.id===l))")(c.id,x.id);
+  if(x.fact){assert.ok(say,"No Thai question "+c.id+" "+x.id);assert.ok(V.criterion(c.id,x.id,current,say).includes('lang="th"'));}
+  if(a.length===2)assert.match(V.criterion(c.id,x.id,current,say),/Insufficient/);else assert.equal(V.tip(c.id,x.id,current),"");
+  if(!x.fact)assert.doesNotMatch(a.join(" "),/State this explicitly|Explicitly request or demonstrate|Name this specific|Demonstrate the required/,"Generic rule "+c.id+" "+x.id);
   if(M[c.id]?.[x.id])manual++; if(a[2])facts++;criteria++;
  });
  check(c.id+" accessible before an attempt and all modes",()=>{
@@ -33,15 +35,30 @@ for(const c of OSCE){
  });
  check(c.id+" review shows guidance but no new automatic credit",()=>{
   const r={id:c.id,kind:"OSCE",uid:c.id,contentEdition:2,rubricVersion:2,checked:{},transcript:[]};ctx.rec=r;
-  const out=run("stationReview(rec)");assert.match(out,/depth-criterion/);assert.equal(R.measure(r).earned,0);assert.equal(R.measure(r).total,items.reduce((a,x)=>a+x.weight,0));
+  const out=run("stationReview(rec)");assert.match(out,/depth-tip/);assert.doesNotMatch(out,/<details class="fold depth-tip"[^>]*\sopen/);assert.equal(R.measure(r).earned,0);assert.equal(R.measure(r).total,items.reduce((a,x)=>a+x.weight,0));
  });
 }
 check("study search and format filtering",()=>{
- run("state=fresh();state.simHistory=[];state.simSession=null;session=null;tab='library';openNote('');StudyBenchmarkView.query('o40');render()");
+ run("state=fresh();state.simHistory=[];state.simSession=null;session=null;tab='library';openNote('');noteSearch='o40';render()");
  assert.match(html.innerHTML,/1 matching study topic/);assert.match(html.innerHTML,/data-id="o40"/);
- run("StudyBenchmarkView.query('');StudyBenchmarkView.kind('MEQ');render()");assert.match(html.innerHTML,/1 matching study topic/);assert.match(html.innerHTML,/data-id="m41"/);
+ run("noteSearch='';StudyBenchmarkView.kind('MEQ');render()");assert.match(html.innerHTML,/1 matching study topic/);assert.match(html.innerHTML,/data-id="m41"/);
  run("StudyBenchmarkView.kind('OSCE');render()");assert.match(html.innerHTML,/41 matching study topics/);
- run("StudyBenchmarkView.kind('');StudyBenchmarkView.query('');render()");assert.match(html.innerHTML,/42 matching study topics/);assert.match(html.innerHTML,/Page 1 of 5/);
+ run("StudyBenchmarkView.kind('');render()");assert.match(html.innerHTML,/42 matching study topics/);assert.match(html.innerHTML,/Page 1 of 5/);
 });
-check("all three new files in service worker assets",()=>{const sw=fs.readFileSync("sw.js","utf8");for(const f of ["osce-depth-content.js","osce-depth-marks.js","osce-depth.js"])assert.ok(sw.includes('"./'+f+'"'));});
+check("Thai words find the right study note",()=>{
+ for(const [q,id] of [["ไข้","o13"],["ปวดหัว","o04"],["หอบ","o32"],["หอบหืด","o32"],["ตัวเหลือง","o20"],["ท้องเสีย เด็ก","o17"],["นมแม่","o36"]]){run("noteSearch="+JSON.stringify(q)+";render()");assert.ok(html.innerHTML.includes('data-id="'+id+'"'),q);}
+ run("noteSearch='xyz';render()");assert.match(html.innerHTML,/0 matching study topics/);run("noteSearch=''");
+ assert.ok(run("ACTIVE_BANK.every(c=>NOTE_WORDS[c.id])"));
+});
+check("quick review names the key treatment",()=>{
+ for(const [id,...words] of [["o01","aspirin","PCI"],["o27","epinephrine 1 mg"],["o32","salbutamol","ipratropium","prednisolone","magnesium"],["o35","expectant","misoprostol","aspiration"],["o37","copper IUD","levonorgestrel","ulipristal"]])for(const w of words)assert.ok(B.get(id).quick.join(" ").includes(w),id+" "+w);
+ for(const c of OSCE)assert.doesNotMatch(B.get(c.id).quick.join(" "),/\.\./);
+});
+check("own notes come before the library, and testing yourself hides the answers",()=>{
+ run("state=fresh();state.simHistory=[];state.myNotes={o32:'x'};tab='library';openNote('')");
+ assert.ok(html.innerHTML.indexOf('id="notelist"')<html.innerHTML.indexOf("depth-library"));assert.match(html.innerHTML,/has your note/);
+ run("openNote('o32')");assert.ok(html.innerHTML.indexOf("Practise, no clock")<html.innerHTML.indexOf("depth-note"));
+ run("noteCover=true;render()");assert.doesNotMatch(html.innerHTML,/depth-note|<h2>Remember/);run("noteCover=false");
+});
+check("all three new files in service worker assets",()=>{const sw=fs.readFileSync("sw.js","utf8");for(const f of ["osce-depth-content.js","osce-depth-marks.js","osce-depth.js","osce-quick.js","osce-mark-tips.js","note-words.js"])assert.ok(sw.includes('"./'+f+'"'));});
 console.log(n+" OSCE study-depth checks passed; "+criteria+" OSCE criteria covered; "+manual+" custom overrides, "+facts+" fact-specific case responses");

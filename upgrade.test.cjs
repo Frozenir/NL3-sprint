@@ -484,6 +484,14 @@ check("Every suggested Thai question names a real key step and is credited by th
   return bad.join("; ");})()`);
  assert.equal(bad,"");
 });
+check("A drug allergy question is answered wherever the script has the answer",()=>{
+ const bad=run(`(()=>{const bad=[];
+  for(const c of OSCE)if(ClinicalProfiles.cases[c.id].facts.some(f=>/แพ้ยา/.test(f.answer)))for(const q of ["แพ้ยาไหม","แพ้ยาอะไรไหม","มีประวัติแพ้ยาไหม","แพ้อาหารหรือแพ้ยาไหม","any drug allergy"])
+   if(!/แพ้ยา/.test(ClinicalEngine.resolve(BYID[c.id],q,"patient",{}).text))bad.push(c.id+" "+q);
+  for(const id of ["o17","o18","o21"]){const f=ClinicalEngine.resolve(BYID[id],"มีโรคประจำตัวหรือแพ้ยาไหม","patient",{}).facts;if(!f.includes("pmh")||!f.includes("meds"))bad.push(id+" both");}
+  return bad.join("; ");})()`);
+ assert.equal(bad,"");
+});
 check("OSCE screen files and fonts are retained offline",()=>{
  const sw=fs.readFileSync("sw.js","utf8"),css=fs.readFileSync("osce.css","utf8");
  for(const f of ["osce-view.js","osce-phrases.js","osce.css",...[...css.matchAll(/url\(["']?([^"')]+)/g)].map(m=>m[1])]){assert.ok(fs.existsSync(f),f);assert.ok(sw.includes('"./'+f+'"'),f);}

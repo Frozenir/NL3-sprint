@@ -25,15 +25,9 @@ const StudyOsceDepth=(()=>{
   const fact=p.facts.find(f=>f.id===x.fact),custom=OSCE_DEPTH_MARKS[c.id]?.[x.id];
   if(custom){const [yes,no]=custom.split("|");return [yes,no];}
   if(fact){
-   const sample=fact.sample||fact.examples;
-   const question=String(fact.ask||fact.label||x.label).replace(/\s+/g," ").trim();
-   // Ask for the specific authored fact. The patient response supports recall,
-   // but does not earn a candidate mark or count as having asked.
-   return [sample&&typeof sample==="string"&&sample.length<180?
-    'Ask specifically about '+question.toLowerCase()+'; e.g. '+sample+'.':
-    'Elicit this specific item with a focused question: '+question+'.',
-    'Only a broad history question, unrelated symptom, or repeating the patient’s unsolicited information.',
-    fact.answer];
+   // The view shows the Thai question for these (osce-phrases.js) in place of a rule.
+   // The patient response supports recall, but does not earn a candidate mark.
+   return ['Ask this as its own question.','A broad question, or something the patient said without being asked.',fact.answer];
   }
   if(common[x.id])return common[x.id];
   const label=x.label;
@@ -84,7 +78,7 @@ const StudyOsceDepth=(()=>{
     "Synthesis and investigations: "+content[0]+" "+content[3],
     "Treatment, explanation and close: "+content[4]+" "+content[5]
    ];
-   out[c.id]={title:c.title,subtitle:c.system+" · OSCE",quick:[content[0],content[2].split(/\.(?=\s[A-Z])/)[0]+".",content[4].split(/\.(?=\s[A-Z])/)[0]+".",c.pitfall],sections,approach,refs,criteria,expanded:true};
+   out[c.id]={title:c.title,subtitle:c.system+" · OSCE",quick:[...OSCE_QUICK[c.id],"Watch out: "+c.pitfall],sections,approach,refs,criteria,expanded:true};
   }
   return out;
  }
