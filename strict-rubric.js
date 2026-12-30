@@ -645,7 +645,7 @@ const StrictRubric=(()=>{
  function station(id,edition=PaperEditions.CURRENT){return id==="o11"&&edition===1?PaperEditions.oldO11Rubric:R[id]||null}
  function prepare(record){
    const ru=station(record.id,record.rubricVersion===undefined&&record.contentEdition===undefined?PaperEditions.CURRENT:PaperEditions.edition(record));if(!ru)return null;
-   return ru.items.map(item=>({...item,evidence:candidateEvidence(item,record.transcript||[])}));
+   return ru.items.map(item=>({...item,evidence:candidateEvidence(item,record.transcript||[])||(typeof MarkingAssist!=="undefined"?MarkingAssist.osce(item,record):null)}));
  }
  function init(record){
    if(record.rubricVersion!==2||record.kind!=="OSCE")return;
@@ -692,7 +692,10 @@ const StrictRubric=(()=>{
  if(!base.length)return [];
  return base.map((label,i)=>({id:key+":"+i,label,weight:q.weights?.[i]??q.marks/base.length}));
  }
- function meqMeasure(record){let total=0,earned=0;for(let [pi,p] of PaperEditions.pages(record.id,record).entries())for(let [qi,q] of p.questions.entries()){let points=meqPoints(record.id,pi+"-"+qi,q);for(let x of points){total+=x.weight;if(record.checked?.["meq2:"+x.id])earned+=x.weight;}}return {total,earned,percent:total?earned/total*100:0};}
- return {station,prepare,init,measure,meqPoints,meqMeasure,meqPilot:id=>!!MEQ_PILOT[id]||!!PilotMEQ[id]};
+ function meqEarned(record,x,id=record.id||record.queue?.[record.unit]){
+   return typeof MarkingAssist!=="undefined"?MarkingAssist.earned(record,x,id):record.checked?.["meq2:"+x.id]?x.weight:0;
+ }
+ function meqMeasure(record){let total=0,earned=0;for(let [pi,p] of PaperEditions.pages(record.id,record).entries())for(let [qi,q] of p.questions.entries()){let points=meqPoints(record.id,pi+"-"+qi,q);for(let x of points){total+=x.weight;earned+=meqEarned(record,x);}}return {total,earned,percent:total?earned/total*100:0};}
+ return {station,prepare,init,measure,meqPoints,meqEarned,meqMeasure,meqPilot:id=>!!MEQ_PILOT[id]||!!PilotMEQ[id]};
 })();
 

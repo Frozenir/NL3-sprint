@@ -74,7 +74,7 @@ function patchRoom(s){
 const isStationReview=r=>r?.kind==="OSCE"&&r.rubricVersion===2;
 const strictKey=x=>"strict:"+x.id;
 const sayIt=(c,x)=>x.fact?OSCE_PHRASES[c.id]?.[x.label]||"":"";
-const evidenceNote=x=>({contradicted:"This may say the opposite. Count it only if you are sure.","needs-review":"Not certain. Check the wording."})[x.evidence.status]||(x.critical?"Safety step. Confirm that you did it.":"");
+const evidenceNote=x=>x.evidence.kind==="equivalence"?"Possible Thai/English equivalent — check the complete criterion and clinical context. No mark awarded automatically.":({contradicted:"This may say the opposite. Count it only if you are sure.","needs-review":"Not certain. Check the wording."})[x.evidence.status]||(x.critical?"Safety step. Confirm that you did it.":"");
 function reviewMark(r,c,x,missed){
  const key=strictKey(x),on=!!r.checked?.[key],e=x.evidence,say=missed&&!e?sayIt(c,x):"";
  return '<li class="mark"><label class="mark-own"><input type="checkbox" data-reviewuid="'+r.uid+'" data-reviewkey="'+key+'" '+(on?'checked':'')+(!hasCandidate(r)?' disabled':'')+'><span class="sr-only">I did this: '+esc(x.label)+'</span></label>'+

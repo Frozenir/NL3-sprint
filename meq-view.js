@@ -28,21 +28,40 @@ function renderMEQExam(s){
 }
 
 // Practice only: the marks for one question, straight under the answer. Ticks carry over to the review.
+function componentMark(r,id,x,answer,can,review=false){
+ const a=MarkingAssist,options=a.choices(id,r,x),split=options.length>1,warning=a.safety(id,r,x),flag=a.unsafe(x);
+ const attr=k=>review?'data-reviewuid="'+esc(r.uid)+'" data-reviewkey="'+esc(k)+'"':'data-pagekey="'+esc(k)+'"';
+ const input=(k,label)=>'<input type="checkbox" '+attr(k)+(r.checked?.[k]?' checked':'')+(can?'':' disabled')+' aria-label="'+esc(label)+'">';
+ const suspect=can&&warning?a.conflict(id,x,answer):null;
+ const hint=p=>{const e=can?a.cue(p.label,answer):null;return e?'<small class="component-evidence">Possible equivalent: “'+esc(e)+'”. Confirm the whole point.</small>':'';};
+ return '<li class="component-block"><div class="component-head"><strong>'+esc(x.label)+'</strong><span class="component-total" data-componentkey="'+esc(x.id)+'" data-weight="'+x.weight+'">'+fmtMark(StrictRubric.meqEarned(r,x,id))+' / '+fmtMark(x.weight)+'</span></div>'+
+  '<div class="component-choices">'+options.map(p=>'<label class="component-choice">'+input(p.key,"Award "+p.label)+'<span>'+esc(split?p.label:"Award this criterion")+hint(p)+'</span><strong>'+fmtMark(p.weight)+'</strong></label>').join("")+'</div>'+
+  (warning?'<div class="component-safety">'+(suspect?'<p class="component-warning">Check possible unsafe contradiction: “'+esc(suspect)+'”. Verify the clinical context before assigning marks.</p>':'')+'<label class="component-choice">'+input(flag,"Exclude this criterion for unsafe contradiction")+'<span>Unsafe contradiction — exclude this criterion</span></label><p class="help">This overrides the selected components only for this criterion (0 marks; no negative marks).</p></div>':'')+
+  StudyBenchmarkView.criterion(id,x.id,r,x.weight,x.critical)+'</li>';
+}
+function refreshComponentMarks(r,id){
+ document.querySelectorAll?.("[data-componentkey]").forEach(el=>{
+  const key=el.dataset.componentkey,x={id:key,weight:Number(el.dataset.weight)};
+  el.textContent=fmtMark(StrictRubric.meqEarned(r,x,id))+" / "+fmtMark(x.weight);
+ });
+}
+const componentInstructions="Award only the independent parts you actually wrote; clinically equivalent Thai or English counts. Check the context of any suggested match. Exclude a safety-critical criterion if your answer contradicts its safety rule.";
 function pageCheck(s,c,q,key){
  const answer=s.answers[key]||"",can=!!answer.trim(),rule=StudyBenchmark.questionRule(c.id,key,s);
- return '<div class="page-check">'+(rule?'<p class="help">'+esc(rule)+'</p>':'')+(can?'':'<p class="help">You left this blank, so there is nothing to tick.</p>')+'<ul class="ticks">'+StrictRubric.meqPoints(c.id,key,q).map(x=>{const k="meq2:"+x.id,seen=can&&!StudyBenchmark.get(c.id,s)?StudyUpgrade.evidence(x.label,answer):null;return '<li><label><input type="checkbox" data-pagekey="'+esc(k)+'" '+(s.checked?.[k]?'checked':'')+(can?'':' disabled')+'><span>'+esc(x.label)+(seen?'<span class="help"> You wrote “'+esc(seen)+'”</span>':'')+'</span><strong>'+fmtMark(x.weight)+'</strong></label>'+StudyBenchmarkView.criterion(c.id,x.id,s,x.weight,x.critical)+'</li>';}).join("")+'</ul>'+
+ return '<div class="page-check">'+(rule?'<p class="help">'+esc(rule)+'</p>':'')+(can?'':'<p class="help">You left this blank, so there is nothing to tick.</p>')+(MarkingAssist.active(c.id,s)?'<p class="help">'+componentInstructions+'</p>':'')+'<ul class="ticks component-list">'+StrictRubric.meqPoints(c.id,key,q).map(x=>{if(MarkingAssist.active(c.id,s))return componentMark(s,c.id,x,answer,can);const k="meq2:"+x.id,seen=can&&!StudyBenchmark.get(c.id,s)?StudyUpgrade.evidence(x.label,answer):null;return '<li><label><input type="checkbox" data-pagekey="'+esc(k)+'" '+(s.checked?.[k]?'checked':'')+(can?'':' disabled')+'><span>'+esc(x.label)+(seen?'<span class="help"> You wrote “'+esc(seen)+'”</span>':'')+'</span><strong>'+fmtMark(x.weight)+'</strong></label>'+StudyBenchmarkView.criterion(c.id,x.id,s,x.weight,x.critical)+'</li>';}).join("")+'</ul>'+
   (StudyBenchmarkView.answer(c.id,key,s)||(ownAnswer(q)?'<h3>Model answer</h3><p>'+esc(q.answer).replace(/\n/g,"<br>")+'</p>':''))+(q.why?'<h3>Why it matters</h3><p>'+esc(q.why)+'</p>':'')+'</div>';
 }
 function pageMarksText(s){
  const c=eCase(s),pts=PaperEditions.pages(c.id,s)[s.page].questions.flatMap((q,i)=>StrictRubric.meqPoints(c.id,s.page+"-"+i,q));
- return '<strong>'+fmtMark(pts.reduce((n,x)=>n+(s.checked?.["meq2:"+x.id]?x.weight:0),0))+' of '+fmtMark(pts.reduce((n,x)=>n+x.weight,0))+'</strong> on this page';
+ return '<strong>'+fmtMark(pts.reduce((n,x)=>n+StrictRubric.meqEarned(s,x,c.id),0))+' of '+fmtMark(pts.reduce((n,x)=>n+x.weight,0))+'</strong> on this page';
 }
-function pageMarks(){const el=document.getElementById("pageMarks");if(el)el.innerHTML=pageMarksText(sim());}
+function pageMarks(){const el=document.getElementById("pageMarks");if(el)el.innerHTML=pageMarksText(sim());if(sim())refreshComponentMarks(sim(),eCase(sim()).id);}
 
 /* ---------- Review ---------- */
 const meqAnswered=r=>Object.values(r.answers||{}).some(a=>String(a).trim());
 function meqStatus(r){return r.reviewed?"Saved":!meqAnswered(r)?"Nothing was written in this case, so no marks can be given.":"Tick what you wrote, then save.";}
 function meqMark(r,x,answer,can){
+ if(MarkingAssist.active(r.id,r))return componentMark(r,r.id,x,answer,can,true);
  const key="meq2:"+x.id,on=!!r.checked?.[key],seen=!on&&can&&!StudyBenchmark.get(r.id,r)?StudyUpgrade.evidence(x.label,answer):null;
  return '<li class="mark"><label class="mark-own"><input type="checkbox" data-reviewuid="'+r.uid+'" data-reviewkey="'+esc(key)+'" '+(on?'checked':'')+(can?'':' disabled')+'><span class="sr-only">I wrote this: '+esc(x.label)+'</span></label><div class="mark-row"><strong>'+esc(x.label)+'</strong><span class="mark-pts" data-markkey="'+esc(key)+'" data-weight="'+x.weight+'">'+markPoints(on,x.weight)+'</span></div>'+
   (seen?'<div class="mark-body"><p class="mark-quote"><span class="sr-only">You wrote: </span>“'+esc(seen)+'”</p><p class="mark-note">This may earn it. Check the meaning.</p></div>':'')+StudyBenchmarkView.criterion(r.id,x.id,r,x.weight,x.critical)+'</li>';
@@ -50,7 +69,7 @@ function meqMark(r,x,answer,can){
 const recap=c=>fold({uid:"recap"},c.id,"Remember","",'<div class="fold-text"><ul>'+c.summary.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p class="review-watch">'+esc(c.pitfall)+'</p>'+refLinks(c.refs)+'</div>');
 function meqReview(r){
  const c=BYID[r.id],m=StrictRubric.meqMeasure(r),pages=PaperEditions.pages(c.id,r);
- return '<div class="room review" id="room">'+reviewHeader(r,m.earned,m.total,meqStatus(r))+'<main class="review-body review-paper"><p class="review-help">Same meaning in Thai or English counts. Tap a circle only when you earned the full criterion. Component guides illustrate partial credit; the saved score still uses full blocks.</p>'+(PaperEditions.edition(r)===1&&PaperEditions.hasEarlier(r.id)?'<p class="review-help">This attempt uses the paper and marking criteria from its original release.</p>':"")+
+ return '<div class="room review" id="room">'+reviewHeader(r,m.earned,m.total,meqStatus(r))+'<main class="review-body review-paper"><p class="review-help">'+(MarkingAssist.active(r.id,r)?componentInstructions:"Same meaning in Thai or English counts. Tap a circle only when you earned the full criterion. This attempt retains its original full-block marking.")+'</p>'+(PaperEditions.edition(r)===1&&PaperEditions.hasEarlier(r.id)?'<p class="review-help">This attempt uses the paper and marking criteria from its original release.</p>':"")+
   pages.map((p,pi)=>'<section class="review-page"><h2>Page '+(pi+1)+'</h2>'+fold(r,"page"+pi,"What the page said","",'<div class="fold-text"><p lang="th">'+esc(p.scenario).replace(/\n/g,"<br>")+'</p>'+resultTable(p.results)+'</div>')+
    p.questions.map((q,qi)=>{const key=pi+"-"+qi,answer=r.answers?.[key]||"",can=answeredQuestion(r,pi,qi);return '<div class="review-q"><div class="review-ask"><h3>'+esc(q.ask)+'</h3><div class="'+(can?'wrote':'wrote wrote-none')+'"><p>'+(can?'<span class="sr-only">You wrote: </span>'+esc(answer).replace(/\n/g,"<br>"):'You left this blank.')+'</p></div></div><div class="review-key"><div class="on-line"><ul class="marks">'+StrictRubric.meqPoints(c.id,key,q).map(x=>meqMark(r,x,answer,can)).join("")+'</ul></div>'+
     (q.answer||q.why?fold(r,"q"+key,(StudyBenchmark.answer(c.id,key,r)||ownAnswer(q))?"Exam-ready model answer":"Why it matters","",'<div class="fold-text">'+(StudyBenchmarkView.answer(c.id,key,r)||(ownAnswer(q)?'<p>'+esc(q.answer).replace(/\n/g,"<br>")+'</p>':''))+(q.why?(ownAnswer(q)?'<h3>Why</h3>':'')+'<p>'+esc(q.why)+'</p>':'')+'</div>'):'')+'</div></div>';}).join("")+'</section>').join("")+
@@ -73,7 +92,7 @@ function updateStrictScore(r){
  const foot=document.getElementById("reviewFoot");if(!foot)return;
  if(r.rubricVersion===2){
   const m=StrictRubric.meqMeasure(r);document.getElementById("strictMarks").innerHTML=marksText(m.earned,m.total);document.getElementById("reviewBar").style.width=m.percent+"%";
-  document.getElementById("reviewDomains").innerHTML=reviewDomains(r);document.querySelectorAll("[data-markkey]").forEach(el=>{el.innerHTML=markPoints(!!r.checked?.[el.dataset.markkey],Number(el.dataset.weight));});
+  document.getElementById("reviewDomains").innerHTML=reviewDomains(r);refreshComponentMarks(r,r.id);document.querySelectorAll("[data-markkey]").forEach(el=>{el.innerHTML=markPoints(!!r.checked?.[el.dataset.markkey],Number(el.dataset.weight));});
  }
  document.getElementById("reviewStatus").textContent=r.rubricVersion===2?meqStatus(r):"Not saved yet";foot.innerHTML=reviewFooter(r);
 }

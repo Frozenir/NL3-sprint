@@ -177,7 +177,7 @@ function keepMyNote(el){(state.myNotes??={})[el.dataset.id]=el.value;if(!el.valu
 /* ---------- My pack ---------- */
 function mistakePanel(limit){
  const items=StudyUpgrade.mistakes(visibleExamHistory());if(!items.length)return "";
- return '<section><h2>Steps you missed</h2><ul class="line">'+items.slice(0,limit).map(x=>line("",esc(x.label),esc(BYID[x.id].title)+(x.critical?", safety step":""),'data-action="mistake" data-id="'+x.id+'" data-index="'+x.index+'"')).join("")+'</ul>'+(items.length>limit?'<p class="help">Showing the '+limit+' that matter most, of '+items.length+'.</p>':'')+'</section>';
+ return '<section><h2>Steps you missed</h2><ul class="line">'+items.slice(0,limit).map(x=>line("",esc(x.label),esc(BYID[x.id].title)+(x.critical?", safety step":"")+(x.detail?" · "+esc(x.detail):""),'data-action="mistake" data-id="'+x.id+'" data-index="'+x.index+'"')).join("")+'</ul>'+(items.length>limit?'<p class="help">Showing the '+limit+' that matter most, of '+items.length+'.</p>':'')+'</section>';
 }
 function packWards(){
  return WARDS.map(w=>{const all=ACTIVE_BANK.filter(c=>wardOf(c)===w.id),done=all.filter(caseDone),s=done.map(caseScore).filter(x=>x!==null);return {...w,all,done,avg:s.length?s.reduce((a,b)=>a+b,0)/s.length:null};}).sort((a,b)=>(a.avg===null)-(b.avg===null)||(a.avg-b.avg));

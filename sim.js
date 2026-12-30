@@ -33,7 +33,7 @@ const unopened=s=>s?.phase==="ready"&&!s.completed.length;
 const worthKeeping=s=>activeExam(s)&&!unopened(s)&&(!s.guided||hasCandidate(s)||Object.values(s.answers||{}).some(a=>a.trim()));
 function startSim(kind,n,id="",guided=false){
  if(worthKeeping(sim())&&!confirm(sim().guided?"Your practice "+unitWord(sim().kind)+" is not finished. Start a new one and lose it?":"Your exam is not finished. Start a new one and lose this "+unitWord(sim().kind)+"? The ones you finished stay saved."))return;
- state.simSession={uid:"exam"+sNow()+Math.random().toString(36).slice(2,6),kind,contentEdition:PaperEditions.CURRENT,guided:!!guided,queue:makeQueue(kind,n,id),unit:0,phase:"ready",completed:[],createdAt:sNow(),page:0,answers:{},sealed:false,transcript:[],deadline:0,alerted:false,finishEarly:false};
+ state.simSession={uid:"exam"+sNow()+Math.random().toString(36).slice(2,6),kind,markingEdition:MarkingAssist.VERSION,contentEdition:PaperEditions.CURRENT,guided:!!guided,queue:makeQueue(kind,n,id),unit:0,phase:"ready",completed:[],createdAt:sNow(),page:0,answers:{},sealed:false,transcript:[],deadline:0,alerted:false,finishEarly:false};
  examKind=kind;simViewRecord="";tab="sim";save();render();warmSemanticStation();window.scrollTo(0,0);
 }
 function launchUnit(){
@@ -51,6 +51,7 @@ function settleUnit(early=false){
  let s=sim(),c=eCase(s);if(!s||s.phase!=="running"||!c)return;
  let uid=s.uid+"-"+s.unit;if(simRecord(uid))return;
  let r={uid,id:c.id,kind:c.kind,at:sNow(),answers:{...s.answers},transcript:[...s.transcript],report:s.report||"",checked:{...s.checked},reviewed:false,early,score:null,rubricVersion:2,contentEdition:PaperEditions.edition(s),guided:!!s.guided};
+ if(s.markingEdition===MarkingAssist.VERSION)r.markingEdition=s.markingEdition;
  if(r.kind==="OSCE")StrictRubric.init(r);
  state.simHistory.push(r);s.completed.push(uid);
  const total=s.kind==="MEQ"?PaperEditions.pages(c.id,s).reduce((n,p)=>n+p.questions.length,0):1;
@@ -119,7 +120,7 @@ const fmtMark=n=>Number(n.toFixed(2)).toString();
 function scoreRecord(uid){
  let r=simRecord(uid),c=r&&BYID[r.id];if(!r||!c||feedbackLocked(uid))return;let score=0;
  if(r.kind==="OSCE"&&!hasCandidate(r))r.checked={};
- if(r.kind==="MEQ"&&r.rubricVersion===2){for(const [pi,p] of PaperEditions.pages(c.id,r).entries())for(const [qi,q] of p.questions.entries())if(!answeredQuestion(r,pi,qi))for(const x of StrictRubric.meqPoints(c.id,pi+"-"+qi,q))delete r.checked?.["meq2:"+x.id];}
+ if(r.kind==="MEQ"&&r.rubricVersion===2){for(const [pi,p] of PaperEditions.pages(c.id,r).entries())for(const [qi,q] of p.questions.entries())if(!answeredQuestion(r,pi,qi))for(const x of StrictRubric.meqPoints(c.id,pi+"-"+qi,q))MarkingAssist.clear(r,x,c.id);}
  if(r.rubricVersion===2){const m=r.kind==="OSCE"?StrictRubric.measure(r):StrictRubric.meqMeasure(r);score=m.percent;}
  else if(r.kind==="MEQ"){PaperEditions.pages(c.id,r).forEach((p,pi)=>p.questions.forEach((q,qi)=>{let n=q.points.reduce((a,_,i)=>a+(r.checked?.[pi+"-"+qi+":"+i]?1:0),0);score+=q.marks*n/q.points.length;}));}
  else {const points=PaperEditions.guided(c.id,0,r).points;score=100*points.reduce((a,_,i)=>a+(r.checked?.["station:"+i]?1:0),0)/points.length;}
@@ -128,7 +129,7 @@ function scoreRecord(uid){
   for(const [pi,p] of PaperEditions.pages(c.id,r).entries()){
    // Older five-page cases prepend history/exam practice; only pages 3–5 map to guided questions.
    const index=PilotMEQ[c.id]?pi:pi-2;if(index<0||index>=c.qs.length||!answeredQuestion(r,pi,0))continue;
-   const pts=StrictRubric.meqPoints(c.id,pi+"-0",p.questions[0]),total=pts.reduce((n,x)=>n+x.weight,0),earned=pts.reduce((n,x)=>n+(r.checked?.["meq2:"+x.id]?x.weight:0),0),ratio=earned/total;
+   const pts=StrictRubric.meqPoints(c.id,pi+"-0",p.questions[0]),total=pts.reduce((n,x)=>n+x.weight,0),earned=pts.reduce((n,x)=>n+StrictRubric.meqEarned(r,x),0),ratio=earned/total;
    const old=state.results[keyFor(c.id,index)];
    if(!old||old.at<=r.at)state.results[keyFor(c.id,index)]={id:c.id,index,rating:ratio>=.8?"confident":ratio>=.5?"building":"again",score:ratio,points:earned,total,due:sNow()+(ratio>=.8?72:ratio>=.5?24:6)*3600000,at:r.at,contentEdition:PaperEditions.edition(r),sourceUid:r.uid,answer:r.answers?.[pi+"-0"]||""};
   }
@@ -182,8 +183,12 @@ document.addEventListener("click",e=>{
  else if(a==="done"&&s?.phase==="review"){state.simSession=null;simViewRecord="";save();tab="progress";render();window.scrollTo(0,0);}
 });
 document.addEventListener("input",e=>{if(e.target.matches("[data-examanswer]"))saveAnswer(Number(e.target.dataset.examanswer),e.target.value);if(e.target.id==="simInput"){chatDraft=e.target.value;persistComposer();}});
-document.addEventListener("change",e=>{if(e.target.matches("[data-pagekey]")&&sim()?.guided&&sim().phase==="running"){(sim().checked??={})[e.target.dataset.pagekey]=e.target.checked;save();pageMarks();}
- if(e.target.matches("[data-reviewkey]")){let r=simRecord(e.target.dataset.reviewuid);if(r&&!feedbackLocked(r.uid)){r.checked??={};r.checked[e.target.dataset.reviewkey]=e.target.checked;const wasReviewed=r.reviewed;r.reviewed=false;r.score=null;for(const [key,result] of Object.entries(state.results))if(result.sourceUid===r.uid||(wasReviewed&&!result.sourceUid&&result.id===r.id&&result.at===r.at&&(r.kind==="OSCE"?result.answer===(r.report||""):Object.values(r.answers||{}).includes(result.answer))))delete state.results[key];save();updateStrictScore(r);}}});
+document.addEventListener("change",e=>{if(e.target.matches("[data-pagekey]")&&sim()?.guided&&sim().phase==="running"&&sim().sealed&&sim().kind==="MEQ"){
+   const s=sim(),id=eCase(s).id,key=e.target.dataset.pagekey;
+   if(MarkingAssist.active(id,s)&&!MarkingAssist.validKey(s,id,key,s.page))return;
+   (s.checked??={})[key]=e.target.checked;save();pageMarks();
+ }
+ if(e.target.matches("[data-reviewkey]")){let r=simRecord(e.target.dataset.reviewuid);if(r&&!feedbackLocked(r.uid)){if(MarkingAssist.active(r.id,r)&&!MarkingAssist.validKey(r,r.id,e.target.dataset.reviewkey))return;r.checked??={};r.checked[e.target.dataset.reviewkey]=e.target.checked;const wasReviewed=r.reviewed;r.reviewed=false;r.score=null;for(const [key,result] of Object.entries(state.results))if(result.sourceUid===r.uid||(wasReviewed&&!result.sourceUid&&result.id===r.id&&result.at===r.at&&(r.kind==="OSCE"?result.answer===(r.report||""):Object.values(r.answers||{}).includes(result.answer))))delete state.results[key];save();updateStrictScore(r);}}});
 document.addEventListener("keydown",e=>{if(e.target?.id==="simInput"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendSimText();}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sim()?.phase==="running")tickExam();});
 save();render();tickExam();

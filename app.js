@@ -35,7 +35,7 @@ function validateBackup(data){
  const texts=x=>dict(x)&&Object.values(x).every(v=>typeof v==="string");
  const transcript=x=>Array.isArray(x)&&x.every(m=>dict(m)&&["candidate","patient","examiner"].includes(m.role)&&typeof m.text==="string"&&(!m.facts||(Array.isArray(m.facts)&&m.facts.every(f=>typeof f==="string"))));
  const checks=x=>dict(x)&&Object.values(x).every(v=>typeof v==="boolean");
- const validEdition=r=>r.contentEdition===undefined||[1,PaperEditions.CURRENT].includes(r.contentEdition);
+ const validEdition=r=>(r.contentEdition===undefined||[1,PaperEditions.CURRENT].includes(r.contentEdition))&&(r.markingEdition===undefined||r.markingEdition===3);
  if(!dict(data)||(data.schemaVersion!==undefined&&data.schemaVersion!==1)||!dict(data.results)||!dict(data.daily)||!nonneg(data.xp))fail();
  const d={...fresh(),simHistory:[],simSession:null,...data};
  if(!date(d.meqDate)||!date(d.osceDate)||!Array.isArray(d.bookmarks)||typeof d.datesEstimated!=="boolean")fail();
