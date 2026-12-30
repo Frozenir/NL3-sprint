@@ -195,3 +195,8 @@ The bank now offers **41 OSCE stations + 40 active MEQ papers** (81 active; 40 a
 Stations o34–o41 also recognise everyday wording such as "เป็นมานานเท่าไหร่แล้ว" (the `everyday` table in `batch5-osce.js`). It only points to answers already in the script; details without an authored answer stay unknown and earn no mark.
 
 Run `node station-expansion.test.cjs` alongside the seven existing suites. No existing MEQ paper or prior OSCE rubric has been changed by this expansion; existing local histories and settings use the same storage keys.
+
+### Study notes: shorter and easier to use
+
+- `osce-quick.js` holds the Quick review for each station, taken from `osce-depth-content.js`. `osce-mark-tips.js` gives the credit rule for steps that `osce-depth-marks.js` does not cover. `osce-phrases.js` now has a Thai question for every history mark; tests check that the patient understands each one. None of these change a score.
+- In a review the credit rule is behind "What earns this mark". Notes shows your own notes first, then the study library, with one search for both. `note-words.js` holds the Thai search words. "Test yourself" hides the study note and the Remember box.

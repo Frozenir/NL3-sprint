@@ -11,7 +11,7 @@ for(const id of ["o02","o11","m41"]){
  const t=B.topics[id];
  check(id+" complete and referenced note",()=>{assert.ok(t.quick.length>=4&&t.sections.length>=5&&t.approach.length>=5&&t.refs.length>=2);assert.ok(t.refs.every(([label,url])=>label&&url.startsWith("https://")));});
  const points=BYID[id].kind==="OSCE"?R.station(id).items:P.pages(id,current).flatMap((p,pi)=>p.questions.flatMap((q,qi)=>R.meqPoints(id,pi+"-"+qi,q)));
- for(const x of points){check(id+" "+x.id+" has an explicit credit and insufficient example",()=>{const c=B.criterion(id,x.id,current);assert.ok(c?.length===2&&c.every(s=>s.length>10));assert.match(V.criterion(id,x.id,current,x.weight,x.critical),/Insufficient/);criteria++;});}
+ for(const x of points){check(id+" "+x.id+" has an explicit credit and insufficient example",()=>{const c=B.criterion(id,x.id,current);assert.ok(c?.length===2&&c.every(s=>s.length>10));assert.match(V.criterion(id,x.id,current),/Insufficient/);criteria++;});}
  check(id+" exact criterion coverage (no stale IDs)",()=>{assert.deepEqual(Object.keys(t.criteria).sort(),Array.from(points,x=>x.id).sort());});
  check(id+" all three modes render for an unattempted topic",()=>{
   run("state=fresh();state.simHistory=[];state.simSession=null;tab='library';openNote("+JSON.stringify(id)+")");
@@ -22,7 +22,7 @@ for(const id of ["o02","o11","m41"]){
   assert.match(html.innerHTML,/Exam-ready sequence/);assert.match(html.innerHTML,/Insufficient/);
   assert.equal(run("state.simHistory.length"),0);
  });
- check(id+" historic editions never get current guidance",()=>{assert.equal(B.get(id,{}),undefined);assert.equal(V.criterion(id,points[0].id,{},points[0].weight,false),"");});
+ check(id+" historic editions never get current guidance",()=>{assert.equal(B.get(id,{}),undefined);assert.equal(V.criterion(id,points[0].id,{}),"");});
  check(id+" timed encounter never exposes study guide, mark rules or answers",()=>{
   run("state=fresh();state.simHistory=[];state.simSession=null;session=null;startSim("+JSON.stringify(BYID[id].kind)+",1,"+JSON.stringify(id)+");launchUnit()");
   assert.doesNotMatch(html.innerHTML,/depth-criterion|depth-answer|depth-note|Exam-ready sequence|Insufficient:/);
@@ -41,15 +41,15 @@ check("MEQ guided review only shows guidance after a page is sealed",()=>{
 });
 check("MEQ current review shows full answers and criteria; old edition unchanged",()=>{
  const r={id:"m41",kind:"MEQ",uid:"depth",contentEdition:2,rubricVersion:2,checked:{"meq2:0-0:0":true},answers:{"0-0":"ACS"},transcript:[]};
- ctx.rec=r;const before=R.meqMeasure(r).earned;const out=run("meqReview(rec)");assert.match(out,/depth-criterion/);assert.match(out,/Exam-ready answer/);assert.equal(R.meqMeasure(r).earned,before);assert.equal(before,3);
+ ctx.rec=r;const before=R.meqMeasure(r).earned;const out=run("meqReview(rec)");assert.match(out,/depth-criterion/);assert.match(out,/You wrote/);assert.match(out,/Exam-ready answer/);assert.equal(R.meqMeasure(r).earned,before);assert.equal(before,3);
  ctx.rec={...r,contentEdition:1};assert.doesNotMatch(run("meqReview(rec)"),/depth-criterion|depth-answer/);
 });
 for(const id of ["o02","o11"])check(id+" station review shows mark rules, no new credit",()=>{
  const r={id,kind:"OSCE",uid:id,contentEdition:2,rubricVersion:2,checked:{},transcript:[]};ctx.rec=r;const out=run("stationReview(rec)");assert.match(out,/depth-criterion/);assert.match(out,/Exam-ready sequence/);assert.equal(R.measure(r).earned,0);
 });
 check("study library available without any attempt; unexpanded notes unchanged",()=>{
- run("state=fresh();state.simHistory=[];state.simSession=null;tab='library';openNote('')");for(const id of ["o02","o11","m41"]){run("StudyBenchmarkView.query("+JSON.stringify(id)+");render()");assert.match(html.innerHTML,new RegExp('data-id="'+id+'"'));}
- run("openNote('m42')");assert.doesNotMatch(html.innerHTML,/depth-note/);assert.match(html.innerHTML,/The case, page by page/);
+ run("state=fresh();state.simHistory=[];state.simSession=null;tab='library';openNote('')");for(const id of ["o02","o11","m41"]){run("noteSearch="+JSON.stringify(id)+";render()");assert.match(html.innerHTML,new RegExp('data-id="'+id+'"'));}
+ run("noteSearch='';openNote('m42')");assert.doesNotMatch(html.innerHTML,/depth-note/);assert.match(html.innerHTML,/The case, page by page/);
 });
 check("offline app shell includes both new scripts and stylesheet",()=>{
  const sw=fs.readFileSync("sw.js","utf8");

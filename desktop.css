@@ -69,14 +69,14 @@ body:has(.shell) .toast{left:16px;top:auto;bottom:24px;transform:none;width:auto
  .cases-grid>:last-child .line li::before{background:var(--tint)}.cases-grid>:last-child .fold{border-color:var(--tint)}
 
  /* A ward and the notes list: choices on the left, the list on the right */
- .page-exam:has(>.ward-band),.page-library:has(>#notelist){display:grid;grid-template-columns:320px minmax(0,1fr);column-gap:56px;align-items:start}
+ .page-exam:has(>.ward-band),.page-library:has(>.note-lists){display:grid;grid-template-columns:320px minmax(0,1fr);column-gap:56px;align-items:start}
  .page-exam:has(>.ward-band){grid-template-rows:auto auto auto auto minmax(0,1fr)}
  .page-exam:has(>.ward-band)>*{grid-column:1;max-width:none}
  .page-exam:has(>.ward-band)>:is(.line-case,.empty){grid-column:2;grid-row:1/-1}
  .page>.ward-band{padding:20px 24px 28px}.page-exam:has(>.ward-band) .note-strip{flex-wrap:wrap}
- .page-library:has(>#notelist){grid-template-rows:repeat(7,auto) minmax(0,1fr)}
- .page-library:has(>#notelist)>*{grid-column:1;max-width:none;min-width:0}
- .page-library>#notelist{grid-column:2;grid-row:1/-1;margin:0}
+ .page-library:has(>.note-lists){grid-template-rows:repeat(7,auto) minmax(0,1fr)}
+ .page-library:has(>.note-lists)>*{grid-column:1;max-width:none;min-width:0}
+ .page-library>.note-lists{grid-column:2;grid-row:1/-1;margin:0}
  .page-library .segment button{padding:6px 8px}.page-library>h2{margin-top:20px}
 
  /* My pack: words on the left, the pill on the right */
