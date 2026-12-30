@@ -43,7 +43,7 @@ vm.runInContext(`{
   eq(R.meqMeasure(prev).earned,100,id+" version-3 full paper");
   eq(Object.values(StudyUpgrade.domains(r)).reduce((s,p)=>s+p.earned,0),100,id+" latest domain sum");
  }
- check(added===23,"23 new reviewed compound blocks");check(blocks===183,"all 183 scored blocks");check(questions===253,"all current questions");
+ check(added===23,"23 new reviewed compound blocks");check(blocks===198,"all 198 scored blocks");check(questions===267,"all current questions");
  check(M.cue("Anaphylaxis","1. Anaphylaxis.")!==null,"standalone answer cue");
  check(!M.cue("Anaphylaxis","anaphylaxis; anaphylaxis ruled out"),"conflicting answer, no positive prompt");
  check(!M.cue("0.5 mg","5 mg"),"no decimal dose alias");

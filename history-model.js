@@ -7,7 +7,7 @@ const HistoryModel=(()=>{
  const kinds=["MEQ","OSCE"];
  const mappings={
   m01:"R1",m02:"R1",m03:"N4",m04:"T2",m05:"E1",m06:"O4",m07:"O4",m08:"O4",m09:"O2",m10:"G5",m11:"N4",m12:"R5",m13:"K2",m14:"H1",m15:"G6",m16:"K2",m17:"G2",m18:"T1",m19:"T1",m20:"R3",m21:"CV1",m22:"G4",m23:"CV1",m24:"I1",m25:"G2",m26:"I1",m27:"K1",m28:"G3",m29:"G1",m30:"R2",m31:"T3",m32:"O1",m33:"T2",m34:"P1",m35:"T1",m36:"O4",m37:"N2",m41:"CV1",m42:"K2",m43:"T1",m44:"G2",
-  o01:"CV1",o02:"N1",o03:"N1",o04:"N3",o05:"N3",o06:"G2",o07:"M2",o08:"M1",o09:"O3",o10:"O1",o11:"P2",o12:"H1",o13:"K1",o14:"C1",o15:"N4",o16:"R3",o17:"G4",o18:"I2",o19:"N1",o20:"P1",o21:"M3",o22:"CV1",o23:"N2",o24:"T3",o25:"I2",o26:"G3",o27:"T3",o28:"E1",o29:"O1",o30:"P1"
+  o01:"CV1",o02:"N1",o03:"N1",o04:"N3",o05:"N3",o06:"G2",o07:"M2",o08:"M1",o09:"O3",o10:"O1",o11:"P2",o12:"H1",o13:"K1",o14:"C1",o15:"N4",o16:"R3",o17:"G4",o18:"I2",o19:"N1",o20:"P1",o21:"M3",o22:"CV1",o23:"N2",o24:"T3",o25:"I2",o26:"G3",o27:"T3",o28:"E1",o29:"O1",o30:"P1",o42:"R4",o43:"N2",o44:"T3",o45:"M3",o46:"E2",m81:"K2",m82:"H2"
  };
  for(const [old,id] of Object.entries(FullRealismMEQ.revised))if(mappings[old]&&!mappings[id])mappings[id]=mappings[old];
  const norm=s=>String(s||"").toLocaleLowerCase().trim();

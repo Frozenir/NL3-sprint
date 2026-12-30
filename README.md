@@ -1,5 +1,11 @@
 # NL3 Sprint
 
+## Seven new cases (30 December 2026)
+
+- OSCE: o42 spontaneous pneumothorax, o43 subarachnoid haemorrhage, o44 acute limb ischaemia, o45 osteonecrosis of the hip, o46 congenital hypothyroidism. MEQ: m81 severe hyponatraemia, m82 childhood ITP. There are now 46 OSCE stations and 42 active MEQ papers.
+- Files: `batch6-osce.js`, `batch6-meq.js`, `batch6-notes.js` (notes, marking guidance and doses). Three new pictures are listed in `media/CREDITS.md`.
+- The cases are original practice material written from the listed references. No clinician has reviewed them.
+
 ## Guided study and one set of Notes (30 December 2026)
 
 - **Guided study** (Today, or the Notes tab) has 10 step-by-step topics and 30 quick recalls for learning before a test. It never adds marks to exam records.

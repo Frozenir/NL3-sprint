@@ -9,7 +9,7 @@ const act=(a,d={})=>run("GuidedStudy.dispatch("+JSON.stringify(a)+",{dataset:"+J
 const click=(index,checked)=>{for(const handler of listeners.change)handler({target:{dataset:{gsCheck:String(index)},checked,matches:()=>false}})};
 const digest=()=>run("JSON.stringify({results:state.results,simHistory:state.simHistory,checked:state.officialChecked,xp:state.xp,daily:state.daily})");
 check("Ten distinct original guided topics, 50 stages, 30 recalls, old bank intact",()=>{
- assert.equal(G.topics.length,10);assert.equal(new Set(G.topics.map(t=>t.id)).size,10);assert.equal(G.topics.reduce((n,t)=>n+t.stages.length,0),50);assert.equal(D.allRapid().length,30);assert.equal(ACTIVE_MEQ.length,40);assert.equal(OSCE.length,41);
+ assert.equal(G.topics.length,10);assert.equal(new Set(G.topics.map(t=>t.id)).size,10);assert.equal(G.topics.reduce((n,t)=>n+t.stages.length,0),50);assert.equal(D.allRapid().length,30);assert.equal(ACTIVE_MEQ.length,42);assert.equal(OSCE.length,46);
 });
 for(const t of G.topics){
  check(t.title+" comprehensive context, original candidates, five stages and 20 points",()=>{
@@ -25,8 +25,8 @@ for(const t of G.topics){
   for(const key of D.keys("r",t.id)){const q=D.get(key);assert.ok(q.question&&q.points[0].answer&&q.points[0].why);}
  });
 }
-check("MEQ guide includes all 253 original current questions with exact marks and previous/current data only",()=>{
- const all=D.allMEQ();assert.equal(all.length,253);assert.equal(new Set(all).size,253);
+check("MEQ guide includes all 267 original current questions with exact marks and previous/current data only",()=>{
+ const all=D.allMEQ();assert.equal(all.length,267);assert.equal(new Set(all).size,267);
  for(const k of all){const q=D.get(k),pages=P.pages(q.id,{contentEdition:P.CURRENT}),p=pages[q.pi],original=p.questions[q.qi];
   assert.equal(q.question,original.ask);assert.equal(q.context,p.scenario||"");assert.deepEqual(JSON.parse(JSON.stringify(q.results)),JSON.parse(JSON.stringify(p.results||[])));assert.equal(q.earlier.length,q.pi);
   assert.equal(q.worked.length>0,true);assert.ok(Math.abs(original.marks-D.total(q))<1e-7,k);
@@ -36,7 +36,7 @@ check("MEQ guide includes all 253 original current questions with exact marks an
 check("Home and Notes have study route; guided page has no first case answer",()=>{
  run('tab="today";render()');assert.match(html.innerHTML,/data-tab="study"/);
  run('tab="library";noteOpen="";render()');assert.match(html.innerHTML,/data-tab="study"/);
- run('tab="study";render()');assert.match(html.innerHTML,/Guided study/);assert.match(html.innerHTML,/MEQ, 40/);assert.doesNotMatch(html.innerHTML,/Dexamethasone 0.6 mg\/kg/);
+ run('tab="study";render()');assert.match(html.innerHTML,/Guided study/);assert.match(html.innerHTML,/MEQ, 42/);assert.doesNotMatch(html.innerHTML,/Dexamethasone 0.6 mg\/kg/);
 });
 check("Learn mode shows all five stages with case-specific credit and referenced rationale",()=>{
  act("learn",{id:"gs-croup"});assert.match(html.innerHTML,/7.2 mg/);assert.match(html.innerHTML,/Watch out/);assert.match(html.innerHTML,/Clinical references/);assert.match(html.innerHTML,/Safety step/);
@@ -62,7 +62,7 @@ check("Backup preserves new drafts and rejects invalid marks/unrecognized keys",
  assert.equal(bad.answers["g:gs-croup:0"].revealed,false);assert.equal(bad.answers["g:gs-croup:0"].checked.length,0);assert.deepEqual([...bad.answers["g:gs-croup:1"].checked],[1]);assert.equal(bad.answers["g:unknown:0"],undefined);
 });
 check("MEQ selection, original page result, current answer reveal; no exam score",()=>{
- const before=digest();act("library");act("filter",{id:"m"});assert.equal((html.innerHTML.match(/data-guided-action="open"/g)||[]).length,40);
+ const before=digest();act("library");act("filter",{id:"m"});assert.equal((html.innerHTML.match(/data-guided-action="open"/g)||[]).length,42);
  act("open",{id:"m41"});assert.match(html.innerHTML,/data-guided-action="choose"/);assert.ok(!html.innerHTML.includes(run("esc(BYID.m41.title)")));
  act("choose",{key:"m:m41:0-0"});assert.match(html.innerHTML,/Page 1/);assert.doesNotMatch(html.innerHTML,/Tick what you had/);
  act("spoken");assert.match(html.innerHTML,/Exam-ready answer/);assert.match(html.innerHTML,/0 \/ \d+ marks/);assert.equal(digest(),before);

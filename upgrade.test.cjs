@@ -7,7 +7,7 @@ const scripts=[...fs.readFileSync("index.html","utf8").matchAll(/<script src="([
 for(const f of scripts)vm.runInContext(fs.readFileSync(f,"utf8"),context,{filename:f});
 let n=0;
 function check(name,fn){fn();console.log("PASS "+name);n++}
-check("Old bank retained and new cases/station available",()=>{assert.equal(run("MEQ.length"),80);assert.equal(run("OSCE.length"),41);assert.match(html.innerHTML,/Today's flow/);});
+check("Old bank retained and new cases/station available",()=>{assert.equal(run("MEQ.length"),82);assert.equal(run("OSCE.length"),46);assert.match(html.innerHTML,/Today's flow/);});
 for(const id of ["m23","m24","m25","m26","m27","m28","m29","m30","m31","m32","m33","m34","m35","m36","m37","m38","m39","m40"]){
  check(id+" eight-stage case and 100 marks",()=>{
    assert.equal(run(`MEQ_EXAM.${id}.length`),8);
@@ -125,7 +125,7 @@ check("Procedures are distinct across cross-listed levels",()=>{
  assert.equal(run('HistoryModel.officialFilter({search:"lumbar puncture",category:"Procedure"}).length'),2);
 });
 check("Targeted practice links and gaps are not automatic completion",()=>{
- assert.equal(run('Object.keys(CouncilData.caseLinks).length'),121);
+ assert.equal(run('Object.keys(CouncilData.caseLinks).length'),128);
  assert.ok(run('Object.keys(CouncilData.caseLinks).every(c=>!!BYID[c])'));
  assert.ok(run('Object.values(CouncilData.caseLinks).flat().every(id=>CouncilData.byId[id].verified)'));
  assert.ok(run('HistoryModel.targetedCases("S-085",BANK).some(c=>c.id==="m23")'));
@@ -159,7 +159,7 @@ check("Expansion plans count each recall slot once by topic and format",()=>{
  assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.length'),177);
  assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.reduce((n,p)=>n+p.evidence.count+p.evidence.uncertain,0)'),426);
  assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.reduce((n,p)=>n+p.evidence.uncertain,0)'),7);
- assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.filter(p=>p.status!=="Targeted"&&p.evidence.count>0).length'),105);
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).topics.filter(p=>p.status!=="Targeted"&&p.evidence.count>0).length'),102);
 });
 check("Format-aware matching leaves subtype and cross-format gaps intact",()=>{
  assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).topics.find(p=>p.topic==="Acute coronary syndrome / MI").status'),"Targeted");
@@ -172,7 +172,7 @@ check("Council plans represent each clinical row twice and procedures once",()=>
  assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).council.length'),511);
  assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.length'),597);
  assert.equal(run('ExpansionPlanner.prepare("All",{}).council.length'),1108);
- assert.equal(run('ExpansionPlanner.prepare("All",{}).council.filter(p=>p.status!=="Targeted").length'),930);
+ assert.equal(run('ExpansionPlanner.prepare("All",{}).council.filter(p=>p.status!=="Targeted").length'),919);
  assert.ok(run('ExpansionPlanner.prepare("All",{}).council.every(p=>p.rows.every(id=>CouncilData.byId[id].verified))'));
  assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.filter(p=>p.rows[0]==="S-085")[0].status'),"Targeted");
 });
@@ -300,7 +300,7 @@ check("Phase 6 recall links retained; Phase 7 adds neonatal procedural-format pr
  }
  assert.equal(run('ExpansionPlanner.prepare("MEQ",{}).council.find(p=>p.key==="MEQ|S-125").status'),"Targeted");
  assert.equal(run('ExpansionPlanner.prepare("OSCE",{}).council.find(p=>p.key==="OSCE|P-018").status'),"Targeted");
- assert.equal(run('CouncilData.rows.filter(r=>r.verified&&CouncilData.targets[r.id]?.length).length'),139);
+ assert.equal(run('CouncilData.rows.filter(r=>r.verified&&CouncilData.targets[r.id]?.length).length'),149);
 });
 const encounter=(id,inputs)=>JSON.parse(run('JSON.stringify((()=>{const ctx={};return '+JSON.stringify(inputs)+'.map(([q,role])=>ClinicalEngine.resolve(BYID.'+id+',q,role,ctx))})())'));
 check("HIV station patient speaks scoped history; no invented testing history or unsupported exam details",()=>{
@@ -503,8 +503,8 @@ check("The computer layout is kept offline and never reaches a phone",()=>{
 check("Old MEQ papers are explained in My pack and left out of the count",()=>{
  const before=run('JSON.stringify([state,session,tab])');
  run('state={...fresh(),simHistory:[],simSession:null};session=null;for(const [i,q] of BYID.m01.qs.entries())state.results["m01:"+i]={id:"m01",index:i,rating:"confident",score:1,points:1,total:1,due:1,at:1};tab="progress";render()');
- assert.match(html.innerHTML,/81 left in your pack/);assert.match(html.innerHTML,/1 old MEQ paper/);
- assert.equal(run('packLeft("MEQ")'),40);
+ assert.match(html.innerHTML,/88 left in your pack/);assert.match(html.innerHTML,/1 old MEQ paper/);
+ assert.equal(run('packLeft("MEQ")'),42);
  run('[state,session,tab]='+before+';render()');
 });
 check("My pack, wards and notes follow what has been tried",()=>{
@@ -512,11 +512,11 @@ check("My pack, wards and notes follow what has been tried",()=>{
  run('state={...fresh(),simHistory:[],simSession:null};session=null;tab="library";render()');
  assert.match(html.innerHTML,/Cases you try, star or write on are kept here/);assert.ok(!html.innerHTML.includes(run('BYID.m46.title')));
  run('examKind="MEQ";caseWard="med";tab="exam";render()');assert.ok(!html.innerHTML.includes(run('esc(BYID.m46.title)')));
- assert.equal(run('WARDS.reduce((n,w)=>n+ACTIVE_BANK.filter(c=>wardOf(c)===w.id).length,0)'),81);
+ assert.equal(run('WARDS.reduce((n,w)=>n+ACTIVE_BANK.filter(c=>wardOf(c)===w.id).length,0)'),88);
  run('caseWard="";begin(BYID.m46);completeRating("confident");completeRating("confident")');assert.equal(run('state.toPop.length'),0);
  run('completeRating("confident");completeRating("confident");completeRating("confident")');assert.equal(run('state.toPop.join()'),"m46");assert.match(html.innerHTML,/Tap the pill to pop it/);
- run('tab="progress";render()');assert.match(html.innerHTML,/81 left in your pack/);
- run('popPill("m46");popping="";render()');assert.match(html.innerHTML,/80 left in your pack/);
+ run('tab="progress";render()');assert.match(html.innerHTML,/88 left in your pack/);
+ run('popPill("m46");popping="";render()');assert.match(html.innerHTML,/87 left in your pack/);
  run('tab="library";render()');assert.match(html.innerHTML,/id="notelist"/);assert.ok(html.innerHTML.includes(run('esc(BYID.m46.title)')));
  assert.equal(run('validateBackup({...JSON.parse(JSON.stringify(state)),toPop:["nope","m46","m46"],lastBackup:"x"}).toPop.join()'),"m46");
  context.__b=before;run('[state,session,tab]=JSON.parse(__b);render()');

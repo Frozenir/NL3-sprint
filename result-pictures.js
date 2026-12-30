@@ -62,6 +62,9 @@ const ResultPictures=(()=>{
  const DRAWN="Drawn for practice.",OPEN="Teaching image from an open-access case report.";
  const chest={name:"Chest X-ray",art:()=>photo("chest-1",750,533,"Chest X-ray"),from:OPEN};
  const MAP={
+  "o42:t0":{name:"Chest X-ray",art:()=>photo("chest-3",750,621,"Chest X-ray"),from:OPEN},
+  "o43:t0":{name:"CT brain, no contrast",art:()=>photo("head-1",750,851,"CT brain, no contrast"),from:OPEN,note:"The arrow was already on the image."},
+  "o45:t0":{name:"Pelvis X-ray",art:()=>photo("hips-1",750,242,"Pelvis X-ray"),from:OPEN},
   "o01:t0":{name:"12-lead ECG",art:()=>twelve("inferior"),from:DRAWN,wide:true},
   "o22:t0":{name:"12-lead ECG",art:()=>twelve("lateral"),from:DRAWN,wide:true},
   "o23:t1":{name:"12-lead ECG",art:()=>twelve("uwave"),from:DRAWN,wide:true},
@@ -88,7 +91,10 @@ const ResultPictures=(()=>{
   ["scan-2", "Dating ultrasound", "Elzarka M, Dalmia R. 2026", "10.7759/cureus.119399", "4.0", "Resized."],
   ["knee-1", "Knee X-ray", "Sekhon AS, et al. 2026", "10.7759/cureus.118709", "4.0", "Cropped to one knee."],
   ["film-1", "Blood film", "Al Amri T, et al. 2024", "10.7759/cureus.62175", "4.0", "Cropped and enlarged."],
-  ["abdomen-1", "Abdominal X-ray", "Marzouk M, et al. 2022", "10.7759/cureus.23237", "3.0", "Cropped."]
+  ["abdomen-1", "Abdominal X-ray", "Marzouk M, et al. 2022", "10.7759/cureus.23237", "3.0", "Cropped."],
+  ["chest-3", "Chest X-ray, o42", "Manasrah N, et al. 2021", "10.7759/cureus.13205", "3.0", "Resized."],
+  ["head-1", "CT brain", "Alomar Y, et al. 2026", "10.7759/cureus.117936", "4.0", "Resized. That patient's bleed did not come from an aneurysm."],
+  ["hips-1", "Pelvis X-ray", "Kale A, et al. 2024", "10.7759/cureus.54763", "4.0", "Cropped."]
  ];
  const credits=()=>'<details class="credits"><summary>Picture credits</summary><p>Photographs are from case reports in Cureus, used under Creative Commons Attribution. They show other patients, chosen to match each station. ECG and monitor traces are drawn for this app.</p><ul>'+CREDITS.map(([,name,who,doi,v,change])=>'<li>'+name+': '+who+', <a href="https://doi.org/'+doi+'" target="_blank" rel="noopener">'+doi+'</a>, <a href="https://creativecommons.org/licenses/by/'+v+'/" target="_blank" rel="noopener">CC BY '+v+'</a>. '+change+'</li>').join("")+'</ul></details>';
  const drawn={},art=key=>drawn[key]??=MAP[key].art();

@@ -7,7 +7,7 @@ const run=s=>vm.runInContext(s,ctx),{ACTIVE_MEQ,MEQ,StudyBenchmark:B,StudyBenchm
 let n=0,criteria=0,qs=0,splitCount=0,worked=0,safetyCount=0;
 const current={contentEdition:P.CURRENT};
 function check(name,fn){try{fn();n++;}catch(e){console.error("FAIL "+name);throw e;}}
-check("exact active bank",()=>{assert.equal(ACTIVE_MEQ.length,40);assert.equal(Object.keys(C).length,39);assert.equal(Object.keys(B.topics).length,81);assert.ok(ACTIVE_MEQ.every(c=>B.get(c.id)));});
+check("exact active bank",()=>{assert.equal(ACTIVE_MEQ.length,42);assert.equal(Object.keys(C).length,41);assert.equal(Object.keys(B.topics).length,88);assert.ok(ACTIVE_MEQ.every(c=>B.get(c.id)));});
 for(const c of ACTIVE_MEQ){
  const id=c.id,topic=B.get(id),pages=P.pages(id,current),pointids=new Set(),qids=new Set();
  check(id+" note content and refs",()=>{assert.ok(topic.quick.length>=4&&topic.sections.length>=5&&topic.approach.length>=5&&topic.refs.length>=1);assert.ok(topic.refs.every(([label,url])=>label&&/^https:\/\//.test(url)));});

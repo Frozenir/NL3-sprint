@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const ctx=vm.createContext({console,Intl});
-for(let f of ['data','simdata','pilot-meq','expansion-meq','batch1-meq','batch2-meq','batch3-meq','batch4-meq','realism-meq','full-realism-meq','paper-editions','patient-language','clinical-profiles','pilot-osce','expansion-osce','batch1-osce','batch2-osce','batch3-osce','batch4-osce','batch5-osce','full-realism-osce','clinical-engine','strict-rubric'])vm.runInContext(fs.readFileSync(f+'.js','utf8'),ctx,{filename:f+'.js'});
+for(let f of ['data','simdata','pilot-meq','expansion-meq','batch1-meq','batch2-meq','batch3-meq','batch4-meq','realism-meq','full-realism-meq','batch6-meq','paper-editions','patient-language','clinical-profiles','pilot-osce','expansion-osce','batch1-osce','batch2-osce','batch3-osce','batch4-osce','batch5-osce','batch6-osce','full-realism-osce','clinical-engine','strict-rubric'])vm.runInContext(fs.readFileSync(f+'.js','utf8'),ctx,{filename:f+'.js'});
 const app=vm.runInContext('({OSCE,MEQ,MEQ_EXAM,ClinicalEngine,ClinicalProfiles,StrictRubric})',ctx);
 const {ClinicalEngine:E,StrictRubric:R,OSCE,MEQ,MEQ_EXAM}=app; const c=id=>OSCE.find(x=>x.id===id);
 let passed=0,failed=0;

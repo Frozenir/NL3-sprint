@@ -101,7 +101,7 @@ const ExpansionMap=(()=>{
  ["Achilles tendinitis?",[340]],
  ["Rotator cuff tear",[448,26]],
  ["Tennis elbow",[340]],
- ["Spontaneous pneumothorax",[273],[],["m18"]],
+ ["Spontaneous pneumothorax",[273],["o42"],["m18"]],
  ["Periodic paralysis",[217,99],["o23"]],
  ["HSIL / cervical cancer disclosure",[168,495],["o34"],["o14"]],
  ["Early pregnancy loss / fetal death disclosure",[390,399,405],["o35"],["o14"]],
@@ -148,7 +148,8 @@ const ExpansionMap=(()=>{
  ["Mixed urinary incontinence",[46,372]],
  ["Lumbar disc herniation / radiculopathy",[337,26],["o07"]],
  ["Degenerative scoliosis / sciatica",[341,336],[],["o07"]],
- ["Immune thrombocytopenic purpura (ITP)",[174]]
+ ["Immune thrombocytopenic purpura (ITP)",[174],["m82"]],
+ ["Severe hyponatremia (diuretic-induced)",[185,451],["m81"]]
  ];
  const id=n=>Number.isInteger(n)?"S-"+String(n).padStart(3,"0"):n;
  const includeRevisions=ids=>[...new Set(ids.flatMap(old=>FullRealismMEQ.revised[old]?[old,FullRealismMEQ.revised[old]]:[old]))];
