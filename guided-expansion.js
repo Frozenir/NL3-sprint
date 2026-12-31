@@ -356,5 +356,6 @@ const GuidedExpansion=(()=>{
  rapid:[r("Upper vs lower UTI clinical clue?","Fever, chills, flank pain/CVA tenderness or systemic illness favor pyelonephritis.","Dysuria alone does not localize to kidney."),r("Why avoid nitrofurantoin in pyelonephritis?","It does not achieve suitable renal parenchymal concentrations.","Select systemic antibiotic based on susceptibility and severity."),r("What if fever/AKI with obstructing ureteric stone?","Infected obstructed system: emergency urology assessment and drainage plus antibiotics/resuscitation.","Source control cannot be deferred solely for antibiotic response.")]
  }
  ];
+ topics.push(...Batch7Learning.guided);
  return Object.freeze({topics});
 })();

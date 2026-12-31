@@ -2,7 +2,7 @@
    guided cases and rapid recalls never enter the original exam scoring bank. */
 const GuidedStudyData=(()=>{
  const edition={contentEdition:PaperEditions.CURRENT,markingEdition:3};
- const topics=GuidedExpansion.topics;
+ const topics=[...GuidedExpansion.topics,...StationLearning.topics];
  const byTopic=new Map(topics.map(t=>[t.id,t]));
  const gKey=(id,i)=>"g:"+id+":"+i,rKey=(id,i)=>"r:"+id+":"+i,mKey=(id,pi,qi)=>"m:"+id+":"+pi+"-"+qi;
  const validIndex=x=>/^(?:0|[1-9]\d*)$/.test(x)&&Number.isSafeInteger(Number(x));
@@ -45,5 +45,36 @@ const GuidedStudyData=(()=>{
   return out;
  }
  function earned(q,entry){return entry?.revealed?q.points.reduce((n,p,i)=>n+(entry.checked?.includes(i)?p.marks:0),0):0;}
- return {topics,byTopic,get,keys,allRapid,allMEQ,clean,total,earned};
+ // Safety omissions first, then missing fraction; never alter exam scores.
+ function reviewPlan(value,examMisses=[]){
+  const candidates=new Map();
+  const add=(key,missing,safety,source,at)=>{
+   const q=get(key);if(!q||missing<=0)return;
+   const prior=candidates.get(key),next={key,id:q.id,stage:q.stage,title:q.title,missing,safety,source,at};
+   if(!prior)candidates.set(key,next);
+   else candidates.set(key,{...prior,missing:Math.max(prior.missing,missing),safety:prior.safety||safety,source:prior.source===source?source:"Guided + exam",at:Math.max(prior.at,at)});
+  };
+  for(const [key,e] of Object.entries(value?.answers||{})){
+   const q=get(key);if(!q||!e.reviewed||!e.revealed)continue;
+   const lost=q.points.filter((_,i)=>!e.checked?.includes(i));
+   add(key,lost.reduce((n,p)=>n+p.marks,0)/total(q),lost.some(p=>p.critical),"Guided",e.at||0);
+  }
+  const byQuestion=new Map();
+  for(const m of examMisses){
+   if(m.kind!=="OSCE"||!m.key?.startsWith("strict:"))continue;
+   const id="gs-"+m.id,criterion=m.key.slice(7);
+   for(const key of keys("g",id)){
+    const q=get(key),p=q.points.find(p=>p.criterion===criterion);
+    if(!p)continue;
+    const e=value?.answers?.[key];
+    // A later guided success for this precise criterion clears this *learning* recommendation.
+    if(e?.reviewed&&e.at>=m.at&&e.checked?.includes(q.points.indexOf(p)))continue;
+    const group=byQuestion.get(key)||{lost:new Map(),safety:false,at:0};
+    group.lost.set(criterion,p.marks);group.safety||=!!m.critical||!!p.critical;group.at=Math.max(group.at,m.at||0);byQuestion.set(key,group);
+   }
+  }
+  for(const [key,g] of byQuestion)add(key,[...g.lost.values()].reduce((n,w)=>n+w,0)/total(get(key)),g.safety,"Exam",g.at);
+  return [...candidates.values()].sort((a,b)=>Number(b.safety)-Number(a.safety)||b.missing-a.missing||a.at-b.at||a.key.localeCompare(b.key));
+ }
+ return {topics,byTopic,get,keys,allRapid,allMEQ,clean,total,earned,reviewPlan};
 })();

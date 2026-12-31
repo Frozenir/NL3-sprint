@@ -44,13 +44,13 @@
  a("dx","Diagnose right spontaneous pneumothorax","pneumothorax|ลมรั่ว|ปอดรั่ว|ลมในช่องเยื่อหุ้มปอด",{critical:true,afterFacts:["t0"]}),
  a("not_tension","State that there is no tension now, and decompress at once if it appears",["tension|เทนชัน|กดหัวใจ|แรงดัน","ไม่(?:มี|ใช่|พบ)|ถ้า|หาก|\\bif\\b|\\bnot?\\b|without|decompress|เจาะระบาย"],{allowNeg:true,critical:true}),
  a("drain","Needle aspiration or small chest drain","aspirat|chest (?:drain|tube)|\\bicd\\b|intercostal drain|เจาะ(?:ดูด|ระบาย)?.*ลม|ดูดลม|ใส่(?:สาย|ท่อ)ระบาย",{critical:true}),
- a("site","Name the safe site: 4th–5th intercostal space near the mid-axillary line","triangle of safety|safety triangle|(?:4|5)(?:th)?.{0,14}(?:intercostal|ics|ช่องซี่โครง)|ช่องซี่โครง.{0,8}(?:4|5)|mid.?axillary"),
- a("support","Pain relief, and oxygen if hypoxaemic","ออกซิเจน|oxygen|\\bo2\\b|ยาแก้ปวด|analges|paracetamol|ลดปวด"),
+ a("site","Name the safe site: 4th–5th intercostal space near the mid-axillary line",["(?:4|5)(?:th)?.{0,14}(?:intercostal|ics|ช่องซี่โครง)|ช่องซี่โครง.{0,8}(?:4|5)","mid.?axillary|triangle of safety|safety triangle|รักแร้"],{explain:"Both the interspace and anatomical landmark must be explicit."}),
+ a("support","Pain relief, and oxygen if hypoxaemic",["ยาแก้ปวด|analges|paracetamol|ลดปวด","ออกซิเจน|oxygen|o2","hypox|spo2|อิ่มตัว.*ต่ำ|ออกซิเจน.*ต่ำ"],{explain:"Both pain relief and conditional oxygen are required."}),
  a("repeat","Repeat the chest X-ray and observe after the procedure",["x.?ray|cxr|เอกซเรย์","ซ้ำ|อีกครั้ง|หลัง(?:ทำ|ใส่|เจาะ)|repeat|after"]),
  a("catamenial","Consider catamenial pneumothorax or endometriosis","catamenial|endometrio|เยื่อบุโพรงมดลูก|(?:สัมพันธ์|เกี่ยว).*ประจำเดือน|ประจำเดือน.*(?:สัมพันธ์|เกี่ยว)"),
  a("refer","Refer because of possible recurrence",["ส่ง(?:ต่อ|ปรึกษา)|ปรึกษา|refer|consult","ศัลย|ปอด|ทรวงอก|นรีเวช|surg|chest|thorac|pulmon|respiratory|gyn"]),
  a("smoke","Advise stopping vaping and smoking",["เลิก|หยุด|งด|stop\\w*|quit\\w*|cessation","บุหรี่|สูบ|พอต|smok\\w*|vap\\w*"]),
- a("fly","No flying until 7 days after full resolution, and no scuba diving",["บิน|เครื่องบิน|fly\\w*|flight\\w*|ดำน้ำ|div\\w*","ไม่|งด|ห้าม|เลื่อน|หลัง|until|avoid|\\bno\\b|\\bnot\\b|after"],{allowNeg:true}),
+ a("fly","No flying until 7 days after full resolution, and no scuba diving",["(?:ไม่|งด|ห้าม|เลื่อน).{0,18}(?:บิน|เครื่องบิน)|(?:บิน|เครื่องบิน).{0,18}(?:ไม่|งด|ห้าม|ไม่ได้)|(?:no|not|avoid|delay).{0,12}(?:fly\\w*|flight\\w*)","(?:ไม่|งด|ห้าม).{0,12}(?:ดำน้ำ|scuba)|(?:ดำน้ำ|scuba).{0,12}(?:ไม่|ห้าม|ไม่ได้)|(?:no|not|avoid|never).{0,12}(?:scuba|diving)","7|seven|เจ็ด","resolution|resolved|หายสนิท|หายหมด|ปอด(?:จะ)?ขยาย","ไม่|งด|ห้าม|เลื่อน|until|avoid|no"],{allowNeg:true,rejectPatterns:["scuba diving is safe|can scuba dive|บินได้ทันที|ดำน้ำได้เลย"],explain:"Flight advice needs timing and resolution AND separate diving advice."}),
  follow,danger],
  {trigger:"ลมรั่ว|ปอดรั่ว|pneumothorax|เจาะ|ใส่สาย|ระบาย"});
 

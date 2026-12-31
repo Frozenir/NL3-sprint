@@ -8,8 +8,8 @@ let n=0;function check(label,fn){fn();n++;console.log("PASS "+label)}
 const act=(a,d={})=>run("GuidedStudy.dispatch("+JSON.stringify(a)+",{dataset:"+JSON.stringify(d)+"})");
 const click=(index,checked)=>{for(const handler of listeners.change)handler({target:{dataset:{gsCheck:String(index)},checked,matches:()=>false}})};
 const digest=()=>run("JSON.stringify({results:state.results,simHistory:state.simHistory,checked:state.officialChecked,xp:state.xp,daily:state.daily})");
-check("Ten distinct original guided topics, 50 stages, 30 recalls, old bank intact",()=>{
- assert.equal(G.topics.length,10);assert.equal(new Set(G.topics.map(t=>t.id)).size,10);assert.equal(G.topics.reduce((n,t)=>n+t.stages.length,0),50);assert.equal(D.allRapid().length,30);assert.equal(ACTIVE_MEQ.length,42);assert.equal(OSCE.length,46);
+check("18 distinct original guided topics, 90 stages, 54 recalls, old bank intact",()=>{
+ assert.equal(G.topics.length,18);assert.equal(new Set(G.topics.map(t=>t.id)).size,18);assert.equal(G.topics.reduce((n,t)=>n+t.stages.length,0),90);assert.equal(D.allRapid().length,54);assert.equal(ACTIVE_MEQ.length,42);assert.equal(OSCE.length,54);
 });
 for(const t of G.topics){
  check(t.title+" comprehensive context, original candidates, five stages and 20 points",()=>{
@@ -68,11 +68,11 @@ check("MEQ selection, original page result, current answer reveal; no exam score
  act("spoken");assert.match(html.innerHTML,/Exam-ready answer/);assert.match(html.innerHTML,/0 \/ \d+ marks/);assert.equal(digest(),before);
 });
 check("Rapid recall mixed mode supplies 30 items and answer gating",()=>{
- act("library");act("filter",{id:"r"});assert.match(html.innerHTML,/All 30, mixed/);act("all-rapid");assert.match(html.innerHTML,/Recall 1 of 30/);assert.doesNotMatch(html.innerHTML,/Tick what you had/);act("spoken");assert.match(html.innerHTML,/88–92%/);
+ act("library");act("filter",{id:"r"});assert.match(html.innerHTML,/All 54, mixed/);act("all-rapid");assert.match(html.innerHTML,/Recall 1 of 54/);assert.doesNotMatch(html.innerHTML,/Tick what you had/);act("spoken");assert.match(html.innerHTML,/88–92%/);
 });
 check("Timed examination prevents study page reveal and new module doesn't mutate the active attempt",()=>{
  run('state=fresh();session=null;state.simSession=null;startSim("OSCE",1,"o01");launchUnit();tab="study";render()');
- assert.match(html.innerHTML,/Study answers are locked/);assert.doesNotMatch(html.innerHTML,/Tick what you had|Recall, 30/);const before=run("JSON.stringify(state.simSession)");act("spoken");assert.equal(run("JSON.stringify(state.simSession)"),before);
+ assert.match(html.innerHTML,/Study answers are locked/);assert.doesNotMatch(html.innerHTML,/Tick what you had|Recall, 54/);const before=run("JSON.stringify(state.simSession)");act("spoken");assert.equal(run("JSON.stringify(state.simSession)"),before);
 });
 check("All new assets are local and offline cached",()=>{
  const sw=fs.readFileSync("sw.js","utf8"),index=fs.readFileSync("index.html","utf8");

@@ -20,3 +20,7 @@
  .guided-study .band{margin:0;border-radius:32px;padding:24px 32px 28px}.guided-study .paper-band{padding:12px 32px 20px}
  .study-actions .room-primary,.study-foot .room-primary{flex:none;min-width:220px}.study-actions .secondary,.study-foot .secondary{flex:none}.study-foot .room-primary{order:0;margin-left:auto}
 }
+
+.skill-sheet{margin:0 0 24px;padding:20px;border:1px solid var(--line, #d5dce7);border-radius:20px;background:var(--card,#fff)}
+.skill-steps label .help{display:block;margin-top:4px}.skill-sheet h3{margin:6px 0 12px}.skill-sheet .newdata{margin-top:16px}
+.study-priorities{margin:12px 0 16px}.study-priorities .line{margin-top:10px}

@@ -13,7 +13,7 @@ const StrictRubric=(()=>{
  P("identity","Confirm the patient's identity","ขอทราบชื่อ|ชื่ออะไร|ขอชื่อ|ชื่อ.*นามสกุล|confirm.*name|what.s your name|what is your name"),
  P("consent","Seek consent for the encounter","ขออนุญาต(?:ถาม|ซัก|คุย|ตรวจ|พูดคุย)|ขอซักประวัติ|ขอถามประวัติ|may i|can i (?:ask|examine)|obtain consent|consent|ยินยอม")
  ];
- function h(id,keys){const p=C[id];return keys.split(" ").filter(Boolean).map(k=>{const f=p.facts.find(x=>x.id===k);if(!f)throw Error(id+" missing "+k);return {id:"h_"+k,fact:k,label:f.label,category:"History & patient perspective",weight:1,critical:f.critical,explain:f.answer,ask:f.ask};});}
+ function h(id,keys){const p=C[id];return keys.split(" ").filter(Boolean).map(k=>{const f=p.facts.find(x=>x.id===k);if(!f)throw Error(id+" missing "+k);return {id:"h_"+k,fact:k,label:f.label,category:"History & patient perspective",weight:f.weight||1,critical:f.critical,explain:f.answer,ask:f.ask};});}
  function allH(id){return C[id].facts.filter(f=>f.score).map(f=>f.id).join(" ")}
  function set(id,history,items,opts={}){R[id]={items:[...(opts.common===false?[]:common),...h(id,history),...items],notes:opts.notes||"The score reflects only explicitly stated clinical actions or answers. Technique requires hands-on practice."};}
  const safeGait=E("safe_gait","Ensure patient safety during stance and gait","ป้องกันล้ม|กันล้ม|พยุง|ให้คนช่วย|จับไว้|supervis|support.*gait|guard|stand close|fall risk",{critical:true,mode:"any"});
