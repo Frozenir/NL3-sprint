@@ -3,7 +3,7 @@
 const GuidedStudy=(()=>{
  const D=GuidedStudyData;
  const MODES=[["g","OSCE"],["m","MEQ"],["r","Recall"]];
- const ABOUT={g:"New stations, five steps each. Say or write your answer, then tick what you had.",m:"The same MEQ papers as in Cases, one question at a time and without a clock.",r:"Short questions with one answer. Good for a tired evening."};
+ const ABOUT={g:"Original cases and full-station drills. Say or write your answer before opening the marking key.",m:"The same MEQ papers as in Cases, one question at a time and without a clock.",r:"Short questions with one answer. Good for a tired evening."};
  let view="library",filter="g",selected="",queue=[],cursor=0,query="",hintOpen=false;
  const fmt=n=>Number.isInteger(n)?String(n):Number(n.toFixed(2)).toString();
  const act=(name,extra="")=>'data-guided-action="'+name+'"'+(extra?" "+extra:"");
@@ -20,23 +20,28 @@ const GuidedStudy=(()=>{
  const modeOf=id=>D.byTopic.has(id)?"g":"m";
  const story=t=>t.stem.split("\n")[0];
  const refs=arr=>arr?.length?'<details class="fold depth-sources"><summary><span>Clinical references</span><span class="fold-count">'+arr.length+'</span></summary><ul>'+arr.map(([label,url])=>'<li><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a></li>').join("")+'</ul><p class="help">Practice material, not an official marking key. For real patients, check Thai guidance and your hospital\'s protocol.</p></details>':"";
+ const review=()=>D.reviewPlan(state.guidedStudy,StudyUpgrade.mistakes(visibleExamHistory()));
+ function reviewPanel(){
+  const list=review();if(!list.length)return "";
+  return '<section class="box study-priorities"><h2>Review missed marks</h2><p class="help">Safety omissions first, then questions with the largest proportion of missing marks. Exam and study scores stay separate.</p><ul class="line">'+list.slice(0,6).map(x=>line("is-now",esc(x.title)+" · "+esc(x.stage),esc(x.source)+(x.safety?", safety omission":"")+", "+Math.round(100*x.missing)+"% of marks missed",act("priority",'data-key="'+esc(x.key)+'"'))).join("")+'</ul>'+(list.length>6?'<p class="help">'+(list.length-6)+' more questions remain in the queue.</p>':"")+'</section>';
+ }
  const lastQuestion=()=>{const q=D.get(state.guidedStudy?.last);return q&&!locked()?q:null;};
 
  /* ---------- Ways in: Today, Notes and the search in Notes ---------- */
- const entry=()=>'<div class="note-strip"><p><strong>Not ready to be tested?</strong> Learn a case step by step.</p><button class="secondary" data-action="nav" data-tab="study">Guided study</button></div>';
+ const entry=()=>{const n=review().length;return '<div class="note-strip"><p><strong>'+(n?"Review "+plural(n,"missed question"):"Not ready to be tested?")+'</strong> '+(n?"Start with your safety omissions.":"Learn a case step by step.")+'</p><button class="secondary" data-action="nav" data-tab="study">Guided study</button></div>';};
  function card(){
   const last=lastQuestion(),done=count([...D.topics.flatMap(t=>D.keys("g",t.id)),...D.allMEQ(),...D.allRapid()]);
-  return '<section class="pocket pocket-main guided-card"><div class="stitch"><h2>Guided study</h2><p>One question at a time. Answer first, then see the key. '+(done?plural(done,"question")+" done.":D.topics.length+" new stations, your MEQ papers and "+D.allRapid().length+" quick recalls.")+'</p><button class="room-primary" data-action="nav" data-tab="study">'+(last?"Carry on":"Start")+'</button></div></section>';
+  return '<section class="pocket pocket-main guided-card"><div class="stitch"><h2>Guided study</h2><p>One question at a time. Answer first, then see the key. '+(done?plural(done,"question")+" done.":D.topics.length+" guided cases, your MEQ papers and "+D.allRapid().length+" quick recalls.")+'</p><button class="room-primary" data-action="nav" data-tab="study">'+(last?"Carry on":"Start")+'</button></div></section>';
  }
  function found(text){
   const hit=D.topics.filter(t=>matches(t,text));
-  return hit.length?'<h2>Guided stations</h2><ul class="line">'+hit.map(t=>line("",esc(t.title),ward(t.id).en+", five steps",act("open",'data-id="'+t.id+'"'))).join("")+'</ul>':"";
+  return hit.length?'<h2>Guided stations</h2><ul class="line">'+hit.map(t=>line("",esc(t.title),ward(t.id).en+", "+plural(t.stages.length,"step"),act("open",'data-id="'+t.id+'"'))).join("")+'</ul>':"";
  }
 
  /* ---------- The list ---------- */
- const matches=(t,text)=>{const s=text.trim().toLowerCase();if(!s)return true;const hay=[t.id,t.title,t.system,t.stem,NOTE_WORDS[t.id]||""].join(" ").toLowerCase();return s.split(/\s+/).every(w=>hay.includes(w));};
+ const matches=(t,text)=>{const s=text.trim().toLowerCase();if(!s)return true;const hay=[t.id,t.title,t.system,t.stem,NOTE_WORDS[t.id]||NOTE_WORDS[t.id.replace(/^gs-/,"")]||""].join(" ").toLowerCase();return s.split(/\s+/).every(w=>hay.includes(w));};
  function rows(){
-  const pool=(filter==="m"?ACTIVE_MEQ:D.topics).filter(t=>matches(t,query)),unit=filter==="g"?"step":"question";
+  const pool=(filter==="m"?ACTIVE_MEQ:filter==="r"?D.topics.filter(t=>t.rapid.length):D.topics).filter(t=>matches(t,query)),unit=filter==="g"?"step":"question";
   if(!pool.length)return '<p class="empty">Nothing matches that. Try a symptom or a ward.</p>';
   return (query.trim()?'<p class="help" role="status">'+pool.length+' found</p>':'')+'<ul class="line'+(filter==="r"?'':' line-case')+'">'+pool.map(t=>{const keys=D.keys(filter,t.id),n=count(keys),all=n===keys.length;
    // Like Cases, the list tells the story and keeps the diagnosis back until the case is finished.
@@ -46,7 +51,7 @@ const GuidedStudy=(()=>{
   const last=lastQuestion();
   return '<button class="back" data-action="nav" data-tab="library">'+BACK+'Notes</button>'+header("Guided study")+
    (last?'<div class="note-strip"><p><strong>You stopped at</strong> <span lang="th">'+esc(last.mode==="r"?"quick recall, "+last.title:story(topic(last.id)))+'</span></p>'+button("resume","Carry on")+'</div>':"")+
-   '<div class="study-tools"><div class="segment" role="group" aria-label="What to study">'+MODES.map(([id,label])=>button("filter",label+', '+(id==="r"?D.allRapid().length:id==="m"?ACTIVE_MEQ.length:D.topics.length),'data-id="'+id+'" aria-pressed="'+(filter===id)+'"',"")).join("")+'</div><label class="field"><span class="sr-only">Find a case</span><input id="gsSearch" class="search" type="search" placeholder="Find a case: ไข้, cough, surgery" value="'+esc(query)+'"></label><p class="help">'+ABOUT[filter]+'</p></div>'+
+   reviewPanel()+'<div class="study-tools"><div class="segment" role="group" aria-label="What to study">'+MODES.map(([id,label])=>button("filter",label+', '+(id==="r"?D.allRapid().length:id==="m"?ACTIVE_MEQ.length:D.topics.length),'data-id="'+id+'" aria-pressed="'+(filter===id)+'"',"")).join("")+'</div><label class="field"><span class="sr-only">Find a case</span><input id="gsSearch" class="search" type="search" placeholder="Find a case: ไข้, cough, surgery" value="'+esc(query)+'"></label><p class="help">'+ABOUT[filter]+'</p></div>'+
    (filter==="r"?button("all-rapid","All "+D.allRapid().length+", mixed","","room-primary wide"):"")+'<div id="gsLibrary">'+rows()+'</div><p class="help">Guided study keeps its own ticks. It does not change your exam marks or your pack.</p>';
  }
 
@@ -63,8 +68,8 @@ const GuidedStudy=(()=>{
  }
  function learn(){
   const t=D.byTopic.get(selected);if(!t)return library();
-  return bandFor(selected,button("open",BACK+"Back to the case",'data-id="'+t.id+'"',"back"),esc(t.title),ward(t.id).en+", five steps")+
-   '<div class="study-cols"><div class="study-story"><section class="pocket w-'+ward(t.id).id+'"><div class="stitch"><h2>Know this</h2>'+list(t.key)+'</div></section><p class="stem" lang="th">'+esc(t.stem)+'</p><p class="newdata" lang="th"><strong>โจทย์</strong> '+esc(t.task)+'</p>'+button("start","Try it yourself",'data-id="'+t.id+'"',"room-primary")+'</div><div>'+
+  return bandFor(selected,button("open",BACK+"Back to the case",'data-id="'+t.id+'"',"back"),esc(t.title),ward(t.id).en+", "+plural(t.stages.length,"step"))+
+   '<div class="study-cols"><div class="study-story"><section class="pocket w-'+ward(t.id).id+'"><div class="stitch"><h2>Know this</h2>'+list(t.key)+'</div></section><p class="stem" lang="th">'+esc(t.stem)+'</p><p class="newdata" lang="th"><strong>โจทย์</strong> '+esc(t.task)+'</p>'+button("start","Try it yourself",'data-id="'+t.id+'"',"room-primary")+(BYID[t.id.slice(3)]?'<button class="secondary" data-action="note" data-id="'+t.id.slice(3)+'">Open complete station note</button>':"")+'</div><div>'+
    t.stages.map((s,i)=>'<details class="fold" '+(i===0?"open":"")+'><summary><span>'+esc(s.stage)+'</span><span class="fold-count">'+fmt(D.total(s))+' marks</span></summary><div class="fold-text"><p class="newdata" lang="th">'+esc(s.context)+'</p><p class="study-ask">'+esc(s.question)+'</p>'+key({...s,mode:"g",refs:[]},null)+'</div></details>').join("")+refs(t.refs)+'</div></div>';
  }
 
@@ -80,7 +85,7 @@ const GuidedStudy=(()=>{
  function key(q,e){
   return (e?'<div class="pack-row"><h2>Tick what you had</h2><strong id="gsScore" role="status">'+fmt(D.earned(q,e))+' / '+fmt(D.total(q))+' marks</strong></div><p class="help">The same meaning in Thai or English counts.</p>':"")+
    '<ul class="ticks study-points">'+q.points.map((p,i)=>point(q,p,i,e)).join("")+'</ul>'+
-   (q.worked?.length?'<div class="depth-answer"><h3>Exam-ready answer</h3>'+StudyBenchmarkView.answers(q.worked)+'</div>':"")+
+   (q.modelThai?'<div class="depth-answer"><h3>Example Thai explanation</h3><p lang="th">'+esc(q.modelThai)+'</p></div>':"")+(q.worked?.length?'<div class="depth-answer"><h3>Exam-ready answer</h3>'+StudyBenchmarkView.answers(q.worked)+'</div>':"")+
    (q.alternative?'<p class="newdata"><strong>Also accepted.</strong> '+esc(q.alternative)+'</p>':"")+
    (q.mode==="r"?"":'<p class="'+(q.mode==="m"?"newdata":"pitfall")+'"><strong>'+(q.mode==="m"?"Why.":"Watch out.")+'</strong> '+esc(q.trap)+'</p>')+refs(q.refs);
  }
@@ -122,13 +127,13 @@ const GuidedStudy=(()=>{
  function move(next){cursor=Math.max(0,Math.min(next,queue.length-1));const q=current();if(q){store().last=q.key;save();}show("practice");}
  function start(keys,at=""){if(!keys.length)return;queue=keys.slice();const i=at?keys.indexOf(at):keys.findIndex(k=>!record(k).reviewed);move(i>=0?i:0);}
  // Where you are, for the phone's Back button and for a reload.
- const place=()=>({view,filter,selected,key:view==="practice"?queue[cursor]:"",mixed:!selected&&queue.length>0});
+ const place=()=>({view,filter,selected,key:view==="practice"?queue[cursor]:"",mixed:!selected&&queue.length>0,single:queue.length===1});
  const home=()=>{view="library";query="";hintOpen=false;};
  function restore(p){
   if(!p)return home();
   filter=MODES.some(m=>m[0]===p.filter)?p.filter:"g";selected=topic(p.selected)?p.selected:"";hintOpen=false;view=["case","learn"].includes(p.view)&&selected?p.view:"library";
   const q=p.view==="practice"&&D.get(p.key);
-  if(q){queue=selected?D.keys(q.mode,q.id):D.allRapid();cursor=Math.max(0,queue.indexOf(p.key));view="practice";}
+  if(q){queue=p.single?[p.key]:selected?D.keys(q.mode,q.id):D.allRapid();cursor=Math.max(0,queue.indexOf(p.key));view="practice";}
  }
  function dispatch(a,el){
   if(locked()||tab!=="study"&&a!=="open")return;
@@ -141,7 +146,7 @@ const GuidedStudy=(()=>{
   if(a==="start"&&topic(id)){selected=id;return start(D.keys(modeOf(id),id));}
   if(a==="start-rapid"&&D.byTopic.has(id)){selected="";return start(D.keys("r",id));}
   if(a==="all-rapid"){selected="";return start(D.allRapid());}
-  if(a==="choose"&&D.get(k)){selected=D.get(k).id;return start(D.keys(D.get(k).mode,selected),k);}
+  if((a==="choose"||a==="priority")&&D.get(k)){const q=D.get(k);selected=q.mode==="r"?"":q.id;filter=q.mode;return start(a==="priority"?[k]:D.keys(q.mode,q.id),k);}
   if(a==="resume"){const last=D.get(state.guidedStudy?.last);if(!last)return;selected=last.mode==="r"?"":last.id;filter=last.mode;return start(D.keys(last.mode,last.id),last.key);}
   if(a==="close")return show(selected?"case":"library");
   if(a==="revisit")return move(Number(el.dataset.index)||0);

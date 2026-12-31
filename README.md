@@ -1,5 +1,15 @@
 # NL3 Sprint
 
+## NLE learning expansion (31 December 2026)
+
+- 54 timed OSCE stations (eight new original scenarios), 64 guided OSCE topics, 466 guided OSCE questions, 54 rapid recalls, and 42 active MEQ cases (267 questions).
+- All timed OSCE stations now have guided questions. The 46 added full-station drills adapt the existing educational checklists, including 1,539 independent weighted criteria. The existing 18 guided topics and point order remain unchanged.
+- Fifteen practical examination and supervised manikin rehearsal checklists; staged airway, adult CPR, neonatal resuscitation and lumbar puncture learning. Manual ticks do not certify practical competency.
+- Guided missed-mark review prioritizes safety and the proportion of omitted marks; matching timed OSCE findings can inform learning recommendations without changing exam history.
+- Eight new cases have detailed clinical notes, Thai counselling, references and weighted checklists. Pneumothorax marking now requires separate evidence for insertion location, pain relief/conditional oxygen and travel/diving advice.
+- This is original educational practice, not official examiner keys, and still requires independent clinical review. No local AI service or private source documents are bundled.
+- To update the offline app, close all open NL3 Sprint tabs and reopen the website. Do not clear storage: previous attempts are retained on the same browser origin. Save a backup from Settings/My pack if desired.
+
 ## Seven new cases (30 December 2026)
 
 - OSCE: o42 spontaneous pneumothorax, o43 subarachnoid haemorrhage, o44 acute limb ischaemia, o45 osteonecrosis of the hip, o46 congenital hypothyroidism. MEQ: m81 severe hyponatraemia, m82 childhood ITP. There are now 46 OSCE stations and 42 active MEQ papers.
